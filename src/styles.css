@@ -1,5 +1,12 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+@import '@fontsource/plus-jakarta-sans/400.css';
+@import '@fontsource/plus-jakarta-sans/500.css';
+@import '@fontsource/plus-jakarta-sans/600.css';
+@import '@fontsource/plus-jakarta-sans/700.css';
+@import '@fontsource/plus-jakarta-sans/800.css';
+@import '@fontsource/amiri/400.css';
+@import '@fontsource/amiri/700.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -71,5 +78,24 @@ body {
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+@keyframes tv-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.tv-layar-transisi {
+  animation: tv-fade-in 400ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-layar-transisi {
+    animation: none;
   }
 }
