@@ -24,7 +24,7 @@ SiMasjid memberi setiap masjid tiga hal gratis dan open source:
 2. Panel pengurus yang bisa dipakai dari HP oleh orang non-teknis.
 3. Halaman publik untuk transparansi jadwal, agenda, dan kas.
 
-**[Pemilik]** Satu deploy untuk satu masjid. Open source. Stack: TanStack Start + Neon + Vercel Hobby.
+**[Pemilik]** Satu deploy untuk satu masjid. Open source. Stack: Next.js (App Router) + Neon + Vercel Hobby.
 
 ## 2. Tujuan, non-tujuan, anti-tujuan
 
@@ -141,10 +141,10 @@ Akibat untuk desain:
 
 | Lapisan | Pilihan | Sumber keputusan |
 |---|---|---|
-| Framework | TanStack Start (React, SSR, server functions), preset Vercel | [Pemilik] |
+| Framework | Next.js 16 App Router (React, SSR, server actions), deploy Vercel (sebelumnya TanStack Start; dipindah di commit 9928e06) | [Pemilik] |
 | Hosting | Vercel Hobby | [Pemilik] |
 | Database | Neon Postgres (default), driver `postgres`, Drizzle ORM + drizzle-kit migrations | [Pemilik] + [Usulan] |
-| Auth | Better Auth (email + kata sandi), tabel di database yang sama, plugin `tanstackStartCookies` | [Usulan] |
+| Auth | Better Auth (email + kata sandi), tabel di database yang sama, plugin `nextCookies` | [Usulan] |
 | File | Vercel Blob (poster, logo) | [Usulan] |
 | UI | Tailwind CSS + shadcn/ui (Radix, aksesibel) | [Usulan] |
 | Jadwal cadangan | `adhan` (perhitungan lokal) | [Usulan] |

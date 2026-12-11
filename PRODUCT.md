@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-TanStack Start (React) di Vercel Hobby, Postgres Neon (default, portabel lewat Drizzle +
+Next.js 16 App Router (React) di Vercel Hobby, Postgres Neon (default, portabel lewat Drizzle +
 postgres.js), Better Auth, Vercel Blob. Ditetapkan pemilik; rincian di
 `docs/superpowers/specs/2026-12-11-simasjid-design.md`.
 
