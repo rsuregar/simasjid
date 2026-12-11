@@ -1,6 +1,10 @@
 import { z } from 'zod'
+import { JUMLAH_MAKS } from './format'
 
-export const JUMLAH_MAKS = 9_999_999_999_999
+export { JUMLAH_MAKS }
+
+/** Batas bawah tanggal transaksi dan saldo awal; menangkap salah ketik tahun (mis. 0202). */
+const TANGGAL_MINIMAL = '2000-01-01'
 
 const REGEX_TANGGAL = /^\d{4}-\d{2}-\d{2}$/
 
@@ -8,6 +12,11 @@ function tanggalValid(s: string): boolean {
   if (!REGEX_TANGGAL.test(s)) return false
   const d = new Date(`${s}T12:00:00Z`)
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s
+}
+
+/** Tanggal yang formatnya salah dilaporkan oleh pemeriksaan format, bukan di sini. */
+function tidakTerlaluLama(s: string): boolean {
+  return !tanggalValid(s) || s >= TANGGAL_MINIMAL
 }
 
 const teksOpsional = (max: number, label: string) =>
@@ -24,6 +33,7 @@ const tanggalWajib = (label: string) =>
     .string({ error: `${label} wajib diisi` })
     .trim()
     .refine(tanggalValid, `${label} harus berformat YYYY-MM-DD yang valid`)
+    .refine(tidakTerlaluLama, `${label} tidak boleh sebelum tahun 2000`)
 
 const tanggalOpsional = (label: string) =>
   z
@@ -36,6 +46,10 @@ const tanggalOpsional = (label: string) =>
       (v) => v === null || tanggalValid(v),
       `${label} harus berformat YYYY-MM-DD yang valid`,
     )
+    .refine(
+      (v) => v === null || tidakTerlaluLama(v),
+      `${label} tidak boleh sebelum tahun 2000`,
+    )
 
 const idPositif = (label: string) =>
   z
@@ -43,13 +57,20 @@ const idPositif = (label: string) =>
     .int(`${label} tidak valid`)
     .positive(`${label} tidak valid`)
 
-const idOpsional = z
-  .number()
-  .int()
-  .positive()
-  .nullable()
+const idOpsional = (label: string) =>
+  z
+    .number({ error: `${label} tidak valid` })
+    .int(`${label} tidak valid`)
+    .positive(`${label} tidak valid`)
+    .nullable()
+    .optional()
+    .transform((v) => v ?? null)
+
+const idSimpan = z
+  .number({ error: 'ID tidak valid' })
+  .int('ID tidak valid')
+  .positive('ID tidak valid')
   .optional()
-  .transform((v) => v ?? null)
 
 const nama = (label: string) =>
   z
@@ -71,8 +92,8 @@ export const SkemaCatatTransaksi = z
       .min(1, 'Jumlah harus lebih dari 0')
       .max(JUMLAH_MAKS, 'Jumlah terlalu besar'),
     posId: idPositif('Pos'),
-    posTujuanId: idOpsional,
-    kategoriId: idOpsional,
+    posTujuanId: idOpsional('Pos tujuan'),
+    kategoriId: idOpsional('Kategori'),
     keterangan: teksOpsional(200, 'Keterangan'),
   })
   .superRefine((v, ctx) => {
@@ -119,7 +140,7 @@ export const SkemaBatalkanTransaksi = z.object({
 })
 
 export const SkemaPosKas = z.object({
-  id: z.number().int().positive().optional(),
+  id: idSimpan,
   nama: nama('Nama pos'),
   saldoAwal: z
     .number({ error: 'Saldo awal wajib diisi' })
@@ -127,14 +148,14 @@ export const SkemaPosKas = z.object({
     .min(0, 'Saldo awal tidak boleh negatif')
     .max(JUMLAH_MAKS, 'Saldo awal terlalu besar'),
   saldoAwalTanggal: tanggalOpsional('Tanggal saldo awal'),
-  aktif: z.boolean(),
+  aktif: z.boolean({ error: 'Status aktif tidak valid' }),
 })
 
 export const SkemaKategoriKas = z.object({
-  id: z.number().int().positive().optional(),
+  id: idSimpan,
   nama: nama('Nama kategori'),
   jenis: z.enum(['masuk', 'keluar'], { error: 'Jenis kategori tidak valid' }),
-  aktif: z.boolean(),
+  aktif: z.boolean({ error: 'Status aktif tidak valid' }),
 })
 
 export type InputCatatTransaksi = z.input<typeof SkemaCatatTransaksi>

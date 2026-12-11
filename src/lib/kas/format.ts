@@ -1,7 +1,16 @@
-const MAKS = 9_999_999_999_999
+export const JUMLAH_MAKS = 9_999_999_999_999
 
 function kelompok(digit: string): string {
   return digit.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+}
+
+/**
+ * Rupiah itu bulat: bagian desimal setelah koma (format id-ID, mis. tempelan
+ * mutasi bank "1.500.000,00") dibuang, supaya tidak menjadi 100 kali lipat.
+ */
+function digitBulat(teks: string): string {
+  const koma = teks.indexOf(',')
+  return (koma === -1 ? teks : teks.slice(0, koma)).replace(/\D/g, '')
 }
 
 export function formatRupiah(n: number): string {
@@ -10,13 +19,12 @@ export function formatRupiah(n: number): string {
 }
 
 export function formatRibuan(teks: string): string {
-  const digit = teks.replace(/\D/g, '').replace(/^0+(?=\d)/, '')
-  return kelompok(digit)
+  return kelompok(digitBulat(teks).replace(/^0+(?=\d)/, ''))
 }
 
 export function parseJumlah(teks: string): number | null {
-  const digit = teks.replace(/\D/g, '')
+  const digit = digitBulat(teks)
   if (digit.length === 0) return null
   const n = Number(digit)
-  return n > MAKS ? null : n
+  return n > JUMLAH_MAKS ? null : n
 }

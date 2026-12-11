@@ -67,6 +67,9 @@ describe('saldo', () => {
     expect(efekPada(data[2], 1)).toBe(0)
     expect(efekPada(data[3], 2)).toBe(300)
     expect(efekPada(data[3], 3)).toBe(0)
+    expect(efekPada(data[1], 1)).toBe(-200) // keluar mengurangi pos asalnya
+    expect(efekPada(data[1], 2)).toBe(0) // dan tidak menyentuh pos lain
+    expect(efekPada(data[0], 2)).toBe(0) // masuk di pos 1 tidak menambah pos 2
   })
 })
 
@@ -138,6 +141,36 @@ describe('ringkasanBulan', () => {
     )
     expect(ada.pos.map((b) => b.posId)).toEqual([1, 2])
   })
+  it('batas bulan: 31 Des ke 1 Jan dan 29 Feb 2028 ke 1 Maret', () => {
+    const p1 = pos({ id: 1, saldoAwal: 10 })
+    const data = [
+      trx({ tanggal: '2027-12-31', jumlah: 100 }),
+      trx({ tanggal: '2028-01-01', jumlah: 1000 }),
+      trx({ tanggal: '2028-02-29', jumlah: 5 }),
+      trx({ tanggal: '2028-03-01', jumlah: 7 }),
+    ]
+    const bulan = (b: string) => ringkasanBulan([p1], data, b).pos[0]
+    expect(bulan('2027-12')).toMatchObject({
+      saldoAwal: 10,
+      masuk: 100,
+      saldoAkhir: 110,
+    })
+    expect(bulan('2028-01')).toMatchObject({
+      saldoAwal: 110,
+      masuk: 1000,
+      saldoAkhir: 1110,
+    })
+    expect(bulan('2028-02')).toMatchObject({
+      saldoAwal: 1110,
+      masuk: 5,
+      saldoAkhir: 1115,
+    })
+    expect(bulan('2028-03')).toMatchObject({
+      saldoAwal: 1115,
+      masuk: 7,
+      saldoAkhir: 1122,
+    })
+  })
 })
 
 describe('laporanKategori', () => {
@@ -162,6 +195,16 @@ describe('laporanKategori', () => {
     expect(r[0].keluar).toEqual([
       { kategoriId: 3, nama: 'Listrik', jumlah: 30 },
     ])
+  })
+  it('mengurutkan pos menurut urutan, bukan menurut id', () => {
+    const data = [trx({ posId: 1, jumlah: 10 }), trx({ posId: 2, jumlah: 20 })]
+    const r = laporanKategori(
+      [pos({ id: 1, urutan: 2 }), pos({ id: 2, urutan: 1 })],
+      kategori,
+      data,
+      '2026-12',
+    )
+    expect(r.map((p) => p.posId)).toEqual([2, 1])
   })
 })
 
@@ -238,5 +281,13 @@ describe('bulan', () => {
       '2027-02',
     ])
     expect(daftarBulan('2026-12', '2026-12')).toEqual(['2026-12'])
+    expect(daftarBulan('2027-01', '2026-12')).toEqual([])
+  })
+  it('daftarBulan mengisi tahun dengan nol di depan agar urutan teks benar', () => {
+    expect(daftarBulan('0202-12', '0203-02')).toEqual([
+      '0202-12',
+      '0203-01',
+      '0203-02',
+    ])
   })
 })

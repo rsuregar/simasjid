@@ -40,11 +40,16 @@ export function akhirBulan(bulan: string): string {
   return `${bulan}-${String(hari).padStart(2, '0')}`
 }
 
+/** Kunci bulan YYYY-MM; tahun diisi nol di depan agar urutan teks = urutan waktu. */
+function kunciBulan(y: number, m: number): string {
+  return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}`
+}
+
 export function daftarBulan(dari: string, sampai: string): string[] {
   const hasil: string[] = []
   let [y, m] = dari.split('-').map(Number)
-  while (`${y}-${String(m).padStart(2, '0')}` <= sampai) {
-    hasil.push(`${y}-${String(m).padStart(2, '0')}`)
+  while (kunciBulan(y, m) <= sampai) {
+    hasil.push(kunciBulan(y, m))
     m += 1
     if (m > 12) {
       m = 1

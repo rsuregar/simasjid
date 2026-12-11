@@ -40,6 +40,50 @@ describe('SkemaCatatTransaksi', () => {
       SkemaCatatTransaksi.safeParse({ ...masuk, jumlah: JUMLAH_MAKS }).success,
     ).toBe(true)
   })
+  it('menolak tanggal sebelum tahun 2000 (salah ketik tahun) dengan pesan jelas', () => {
+    for (const tanggal of ['0202-12-01', '0000-01-01', '1999-12-31']) {
+      const r = SkemaCatatTransaksi.safeParse({ ...masuk, tanggal })
+      expect(r.success, tanggal).toBe(false)
+      if (!r.success) {
+        expect(r.error.issues.map((i) => i.message)).toEqual([
+          'Tanggal tidak boleh sebelum tahun 2000',
+        ])
+      }
+    }
+    expect(
+      SkemaCatatTransaksi.safeParse({ ...masuk, tanggal: '2000-01-01' })
+        .success,
+    ).toBe(true)
+    const rusak = SkemaCatatTransaksi.safeParse({
+      ...masuk,
+      tanggal: '2026-02-30',
+    })
+    expect(rusak.success).toBe(false)
+    if (!rusak.success) {
+      expect(rusak.error.issues.map((i) => i.message)).toEqual([
+        'Tanggal harus berformat YYYY-MM-DD yang valid',
+      ])
+    }
+  })
+  it('id opsional memberi pesan yang menyebut bidangnya', () => {
+    const kategori = SkemaCatatTransaksi.safeParse({ ...masuk, kategoriId: 0 })
+    expect(kategori.success).toBe(false)
+    if (!kategori.success) {
+      expect(kategori.error.issues.map((i) => i.message)).toContain(
+        'Kategori tidak valid',
+      )
+    }
+    const tujuan = SkemaCatatTransaksi.safeParse({
+      ...masuk,
+      posTujuanId: 'x' as unknown as number,
+    })
+    expect(tujuan.success).toBe(false)
+    if (!tujuan.success) {
+      expect(tujuan.error.issues.map((i) => i.message)).toContain(
+        'Pos tujuan tidak valid',
+      )
+    }
+  })
   it('keterangan maksimal 200 karakter', () => {
     expect(
       SkemaCatatTransaksi.safeParse({ ...masuk, keterangan: 'a'.repeat(201) })
@@ -116,6 +160,27 @@ describe('skema kas lain', () => {
       SkemaPosKas.parse({ ...ok, saldoAwalTanggal: '2026-01-01' })
         .saldoAwalTanggal,
     ).toBe('2026-01-01')
+    const lama = SkemaPosKas.safeParse({
+      ...ok,
+      saldoAwalTanggal: '0202-01-01',
+    })
+    expect(lama.success).toBe(false)
+    if (!lama.success) {
+      expect(lama.error.issues[0].message).toBe(
+        'Tanggal saldo awal tidak boleh sebelum tahun 2000',
+      )
+    }
+    const tanpaAktif = SkemaPosKas.safeParse({
+      nama: 'Kas',
+      saldoAwal: 0,
+      saldoAwalTanggal: null,
+    })
+    expect(tanpaAktif.success).toBe(false)
+    if (!tanpaAktif.success) {
+      expect(tanpaAktif.error.issues[0].message).toBe(
+        'Status aktif tidak valid',
+      )
+    }
   })
   it('SkemaKategoriKas', () => {
     const ok = { nama: 'Donatur', jenis: 'masuk' as const, aktif: true }
