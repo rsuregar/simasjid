@@ -38,17 +38,8 @@ describe('hitungJadwal Kota Makassar, Desember 2026', () => {
   const selisihMaks = (w: NamaWaktu) =>
     Math.max(...hasil.map(({ b, h }) => Math.abs(menit(h[w]) - menit(b[w]))))
 
-  it.each(WAKTU.filter((w) => w !== 'terbit'))(
-    '%s berselisih ≤ 2 menit dari Kemenag',
-    (w) => {
-      expect(selisihMaks(w)).toBeLessThanOrEqual(2)
-    },
-  )
-
-  // Diketahui gagal: terbit hitungan (+2 menit ihtiyat) lebih lambat ±5,6 menit
-  // dari Kemenag (maks 6). Toleransi & parameter tidak diubah; lihat laporan Task 4.
-  it.fails('terbit berselisih ≤ 2 menit dari Kemenag', () => {
-    expect(selisihMaks('terbit')).toBeLessThanOrEqual(2)
+  it.each(WAKTU)('%s berselisih ≤ 2 menit dari Kemenag', (w) => {
+    expect(selisihMaks(w)).toBeLessThanOrEqual(2)
   })
 
   it('imsak = subuh − 10 menit', () => {

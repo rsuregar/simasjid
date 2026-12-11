@@ -230,7 +230,7 @@ TV ──► hitung status (normal/adzan/iqamah/salat) dari snapshot + jam lokal
   gagal, dicoba lagi keesokan harinya. Cron ini sekaligus "menyentuh" sistem setiap hari.
 - Kalau untuk suatu tanggal tidak ada baris `kemenag`, server mengisi dengan perhitungan lokal
   `adhan`:
-  - parameter Kemenag (Subuh 20°, Isya 18°, ihtiyat +2 menit);
+  - parameter Kemenag (Subuh 20°, Isya 18°, ihtiyat +2 menit, kecuali terbit −2 menit);
   - memakai koordinat masjid;
   - disimpan dengan `sumber = 'hitung'`.
 - Koordinat wajib diisi di setup (lewat tombol "Pakai lokasi saya" atau ketik manual), karena

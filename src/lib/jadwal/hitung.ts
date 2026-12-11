@@ -13,10 +13,26 @@ import type { JadwalHari } from './types'
 const MS_MENIT = 60000
 const IHTIYAT_MENIT = 2
 
+function keJam(menit: number, zona: ZonaWaktu): string {
+  return jamDiZona(menit * MS_MENIT, zona).slice(0, 5)
+}
+
 /** Ihtiyat +2 menit, dibulatkan ke atas ke menit penuh, lalu "HH:mm" di zona. */
 function format(date: Date, zona: ZonaWaktu): string {
-  const ms = Math.ceil((date.getTime() + IHTIYAT_MENIT * MS_MENIT) / MS_MENIT)
-  return jamDiZona(ms * MS_MENIT, zona).slice(0, 5)
+  return keJam(Math.ceil(date.getTime() / MS_MENIT + IHTIYAT_MENIT), zona)
+}
+
+/**
+ * Terbit adalah batas akhir subuh, jadi ihtiyat-nya ke arah lebih awal:
+ * −2 menit, dibulatkan ke bawah (cocok dengan Kemenag, selisih 0–1 menit).
+ */
+function formatTerbit(date: Date, zona: ZonaWaktu): string {
+  return keJam(Math.floor(date.getTime() / MS_MENIT - IHTIYAT_MENIT), zona)
+}
+
+/** Dhuha = matahari terbit (sebelum ihtiyat) + 25 menit, dibulatkan ke atas. */
+function formatDhuha(terbit: Date, zona: ZonaWaktu): string {
+  return keJam(Math.ceil(terbit.getTime() / MS_MENIT + 25), zona)
 }
 
 /** Jadwal cadangan bila Kemenag tak terjangkau: Subuh 20°, Isya 18°, Syafi'i. */
@@ -41,14 +57,12 @@ export function hitungJadwal(
   )
 
   const subuh = format(t.fajr, zona)
-  const terbit = format(t.sunrise, zona)
-  // dhuha dihitung dari terbit yang sudah berihtiyat dan dibulatkan.
   return {
     tanggal,
     imsak: geserJam(subuh, -10),
     subuh,
-    terbit,
-    dhuha: geserJam(terbit, 25),
+    terbit: formatTerbit(t.sunrise, zona),
+    dhuha: formatDhuha(t.sunrise, zona),
     dzuhur: format(t.dhuhr, zona),
     ashar: format(t.asr, zona),
     maghrib: format(t.maghrib, zona),
