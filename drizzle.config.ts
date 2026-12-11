@@ -1,11 +1,9 @@
 import { defineConfig } from 'drizzle-kit'
 
-const url = process.env.DATABASE_URL
-if (!url) throw new Error('DATABASE_URL belum diisi (lihat .env.example)')
-
+// `db:generate` works offline; only `db:migrate` needs DATABASE_URL.
 export default defineConfig({
   dialect: 'postgresql',
   schema: './src/lib/db/schema.ts',
   out: './drizzle',
-  dbCredentials: { url },
+  dbCredentials: { url: process.env.DATABASE_URL ?? '' },
 })
