@@ -29,10 +29,13 @@ export function TvKanvas({
   nowMs,
   children,
 }: TvKanvasProps) {
-  const [skala, setSkala] = useState(hitungSkala)
+  // Mulai dari 1 agar cocok dengan SSR, lalu skalakan di useEffect setelah hidrasi.
+  const [skala, setSkala] = useState(1)
+  const [terpasang, setTerpasang] = useState(false)
   const [tickGeser, setTickGeser] = useState(0)
 
   useEffect(() => {
+    setTerpasang(true)
     const perbaruiSkala = () => setSkala(hitungSkala())
     perbaruiSkala()
     window.addEventListener('resize', perbaruiSkala)
@@ -47,8 +50,9 @@ export function TvKanvas({
     return () => window.clearInterval(id)
   }, [nowMs])
 
-  const indeksGeser =
-    nowMs !== undefined
+  const indeksGeser = !terpasang
+    ? 0
+    : nowMs !== undefined
       ? Math.floor(nowMs / INTERVAL_GESER_MS) % POSISI_GESER.length
       : tickGeser
   const [dx, dy] = POSISI_GESER[indeksGeser]

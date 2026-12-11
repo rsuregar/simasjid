@@ -61,6 +61,7 @@ export default async function globalSetup() {
     db: pglite,
     port: 5433,
     host: '127.0.0.1',
+    maxConnections: 20,
   })
   await server.start()
 

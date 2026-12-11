@@ -17,13 +17,13 @@ const BATAS_BASI_MS = 15 * 60_000
 export const Route = createFileRoute('/tv')({
   validateSearch: (
     search: Record<string, unknown>,
-  ): { pratinjau?: string; tema?: string } => ({
+  ): { pratinjau?: string | number | boolean; tema?: string } => ({
     pratinjau:
-      typeof search.pratinjau === 'string'
+      typeof search.pratinjau === 'string' ||
+      typeof search.pratinjau === 'number' ||
+      typeof search.pratinjau === 'boolean'
         ? search.pratinjau
-        : search.pratinjau === true || typeof search.pratinjau === 'number'
-          ? String(search.pratinjau)
-          : undefined,
+        : undefined,
     tema: typeof search.tema === 'string' ? search.tema : undefined,
   }),
   component: HalamanTv,
@@ -32,7 +32,11 @@ export const Route = createFileRoute('/tv')({
 
 function HalamanTv() {
   const search = Route.useSearch()
-  const isPratinjau = search.pratinjau === '1' || search.pratinjau === 'true'
+  const isPratinjau =
+    search.pratinjau === 1 ||
+    search.pratinjau === '1' ||
+    search.pratinjau === true ||
+    search.pratinjau === 'true'
 
   const { snapshot, suksesTerakhir } = useSnapshot()
   const { offsetMs } = useJamServer()
@@ -58,10 +62,15 @@ function HalamanTv() {
   }, [snapshot])
 
   const nowMs = detikMs + offsetMs
+  const temaPratinjau =
+    isPratinjau && search.tema && Object.hasOwn(TEMA, search.tema)
+      ? (search.tema as NamaTema)
+      : null
 
   if (!snapshot) {
+    const tPratinjau = temaPratinjau ? TEMA[temaPratinjau] : undefined
     return (
-      <TvKanvas nowMs={nowMs}>
+      <TvKanvas bg={tPratinjau?.bg} color={tPratinjau?.text} nowMs={nowMs}>
         <Menghubungkan tampilkanPetunjuk={tampilkanPetunjuk} url={url} />
       </TvKanvas>
     )
@@ -77,10 +86,6 @@ function HalamanTv() {
         }
       : null
 
-  const temaPratinjau =
-    isPratinjau && search.tema && Object.hasOwn(TEMA, search.tema)
-      ? (search.tema as NamaTema)
-      : null
   const snapshotTampil = temaPratinjau
     ? { ...snapshot, masjid: { ...snapshot.masjid, tema: temaPratinjau } }
     : snapshot
