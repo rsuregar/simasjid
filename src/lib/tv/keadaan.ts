@@ -21,9 +21,11 @@ export type KeadaanTv =
   | { jenis: 'salat'; waktu: WaktuSalatWajib; selesaiMs: number }
   | { jenis: 'jumat'; selesaiMs: number }
 
-const MENIT_MS = 60_000
-const HARI_MS = 86_400_000
-const JENDELA_MENJELANG_MS = 10 * MENIT_MS
+export const JENDELA_MENJELANG_MENIT = 10
+
+const MENIT_MS = 60000
+const HARI_MS = 86400000
+const JENDELA_MENJELANG_MS = JENDELA_MENJELANG_MENIT * MENIT_MS
 
 const WAKTU_WAJIB: readonly WaktuSalatWajib[] = [
   'subuh',
