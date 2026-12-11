@@ -55,7 +55,7 @@ export function useSnapshot(): {
       try {
         const headers: Record<string, string> = {}
         if (etagRef.current) headers['If-None-Match'] = etagRef.current
-        const res = await fetch('/api/tv', { headers })
+        const res = await fetch('/api/tv', { cache: 'no-cache', headers })
         if (!masihAktif()) return
         if (res.status === 304) {
           setSuksesTerakhir(Date.now())

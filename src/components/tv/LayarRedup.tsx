@@ -83,6 +83,19 @@ export function LayarRedup({
           {judul}
         </h1>
         <p style={{ margin: 0, fontSize: 40, lineHeight: 1.3 }}>{pesan}</p>
+        {isJumat && snapshot.petugasJumat?.khatib && (
+          <p
+            style={{
+              margin: '8px 0 0',
+              fontSize: 34,
+              lineHeight: 1.3,
+              fontWeight: 600,
+              color: '#C3CCCE',
+            }}
+          >
+            Khatib: {snapshot.petugasJumat.khatib}
+          </p>
+        )}
       </main>
 
       <footer

@@ -15,6 +15,13 @@
       "when": 1796996608405,
       "tag": "0001_past_ghost_rider",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797004036656,
+      "tag": "0002_daily_mathemanic",
+      "breakpoints": true
     }
   ]
 }

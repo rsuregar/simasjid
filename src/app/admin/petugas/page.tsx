@@ -1,0 +1,43 @@
+import { daftarPetugasJumat } from '#/lib/admin/aksi-m2'
+import { db } from '#/lib/db/client'
+import { bacaMasjid } from '#/lib/masjid/repo'
+import { tanggalDiZona } from '#/lib/waktu/zona'
+import { wajibPeranAtauRedirect } from '../akses'
+import { empatJumatBerikutnya, zonaAtauBawaan } from '../format'
+import { PetugasClient } from './PetugasClient'
+
+export const dynamic = 'force-dynamic'
+
+async function muatDataPetugas() {
+  const nowMs = Date.now()
+  const [m, daftar] = await Promise.all([
+    bacaMasjid(db),
+    daftarPetugasJumat(db),
+  ])
+
+  const zona = zonaAtauBawaan(m?.zonaWaktu)
+  const hariIni = tanggalDiZona(nowMs, zona)
+  const jumatBerikutnya = empatJumatBerikutnya(nowMs, zona)
+  return { daftar, hariIni, jumatBerikutnya }
+}
+
+export default async function PetugasAdminPage() {
+  await wajibPeranAtauRedirect('admin', 'editor')
+
+  const { daftar, hariIni, jumatBerikutnya } = await muatDataPetugas()
+
+  return (
+    <PetugasClient
+      daftarAwal={daftar.map((item) => ({
+        id: item.id,
+        tanggal: item.tanggal,
+        khatib: item.khatib,
+        imam: item.imam,
+        muadzin: item.muadzin,
+        tema: item.tema,
+      }))}
+      jumatBerikutnya={jumatBerikutnya}
+      hariIni={hariIni}
+    />
+  )
+}

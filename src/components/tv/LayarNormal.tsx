@@ -7,6 +7,7 @@ import {
   hitungProgres,
   namaWaktuLabel,
 } from '#/lib/tv/progres'
+import type { SlidePanel } from '#/lib/tv/siklus'
 import type { TvSnapshot } from '#/lib/tv/snapshot'
 import type { TokenTema } from '#/lib/tv/tema'
 import { formatHijriah, formatTanggalPanjang } from '#/lib/waktu/hijriah'
@@ -27,6 +28,9 @@ export type LayarNormalProps = {
   ramadan: boolean
   basi: { sejak: string } | null
   t: TokenTema
+  slides?: SlidePanel[]
+  slideIndex?: number
+  dukaTicker?: string | null
   sebagaiPratinjau?: boolean
 }
 
@@ -39,6 +43,9 @@ export function LayarNormal({
   ramadan,
   basi,
   t,
+  slides = [],
+  slideIndex = 0,
+  dukaTicker = null,
   sebagaiPratinjau = false,
 }: LayarNormalProps) {
   const zona = snapshot.masjid.zonaWaktu
@@ -62,7 +69,9 @@ export function LayarNormal({
     keadaan.berikutnya.ms,
     nowMs,
   )
-  const punyaTicker = snapshot.pengaturan.runningText.trim() !== ''
+  const punyaTicker =
+    Boolean(dukaTicker?.trim()) ||
+    snapshot.pengaturan.runningText.trim() !== ''
 
   const TagJudul = sebagaiPratinjau ? 'p' : 'h1'
 
@@ -185,9 +194,12 @@ export function LayarNormal({
         </section>
 
         <PanelInfo
+          slides={slides}
+          activeIndex={slideIndex}
           nama={snapshot.masjid.nama}
           alamat={snapshot.masjid.alamat}
           t={t}
+          zonaWaktu={zona}
         />
       </main>
 
@@ -205,6 +217,7 @@ export function LayarNormal({
       {punyaTicker ? (
         <Ticker
           runningText={snapshot.pengaturan.runningText}
+          dukaTicker={dukaTicker}
           basi={basi}
           t={t}
         />

@@ -4,9 +4,11 @@ import { z } from 'zod'
 import {
   bacaJadwal7Hari,
   jalankanAmbilUlangJadwal,
+  jalankanSimpanFotoLatar,
   jalankanSimpanJadwalPengaturan,
   jalankanSimpanProfilMasjid,
   jalankanSimpanTema,
+  jalankanSimpanTemaThumbnail,
 } from '#/lib/admin/aksi'
 import type { PenggunaSesi } from '#/lib/admin/aksi'
 import { wajibPeran } from '#/lib/auth/sesi'
@@ -22,6 +24,8 @@ async function sesiAdminAtauError(): Promise<
     return {
       ok: true,
       pengguna: {
+        id: sesi.user.id,
+        nama: sesi.user.name,
         peran: sesi.user.peran ?? [],
         nonaktifPada: sesi.user.nonaktifPada ?? null,
       },
@@ -91,6 +95,38 @@ export async function simpanTemaAction(
     return { ok: true }
   } catch (err) {
     return { ok: false, error: pesanGalat(err, 'Gagal menyimpan tema') }
+  }
+}
+
+export async function simpanFotoLatarAction(
+  input: unknown,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const auth = await sesiAdminAtauError()
+  if (!auth.ok) return { ok: false, error: auth.error }
+  try {
+    await jalankanSimpanFotoLatar(db, auth.pengguna, input)
+    return { ok: true }
+  } catch (err) {
+    return {
+      ok: false,
+      error: pesanGalat(err, 'Gagal menyimpan foto latar masjid'),
+    }
+  }
+}
+
+export async function simpanTemaThumbnailAction(
+  input: unknown,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const auth = await sesiAdminAtauError()
+  if (!auth.ok) return { ok: false, error: auth.error }
+  try {
+    await jalankanSimpanTemaThumbnail(db, auth.pengguna, input)
+    return { ok: true }
+  } catch (err) {
+    return {
+      ok: false,
+      error: pesanGalat(err, 'Gagal menyimpan thumbnail tema'),
+    }
   }
 }
 

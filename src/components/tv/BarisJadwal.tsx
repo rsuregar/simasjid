@@ -20,11 +20,13 @@ export type BarisJadwalProps = {
   t: TokenTema
 }
 
-type ItemJadwal = {
+export type ItemJadwal = {
   waktu: NamaWaktu
   nama: string
   jam: string
   sub: string
+  isNext: boolean
+  isPast: boolean
 }
 
 const URUTAN_BIASA: readonly NamaWaktu[] = [
@@ -55,6 +57,34 @@ function subSel(
   return `${awalan}Iqamah ${tambahMenitJam(hari[wajib], iqamahMenit[wajib])}`
 }
 
+export function bangunDaftarJadwal({
+  hariIni,
+  besok,
+  berikutnyaWaktu,
+  isBesok,
+  isJumat,
+  ramadan,
+  iqamahMenit,
+}: Omit<BarisJadwalProps, 't'>): ItemJadwal[] {
+  const urutan = ramadan ? URUTAN_RAMADAN : URUTAN_BIASA
+  const nextIndex = urutan.indexOf(berikutnyaWaktu)
+
+  return urutan.map((waktu, i) => {
+    const isNext = i === nextIndex
+    const isPast = isBesok ? !isNext : i < nextIndex
+    const isBesokTarget = isNext && isBesok
+    const sumber = isBesokTarget ? besok : hariIni
+    return {
+      waktu,
+      nama: namaWaktuLabel(waktu, isJumat && !isBesokTarget),
+      jam: sumber[waktu],
+      sub: subSel(waktu, sumber, isJumat, isBesokTarget, iqamahMenit),
+      isNext,
+      isPast,
+    }
+  })
+}
+
 export function BarisJadwal({
   hariIni,
   besok,
@@ -65,21 +95,16 @@ export function BarisJadwal({
   iqamahMenit,
   t,
 }: BarisJadwalProps) {
-  const urutan = ramadan ? URUTAN_RAMADAN : URUTAN_BIASA
-  const tujuh = urutan.length === 7
-  const nextIndex = urutan.indexOf(berikutnyaWaktu)
-
-  const daftar: ItemJadwal[] = urutan.map((waktu) => {
-    const isNext = waktu === berikutnyaWaktu
-    const isBesokTarget = isNext && isBesok
-    const sumber = isBesokTarget ? besok : hariIni
-    return {
-      waktu,
-      nama: namaWaktuLabel(waktu, isJumat && !isBesokTarget),
-      jam: sumber[waktu],
-      sub: subSel(waktu, sumber, isJumat, isBesokTarget, iqamahMenit),
-    }
+  const daftar = bangunDaftarJadwal({
+    hariIni,
+    besok,
+    berikutnyaWaktu,
+    isBesok,
+    isJumat,
+    ramadan,
+    iqamahMenit,
   })
+  const tujuh = daftar.length === 7
 
   const pill = isBesok ? 'Besok' : 'Berikutnya'
   const cellGap = tujuh ? 16 : 20
@@ -97,9 +122,8 @@ export function BarisJadwal({
       }}
       aria-label="Jadwal salat hari ini"
     >
-      {daftar.map((item, i) => {
-        const isNext = i === nextIndex
-        const isPast = isBesok ? !isNext : i < nextIndex
+      {daftar.map((item) => {
+        const { isNext, isPast } = item
         const bg = isNext ? t.fill : t.cell
         const border = isNext
           ? '1px solid transparent'

@@ -1,8 +1,19 @@
+import Link from 'next/link'
+import { and, desc, eq, gt, isNull } from 'drizzle-orm'
+import {
+  agendaDalam7Hari,
+  daftarAgenda,
+  daftarTayangan,
+} from '#/lib/admin/aksi-m2'
 import { daftarPeringatan } from '#/lib/admin/peringatan'
+import type { Peran } from '#/lib/auth/peran'
 import { wajibPeran } from '#/lib/auth/sesi'
 import { db } from '#/lib/db/client'
+import { pengumuman, petugasJumat } from '#/lib/db/schema'
 import { bacaMasjid } from '#/lib/masjid/repo'
+import { tanggalDiZona } from '#/lib/waktu/zona'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -11,26 +22,161 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { Separator } from '@/components/ui/separator'
+import {
+  empatJumatBerikutnya,
+  formatSisaWaktu,
+  formatTanggalPendek,
+  formatWaktuZona,
+  zonaAtauBawaan,
+} from './format'
+import type { RuteAdmin } from './AdminShell'
+import { TombolHentikanPengumuman } from './TombolHentikanPengumuman'
 
 export const dynamic = 'force-dynamic'
 
+type TautanCepat = {
+  href: RuteAdmin
+  judul: string
+  keterangan: string
+  peran: readonly Peran[]
+}
+
+const PINTASAN_CEPAT: readonly TautanCepat[] = [
+  {
+    href: '/admin/petugas',
+    judul: 'Atur petugas Jumat',
+    keterangan: 'Isi jadwal khatib, imam, muadzin, dan tema khutbah.',
+    peran: ['admin', 'editor'],
+  },
+  {
+    href: '/admin/pengumuman',
+    judul: 'Kirim pengumuman',
+    keterangan: 'Tayangkan pengumuman darurat atau kabar duka di TV.',
+    peran: ['admin', 'editor'],
+  },
+  {
+    href: '/admin/tayangan',
+    judul: 'Kelola tayangan',
+    keterangan: 'Atur teks berjalan, poster, ayat Al-Quran, dan doa.',
+    peran: ['admin', 'editor'],
+  },
+  {
+    href: '/admin/agenda',
+    judul: 'Kelola agenda',
+    keterangan: 'Jadwalkan kajian dan kegiatan masjid 7 hari ke depan.',
+    peran: ['admin', 'editor'],
+  },
+  {
+    href: '/admin/qris',
+    judul: 'Atur QRIS infak',
+    keterangan: 'Unggah kode QRIS dan ubah status tampil di layar TV.',
+    peran: ['admin', 'bendahara'],
+  },
+  {
+    href: '/admin/jadwal',
+    judul: 'Pengaturan jadwal',
+    keterangan: 'Sesuaikan koreksi waktu, durasi iqamah, dan sinkronisasi.',
+    peran: ['admin'],
+  },
+  {
+    href: '/admin/pengaturan',
+    judul: 'Profil dan tema',
+    keterangan: 'Ubah identitas masjid, lokasi, foto latar, dan tema TV.',
+    peran: ['admin'],
+  },
+]
+
 async function muatDataBeranda() {
-  const [m, peringatan] = await Promise.all([
-    bacaMasjid(db),
-    daftarPeringatan(db, Date.now()),
-  ])
-  return { namaMasjid: m?.nama ?? 'SiMasjid', peringatan }
+  const nowMs = Date.now()
+  const now = new Date(nowMs)
+
+  const [m, peringatan, pengumumanAktif, semuaTayangan, semuaAgenda] =
+    await Promise.all([
+      bacaMasjid(db),
+      daftarPeringatan(db, nowMs),
+      db
+        .select()
+        .from(pengumuman)
+        .where(
+          and(
+            isNull(pengumuman.dihentikanPada),
+            gt(pengumuman.selesai, now),
+          ),
+        )
+        .orderBy(desc(pengumuman.mulai), desc(pengumuman.id)),
+      daftarTayangan(db),
+      daftarAgenda(db),
+    ])
+
+  const zona = zonaAtauBawaan(m?.zonaWaktu)
+  const hariIni = tanggalDiZona(nowMs, zona)
+  const jumatBerikutnya = empatJumatBerikutnya(nowMs, zona)[0]
+
+  const [petugasMingguIni] = jumatBerikutnya
+    ? await db
+        .select()
+        .from(petugasJumat)
+        .where(eq(petugasJumat.tanggal, jumatBerikutnya))
+        .limit(1)
+    : [undefined]
+
+  const jumlahTayanganAktif = semuaTayangan.filter((t) => t.aktif).length
+  const jumlahAgendaMendatang = agendaDalam7Hari(
+    semuaAgenda,
+    hariIni,
+    zona,
+    nowMs,
+  ).length
+
+  return {
+    nowMs,
+    masjid: m,
+    zona,
+    peringatan,
+    pengumumanAktif,
+    jumatBerikutnya,
+    petugasMingguIni: petugasMingguIni ?? null,
+    jumlahTayanganAktif,
+    jumlahAgendaMendatang,
+  }
 }
 
 export default async function BerandaAdminPage() {
-  await wajibPeran('admin', 'bendahara', 'editor')
-  const { namaMasjid, peringatan } = await muatDataBeranda()
+  const sesi = await wajibPeran('admin', 'bendahara', 'editor')
+  const peranPengguna = sesi.user.peran ?? []
+  const bolehKelolaKonten =
+    peranPengguna.includes('admin') || peranPengguna.includes('editor')
+
+  const {
+    nowMs,
+    masjid,
+    zona,
+    peringatan,
+    pengumumanAktif,
+    jumatBerikutnya,
+    petugasMingguIni,
+    jumlahTayanganAktif,
+    jumlahAgendaMendatang,
+  } = await muatDataBeranda()
+
+  const pintasanTerlihat = PINTASAN_CEPAT.filter((item) =>
+    peranPengguna.some((p) => (item.peran as readonly string[]).includes(p)),
+  )
+
+  const runningText = masjid?.runningText?.trim() ?? ''
+  const statusQris =
+    masjid?.qrisTampil && masjid.qrisPenerima
+      ? `Aktif · ${masjid.qrisPenerima}`
+      : 'Nonaktif'
 
   return (
     <div className="grid gap-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Beranda</h1>
-        <p className="text-sm text-muted-foreground">{namaMasjid}</p>
+        <p className="text-sm text-muted-foreground">
+          {masjid?.nama ?? 'SiMasjid'}
+        </p>
       </div>
 
       <Card>
@@ -39,7 +185,8 @@ export default async function BerandaAdminPage() {
             <h2 className="text-base font-semibold">Status layar</h2>
           </CardTitle>
           <CardDescription>
-            Pantau kondisi jadwal salat dan sinkronisasi Kemenag.
+            Pantau kondisi jadwal salat, sinkronisasi Kemenag, dan kesiapan
+            konten.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3">
@@ -49,13 +196,173 @@ export default async function BerandaAdminPage() {
             </p>
           ) : (
             peringatan.map((p) => (
-              <Alert key={p.kode} variant="destructive">
-                <AlertDescription>{p.pesan}</AlertDescription>
+              <Alert
+                key={p.kode}
+                variant="destructive"
+                className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <AlertDescription className="text-sm">
+                  {p.pesan}
+                </AlertDescription>
+                {p.kode === 'petugas-jumat-kosong' && bolehKelolaKonten && (
+                  <Button
+                    asChild
+                    variant="outline"
+                    className="min-h-11 w-full shrink-0 border-destructive/40 text-foreground sm:w-auto"
+                  >
+                    <Link href="/admin/petugas">Isi petugas Jumat</Link>
+                  </Button>
+                )}
               </Alert>
             ))
           )}
         </CardContent>
       </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            <h2 className="text-base font-semibold">Sedang tayang</h2>
+          </CardTitle>
+          <CardDescription>
+            Ringkasan konten dan pengumuman yang tampil di layar TV saat ini.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4">
+          {pengumumanAktif.length > 0 && (
+            <div className="grid gap-3">
+              {pengumumanAktif.map((item) => (
+                <div
+                  key={item.id}
+                  className="grid gap-3 rounded-lg border border-destructive/50 bg-destructive/5 p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="destructive">
+                        {item.jenis === 'darurat'
+                          ? 'Pengumuman darurat'
+                          : 'Kabar duka'}
+                      </Badge>
+                      <span className="text-xs text-muted-foreground">
+                        Berakhir {formatWaktuZona(item.selesai, zona)} (
+                        {formatSisaWaktu(item.selesai.getTime(), nowMs)})
+                      </span>
+                    </div>
+                  </div>
+                  <div className="grid gap-1">
+                    <p className="font-semibold text-foreground">
+                      {item.judul}
+                    </p>
+                    {item.namaAlmarhum && (
+                      <p className="text-sm font-medium text-foreground">
+                        {item.namaAlmarhum}
+                        {item.keteranganDuka ? ` · ${item.keteranganDuka}` : ''}
+                      </p>
+                    )}
+                    <p className="text-sm text-muted-foreground">{item.isi}</p>
+                  </div>
+                  {bolehKelolaKonten && (
+                    <div className="pt-1">
+                      <TombolHentikanPengumuman id={item.id} />
+                    </div>
+                  )}
+                </div>
+              ))}
+              <Separator />
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid gap-1 rounded-lg border p-3">
+              <span className="text-xs font-medium text-muted-foreground">
+                Petugas Jumat minggu ini
+                {jumatBerikutnya
+                  ? ` (${formatTanggalPendek(jumatBerikutnya)})`
+                  : ''}
+              </span>
+              {petugasMingguIni ? (
+                <div className="grid gap-0.5 text-sm">
+                  <p className="font-medium text-foreground">
+                    Khatib: {petugasMingguIni.khatib}
+                  </p>
+                  <p className="text-muted-foreground">
+                    Imam: {petugasMingguIni.imam}
+                  </p>
+                </div>
+              ) : (
+                <p className="text-sm font-medium text-destructive">
+                  Belum diisi
+                </p>
+              )}
+            </div>
+
+            <div className="grid gap-1 rounded-lg border p-3">
+              <span className="text-xs font-medium text-muted-foreground">
+                Tayangan dan agenda
+              </span>
+              <div className="grid gap-0.5 text-sm">
+                <p className="font-medium text-foreground">
+                  {jumlahTayanganAktif} tayangan aktif
+                </p>
+                <p className="text-muted-foreground">
+                  {jumlahAgendaMendatang} agenda 7 hari ke depan
+                </p>
+              </div>
+            </div>
+
+            <div className="grid gap-1 rounded-lg border p-3">
+              <span className="text-xs font-medium text-muted-foreground">
+                QRIS infak di TV
+              </span>
+              <p className="text-sm font-medium text-foreground">
+                {statusQris}
+              </p>
+            </div>
+
+            <div className="grid gap-1 rounded-lg border p-3">
+              <span className="text-xs font-medium text-muted-foreground">
+                Teks berjalan
+              </span>
+              {runningText ? (
+                <p className="line-clamp-2 text-sm text-foreground">
+                  {runningText}
+                </p>
+              ) : (
+                <p className="text-sm text-muted-foreground">Belum diisi</p>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {pintasanTerlihat.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <h2 className="text-base font-semibold">Pintasan cepat</h2>
+            </CardTitle>
+            <CardDescription>
+              Akses langsung halaman pengelolaan sesuai peran Anda.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {pintasanTerlihat.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="flex min-h-11 flex-col justify-between gap-1 rounded-lg border bg-card p-4 transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                <span className="text-sm font-semibold text-foreground">
+                  {item.judul}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {item.keterangan}
+                </span>
+              </Link>
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -67,7 +374,7 @@ export default async function BerandaAdminPage() {
               Tampilan saat ini dalam rasio 16:9.
             </CardDescription>
           </div>
-          <Button asChild>
+          <Button asChild className="min-h-11 w-full sm:w-auto">
             <a href="/tv" target="_blank" rel="noopener noreferrer">
               Buka layar TV
             </a>

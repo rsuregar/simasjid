@@ -18,6 +18,7 @@ todos.json
 .vercel
 test-results
 .pglite
+.uploads
 .pnpm-store
 next-env.d.ts
 tsconfig.tsbuildinfo

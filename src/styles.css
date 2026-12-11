@@ -90,12 +90,30 @@ body {
   }
 }
 
+@keyframes tv-ticker-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
 .tv-layar-transisi {
   animation: tv-fade-in 400ms ease-out;
 }
 
+.tv-ticker-track {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  will-change: transform;
+  animation: tv-ticker-scroll linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .tv-layar-transisi {
+  .tv-layar-transisi,
+  .tv-ticker-track {
     animation: none;
   }
 }

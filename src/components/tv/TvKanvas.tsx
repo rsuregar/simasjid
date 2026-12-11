@@ -17,6 +17,8 @@ export type TvKanvasProps = {
   bg?: string
   color?: string
   nowMs?: number
+  fotoLatarUrl?: string | null
+  isFotoTema?: boolean
   children: ReactNode
 }
 
@@ -39,6 +41,8 @@ export function TvKanvas({
   bg = TEMA.zaitun.bg,
   color = TEMA.zaitun.text,
   nowMs,
+  fotoLatarUrl,
+  isFotoTema = false,
   children,
 }: TvKanvasProps) {
   // Mulai dari 1 agar cocok dengan SSR, lalu skalakan lewat store setelah hidrasi.
@@ -94,7 +98,42 @@ export function TvKanvas({
           transformOrigin: 'center center',
         }}
       >
-        {children}
+        {isFotoTema && fotoLatarUrl && (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={fotoLatarUrl}
+              alt=""
+              data-testid="tv-foto-latar"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+              }}
+            />
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                background:
+                  'linear-gradient(180deg, rgba(10,12,10,0.72) 0%, rgba(10,12,10,0.86) 100%)',
+              }}
+            />
+          </>
+        )}
+        <div
+          style={{
+            position: 'relative',
+            zIndex: 1,
+            width: '100%',
+            height: '100%',
+          }}
+        >
+          {children}
+        </div>
       </div>
     </div>
   )

@@ -2,14 +2,17 @@
 
 import { useState } from 'react'
 import { hitungKeadaan } from '#/lib/tv/keadaan'
-import type { KeadaanTv } from '#/lib/tv/keadaan'
+import { hitungTampilanNormal } from '#/lib/tv/siklus'
 import type { TvSnapshot } from '#/lib/tv/snapshot'
 import { temaAtauBawaan } from '#/lib/tv/tema'
 import { tambahHari, tanggalDiZona } from '#/lib/waktu/zona'
+import { LayarDarurat } from './LayarDarurat'
+import { LayarDuka } from './LayarDuka'
 import { LayarIqamah } from './LayarIqamah'
 import { LayarNormal } from './LayarNormal'
 import { LayarRedup } from './LayarRedup'
 import { Menghubungkan } from './Menghubungkan'
+import { PosterSorotan } from './PosterSorotan'
 import { TvKanvas } from './TvKanvas'
 
 export type LayarTvProps = {
@@ -20,6 +23,8 @@ export type LayarTvProps = {
 
 export function LayarTv({ snapshot, nowMs, basi }: LayarTvProps) {
   const t = temaAtauBawaan(snapshot.masjid.tema)
+  const isFotoTema = snapshot.masjid.tema === 'foto'
+  const fotoLatarUrl = snapshot.masjid.fotoLatarUrl ?? null
   const zona = snapshot.masjid.zonaWaktu
   const hariIniTanggal = tanggalDiZona(nowMs, zona)
   const kemarinTanggal = tambahHari(hariIniTanggal, -1)
@@ -49,48 +54,108 @@ export function LayarTv({ snapshot, nowMs, basi }: LayarTvProps) {
         })
       : null
 
-  const [jenisSebelumnya, setJenisSebelumnya] = useState<
-    KeadaanTv['jenis'] | null
-  >(() => keadaan?.jenis ?? null)
+  const tampilan =
+    keadaan && (keadaan.jenis === 'normal' || keadaan.jenis === 'menjelang')
+      ? hitungTampilanNormal(snapshot, keadaan, nowMs)
+      : null
+
+  const kunciLayar = keadaan
+    ? tampilan
+      ? `${keadaan.jenis}:${tampilan.mode}`
+      : keadaan.jenis
+    : null
+
+  const [kunciSebelumnya, setKunciSebelumnya] = useState<string | null>(
+    () => kunciLayar,
+  )
   const [pakaiTransisi, setPakaiTransisi] = useState(false)
 
-  if (keadaan && jenisSebelumnya === null) {
-    setJenisSebelumnya(keadaan.jenis)
+  if (kunciLayar !== null && kunciSebelumnya === null) {
+    setKunciSebelumnya(kunciLayar)
   } else if (
-    keadaan &&
-    jenisSebelumnya !== null &&
-    keadaan.jenis !== jenisSebelumnya
+    kunciLayar !== null &&
+    kunciSebelumnya !== null &&
+    kunciLayar !== kunciSebelumnya
   ) {
-    setJenisSebelumnya(keadaan.jenis)
+    setKunciSebelumnya(kunciLayar)
     setPakaiTransisi(true)
   }
 
   if (!hariIni || !besok || !keadaan) {
     return (
-      <TvKanvas bg={t.bg} color={t.text} nowMs={nowMs}>
+      <TvKanvas
+        bg={t.bg}
+        color={t.text}
+        nowMs={nowMs}
+        fotoLatarUrl={fotoLatarUrl}
+        isFotoTema={isFotoTema}
+      >
         <Menghubungkan />
       </TvKanvas>
     )
   }
 
   return (
-    <TvKanvas bg={t.bg} color={t.text} nowMs={nowMs}>
+    <TvKanvas
+      bg={t.bg}
+      color={t.text}
+      nowMs={nowMs}
+      fotoLatarUrl={fotoLatarUrl}
+      isFotoTema={isFotoTema}
+    >
       <div
-        key={keadaan.jenis}
+        key={kunciLayar ?? undefined}
         className={pakaiTransisi ? 'tv-layar-transisi' : undefined}
         style={{ height: '100%', width: '100%' }}
       >
         {keadaan.jenis === 'normal' || keadaan.jenis === 'menjelang' ? (
-          <LayarNormal
-            snapshot={snapshot}
-            hariIni={hariIni}
-            besok={besok}
-            keadaan={keadaan}
-            nowMs={nowMs}
-            ramadan={ramadanAktif}
-            basi={basi}
-            t={t}
-          />
+          tampilan?.mode === 'darurat' ? (
+            <LayarDarurat
+              snapshot={snapshot}
+              darurat={tampilan.darurat}
+              besok={besok}
+              keadaan={keadaan}
+              nowMs={nowMs}
+              basi={basi}
+              t={t}
+            />
+          ) : tampilan?.mode === 'duka' ? (
+            <LayarDuka
+              snapshot={snapshot}
+              duka={tampilan.duka}
+              besok={besok}
+              keadaan={keadaan}
+              nowMs={nowMs}
+              basi={basi}
+              t={t}
+            />
+          ) : tampilan?.mode === 'posterSorotan' ? (
+            <PosterSorotan
+              snapshot={snapshot}
+              poster={tampilan.poster}
+              hariIni={hariIni}
+              besok={besok}
+              keadaan={keadaan}
+              nowMs={nowMs}
+              ramadan={ramadanAktif}
+              basi={basi}
+              t={t}
+            />
+          ) : (
+            <LayarNormal
+              snapshot={snapshot}
+              hariIni={hariIni}
+              besok={besok}
+              keadaan={keadaan}
+              nowMs={nowMs}
+              ramadan={ramadanAktif}
+              basi={basi}
+              t={t}
+              slides={tampilan?.slides ?? []}
+              slideIndex={tampilan?.slideIndex ?? 0}
+              dukaTicker={tampilan?.dukaTicker ?? null}
+            />
+          )
         ) : keadaan.jenis === 'iqamah' ? (
           <LayarIqamah
             snapshot={snapshot}

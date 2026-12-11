@@ -1,11 +1,14 @@
-import { and, gte, lte } from 'drizzle-orm'
+import { and, eq, gte, lte } from 'drizzle-orm'
 import type { Db } from '#/lib/db/types'
-import { jadwalSalat } from '#/lib/db/schema'
+import { jadwalSalat, petugasJumat } from '#/lib/db/schema'
 import { bacaMasjid } from '#/lib/masjid/repo'
 import { tambahHari, tanggalDiZona } from '#/lib/waktu/zona'
 import type { ZonaWaktu } from '#/lib/waktu/zona'
 
-export type KodePeringatan = 'jadwal-cadangan' | 'sinkron-gagal'
+export type KodePeringatan =
+  | 'jadwal-cadangan'
+  | 'sinkron-gagal'
+  | 'petugas-jumat-kosong'
 
 export type Peringatan = {
   kode: KodePeringatan
@@ -57,6 +60,29 @@ export async function daftarPeringatan(
       pesan:
         'Sinkronisasi jadwal Kemenag gagal selama 2 hari atau lebih. Periksa koneksi atau nama wilayah lalu coba ambil ulang',
     })
+  }
+
+  let tanggalJumat: string | null = null
+  for (let i = 0; i < 7; i++) {
+    const tanggal = tambahHari(hariIni, i)
+    if (new Date(`${tanggal}T12:00:00Z`).getUTCDay() === 5) {
+      tanggalJumat = tanggal
+      break
+    }
+  }
+
+  if (tanggalJumat) {
+    const [petugas] = await db
+      .select({ khatib: petugasJumat.khatib })
+      .from(petugasJumat)
+      .where(eq(petugasJumat.tanggal, tanggalJumat))
+      .limit(1)
+    if (!petugas || petugas.khatib.trim() === '') {
+      hasil.push({
+        kode: 'petugas-jumat-kosong',
+        pesan: 'Petugas Jumat ini belum diisi',
+      })
+    }
   }
 
   return hasil

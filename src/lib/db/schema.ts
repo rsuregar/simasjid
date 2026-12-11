@@ -7,6 +7,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  serial,
   text,
   timestamp,
 } from 'drizzle-orm/pg-core'
@@ -38,6 +39,18 @@ export const masjid = pgTable(
     tampilkanKasPublik: boolean('tampilkan_kas_publik').notNull().default(true),
     tema: text('tema').notNull().default('zaitun'),
     fotoLatarUrl: text('foto_latar_url'),
+    qrisUrl: text('qris_url'),
+    qrisPenerima: text('qris_penerima'),
+    qrisAjakan: text('qris_ajakan'),
+    qrisTampil: boolean('qris_tampil').notNull().default(false),
+    qrisDiperbaruiPada: timestamp('qris_diperbarui_pada', {
+      withTimezone: true,
+    }),
+    qrisDiperbaruiOleh: text('qris_diperbarui_oleh'),
+    temaThumbnails: jsonb('tema_thumbnails')
+      .$type<Partial<Record<string, string>>>()
+      .notNull()
+      .default({}),
     sinkronBerhasilPada: timestamp('sinkron_berhasil_pada', {
       withTimezone: true,
     }),
@@ -82,5 +95,114 @@ export const ramadan = pgTable('ramadan', {
     .notNull()
     .defaultNow(),
 })
+
+export const petugasJumat = pgTable('petugas_jumat', {
+  id: serial('id').primaryKey(),
+  tanggal: date('tanggal', { mode: 'string' }).notNull().unique(),
+  khatib: text('khatib').notNull(),
+  imam: text('imam').notNull(),
+  muadzin: text('muadzin'),
+  tema: text('tema'),
+  diperbaruiPada: timestamp('diperbarui_pada', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+})
+
+export type PetugasJumat = typeof petugasJumat.$inferSelect
+
+export const agenda = pgTable(
+  'agenda',
+  {
+    id: serial('id').primaryKey(),
+    judul: text('judul').notNull(),
+    mulai: timestamp('mulai', { withTimezone: true }).notNull(),
+    selesai: timestamp('selesai', { withTimezone: true }),
+    pemateri: text('pemateri'),
+    tempat: text('tempat'),
+    catatan: text('catatan'),
+    tayangDiTv: boolean('tayang_di_tv').notNull().default(true),
+    berulang: text('berulang').notNull().default('tidak'),
+    berulangSampai: date('berulang_sampai', { mode: 'string' }),
+    dihapusPada: timestamp('dihapus_pada', { withTimezone: true }),
+    dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    check('agenda_berulang_check', sql`${t.berulang} in ('tidak', 'mingguan')`),
+  ],
+)
+
+export type Agenda = typeof agenda.$inferSelect
+
+export const tayangan = pgTable(
+  'tayangan',
+  {
+    id: serial('id').primaryKey(),
+    jenis: text('jenis').notNull(),
+    judul: text('judul').notNull(),
+    isi: text('isi'),
+    gambarUrl: text('gambar_url'),
+    lebar: integer('lebar'),
+    tinggi: integer('tinggi'),
+    sorot: boolean('sorot').notNull().default(false),
+    teksArab: text('teks_arab'),
+    terjemahan: text('terjemahan'),
+    rujukan: text('rujukan'),
+    mulaiTanggal: date('mulai_tanggal', { mode: 'string' }).notNull(),
+    selesaiTanggal: date('selesai_tanggal', { mode: 'string' }),
+    urutan: integer('urutan').notNull().default(0),
+    aktif: boolean('aktif').notNull().default(true),
+    dihapusPada: timestamp('dihapus_pada', { withTimezone: true }),
+    dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    check(
+      'tayangan_jenis_check',
+      sql`${t.jenis} in ('teks', 'poster', 'ayat', 'doa')`,
+    ),
+  ],
+)
+
+export type Tayangan = typeof tayangan.$inferSelect
+
+export const pengumuman = pgTable(
+  'pengumuman',
+  {
+    id: serial('id').primaryKey(),
+    jenis: text('jenis').notNull(),
+    judul: text('judul').notNull(),
+    isi: text('isi').notNull(),
+    namaAlmarhum: text('nama_almarhum'),
+    keteranganDuka: text('keterangan_duka'),
+    mulai: timestamp('mulai', { withTimezone: true }).notNull().defaultNow(),
+    selesai: timestamp('selesai', { withTimezone: true }).notNull(),
+    dibuatOleh: text('dibuat_oleh'),
+    dihentikanPada: timestamp('dihentikan_pada', { withTimezone: true }),
+    dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    check('pengumuman_jenis_check', sql`${t.jenis} in ('darurat', 'duka')`),
+  ],
+)
+
+export type Pengumuman = typeof pengumuman.$inferSelect
+
+export const auditQris = pgTable('audit_qris', {
+  id: serial('id').primaryKey(),
+  qrisUrl: text('qris_url'),
+  qrisPenerima: text('qris_penerima'),
+  qrisAjakan: text('qris_ajakan'),
+  qrisTampil: boolean('qris_tampil').notNull(),
+  olehUserId: text('oleh_user_id'),
+  olehNama: text('oleh_nama'),
+  waktu: timestamp('waktu', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export type AuditQris = typeof auditQris.$inferSelect
 
 export * from './auth-schema'

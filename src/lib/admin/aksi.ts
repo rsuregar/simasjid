@@ -12,6 +12,7 @@ import {
   SkemaTema,
   ZONA_WAKTU,
 } from './skema'
+import { SkemaFotoLatar, SkemaTemaThumbnail } from './skema-m2'
 import type { InputJadwalPengaturan, InputProfilMasjid } from './skema'
 
 export {
@@ -24,6 +25,8 @@ export {
 export type { InputJadwalPengaturan, InputProfilMasjid }
 
 export type PenggunaSesi = {
+  id?: string
+  nama?: string
   peran: string[]
   nonaktifPada: Date | null
 }
@@ -50,7 +53,7 @@ export function pastikanPeran(
   }
 }
 
-async function segarkanDefault(deps?: DepsAksi) {
+export async function segarkanDefault(deps?: DepsAksi) {
   const fn = deps?.segarkanTv ?? (await import('#/lib/tv/segarkan')).segarkanTv
   await fn()
 }
@@ -127,8 +130,51 @@ export async function jalankanSimpanTema(
 ) {
   pastikanPeran(pengguna, 'admin')
   const data = SkemaTema.parse(input)
-  const { simpanMasjid } = await import('#/lib/masjid/repo')
+  const { bacaMasjid, simpanMasjid } = await import('#/lib/masjid/repo')
+  if (data.tema === 'foto') {
+    const m = await bacaMasjid(db)
+    if (!m?.fotoLatarUrl?.trim()) {
+      throw new Error(
+        'Unggah foto latar masjid terlebih dahulu sebelum memilih tema Foto masjid sendiri',
+      )
+    }
+  }
   const masjid = await simpanMasjid(db, { tema: data.tema })
+  await segarkanDefault(deps)
+  return { ok: true as const, masjid }
+}
+
+export async function jalankanSimpanFotoLatar(
+  db: Db,
+  pengguna: PenggunaSesi | null,
+  input: unknown,
+  deps?: DepsAksi,
+) {
+  pastikanPeran(pengguna, 'admin')
+  const data = SkemaFotoLatar.parse(input)
+  const { simpanMasjid } = await import('#/lib/masjid/repo')
+  const masjid = await simpanMasjid(db, { fotoLatarUrl: data.fotoLatarUrl })
+  await segarkanDefault(deps)
+  return { ok: true as const, masjid }
+}
+
+export async function jalankanSimpanTemaThumbnail(
+  db: Db,
+  pengguna: PenggunaSesi | null,
+  input: unknown,
+  deps?: DepsAksi,
+) {
+  pastikanPeran(pengguna, 'admin')
+  const data = SkemaTemaThumbnail.parse(input)
+  const { bacaMasjid, simpanMasjid } = await import('#/lib/masjid/repo')
+  const lama = await bacaMasjid(db)
+  const temaThumbnails = { ...(lama?.temaThumbnails ?? {}) }
+  if (data.url === null) {
+    delete temaThumbnails[data.tema]
+  } else {
+    temaThumbnails[data.tema] = data.url
+  }
+  const masjid = await simpanMasjid(db, { temaThumbnails })
   await segarkanDefault(deps)
   return { ok: true as const, masjid }
 }

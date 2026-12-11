@@ -17,6 +17,7 @@ import { hitungKeadaan } from '#/lib/tv/keadaan'
 import type { KeadaanTv } from '#/lib/tv/keadaan'
 import type { NamaTema, TvSnapshot } from '#/lib/tv/snapshot'
 import { TEMA } from '#/lib/tv/tema'
+import { kompresGambarKeWebp, unggahGambar } from '#/lib/upload/gambar-klien'
 import { tambahHari, tanggalDiZona, zonaDariProvinsi } from '#/lib/waktu/zona'
 import type { ZonaWaktu } from '#/lib/waktu/zona'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -31,10 +32,20 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Separator } from '@/components/ui/separator'
+import {
   ambilDaftarKabkotaAction,
   ambilDaftarProvinsiAction,
+  simpanFotoLatarAction,
   simpanProfilMasjidAction,
   simpanTemaAction,
+  simpanTemaThumbnailAction,
 } from '../actions'
 
 const LABEL_ZONA: Record<ZonaWaktu, string> = {
@@ -49,6 +60,7 @@ const LABEL_TEMA: Record<NamaTema, string> = {
   pualam: 'Pualam',
   bata: 'Bata',
   arang: 'Arang',
+  foto: 'Foto masjid sendiri',
 }
 
 const kelasSelect =
@@ -63,6 +75,8 @@ export type PengaturanAwal = {
   lng: number
   zonaWaktu: ZonaWaktu
   tema: NamaTema
+  fotoLatarUrl: string | null
+  temaThumbnails: Partial<Record<string, string>>
 }
 
 type ProfilFormState = {
@@ -199,28 +213,81 @@ function TemaKartuPratinjau({
   tema,
   pratinjau,
   nowMs,
+  thumbnailUrl,
+  fotoLatarUrl,
 }: {
   tema: NamaTema
   pratinjau: PratinjauSiap | null
   nowMs: number
+  thumbnailUrl?: string | null
+  fotoLatarUrl?: string | null
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
-  const [skala, setSkala] = useState(0.2)
+  const [skala, setSkala] = useState<number | null>(null)
 
   useEffect(() => {
+    if (thumbnailUrl || (tema === 'foto' && fotoLatarUrl)) return
     const el = containerRef.current
     if (!el) return
     const perbarui = () => {
       const lebar = el.clientWidth
       if (lebar > 0) setSkala(lebar / 1920)
     }
-    queueMicrotask(perbarui)
+    perbarui()
     const observer = new ResizeObserver(perbarui)
     observer.observe(el)
     return () => observer.disconnect()
-  }, [])
+  }, [thumbnailUrl, tema, fotoLatarUrl])
 
   const t = TEMA[tema]
+
+  if (thumbnailUrl) {
+    return (
+      <div
+        aria-hidden="true"
+        className="pointer-events-none relative aspect-video w-full overflow-hidden rounded border select-none"
+        style={{ background: t.bg }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={thumbnailUrl}
+          alt={`Pratinjau tema ${LABEL_TEMA[tema]}`}
+          className="h-full w-full object-cover"
+        />
+      </div>
+    )
+  }
+
+  if (tema === 'foto' && fotoLatarUrl) {
+    return (
+      <div
+        aria-hidden="true"
+        className="pointer-events-none relative aspect-video w-full overflow-hidden rounded border select-none"
+        style={{ background: t.bg }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={fotoLatarUrl}
+          alt="Pratinjau foto latar masjid"
+          className="h-full w-full object-cover"
+        />
+        <div className="absolute inset-0 flex flex-col justify-between bg-black/45 p-2.5">
+          <span
+            className="w-fit rounded px-2 py-0.5 text-[10px] font-semibold"
+            style={{ background: t.panel, color: t.accent }}
+          >
+            {pratinjau?.snapshot.masjid.nama ?? 'Foto masjid'}
+          </span>
+          <div
+            className="rounded px-2 py-1 text-[10px] font-medium"
+            style={{ background: t.panel, color: t.text }}
+          >
+            Jadwal salat di atas foto masjid
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div
@@ -229,7 +296,7 @@ function TemaKartuPratinjau({
       className="pointer-events-none relative aspect-video w-full overflow-hidden rounded border select-none"
       style={{ background: t.bg }}
     >
-      {pratinjau && (
+      {pratinjau && skala !== null && (
         <div
           style={{
             position: 'absolute',
@@ -297,6 +364,19 @@ export function PengaturanClient({
 
   const [awalTema, setAwalTema] = useState<NamaTema>(awal.tema)
   const [tema, setTema] = useState<NamaTema>(awal.tema)
+  const [fotoLatarUrl, setFotoLatarUrl] = useState<string | null>(
+    awal.fotoLatarUrl,
+  )
+  const [temaThumbnails, setTemaThumbnails] = useState<
+    Partial<Record<string, string>>
+  >(awal.temaThumbnails)
+  const [targetThumbnailTema, setTargetThumbnailTema] = useState<NamaTema>(
+    awal.tema,
+  )
+  const [mengunggahFotoLatar, setMengunggahFotoLatar] = useState(false)
+  const [mengunggahThumbnail, setMengunggahThumbnail] = useState(false)
+  const [galatFotoLatar, setGalatFotoLatar] = useState<string | null>(null)
+  const [galatThumbnail, setGalatThumbnail] = useState<string | null>(null)
   const [galatTema, setGalatTema] = useState<string | null>(null)
   const [temaFailTick, setTemaFailTick] = useState(0)
   const [menyimpanTema, setMenyimpanTema] = useState(false)
@@ -422,6 +502,14 @@ export function PengaturanClient({
       setTemaFailTick((n) => n + 1)
       return
     }
+    if (tema === 'foto' && !fotoLatarUrl?.trim()) {
+      setGalatTema(
+        'Unggah foto latar masjid terlebih dahulu sebelum memilih tema Foto masjid sendiri',
+      )
+      setStatusUmum('')
+      setTemaFailTick((n) => n + 1)
+      return
+    }
 
     setMenyimpanTema(true)
     setGalatTema(null)
@@ -435,11 +523,123 @@ export function PengaturanClient({
       }
       setAwalTema(tema)
       setStatusUmum('Tema tersimpan')
+      router.refresh()
     } catch (err) {
       setGalatTema(err instanceof Error ? err.message : 'Gagal menyimpan tema')
       setTemaFailTick((n) => n + 1)
     } finally {
       setMenyimpanTema(false)
+    }
+  }
+
+  async function unggahFotoMasjid(file: File) {
+    if (mengunggahFotoLatar) return
+    setMengunggahFotoLatar(true)
+    setGalatFotoLatar(null)
+    setStatusUmum('')
+    try {
+      const { blob } = await kompresGambarKeWebp(file)
+      const url = await unggahGambar(blob, 'foto-tema')
+      const res = await simpanFotoLatarAction({ fotoLatarUrl: url })
+      if (!res.ok) {
+        setGalatFotoLatar(res.error)
+        return
+      }
+      setFotoLatarUrl(url)
+      setGalatTema(null)
+      setStatusUmum('Foto latar masjid tersimpan')
+      router.refresh()
+    } catch (err) {
+      setGalatFotoLatar(
+        err instanceof Error ? err.message : 'Gagal mengunggah foto latar',
+      )
+    } finally {
+      setMengunggahFotoLatar(false)
+    }
+  }
+
+  async function hapusFotoMasjid() {
+    if (mengunggahFotoLatar) return
+    setMengunggahFotoLatar(true)
+    setGalatFotoLatar(null)
+    setStatusUmum('')
+    try {
+      const res = await simpanFotoLatarAction({ fotoLatarUrl: null })
+      if (!res.ok) {
+        setGalatFotoLatar(res.error)
+        return
+      }
+      setFotoLatarUrl(null)
+      setStatusUmum('Foto latar masjid dihapus')
+      router.refresh()
+    } catch (err) {
+      setGalatFotoLatar(
+        err instanceof Error ? err.message : 'Gagal menghapus foto latar',
+      )
+    } finally {
+      setMengunggahFotoLatar(false)
+    }
+  }
+
+  async function unggahThumbnailTema(file: File) {
+    if (mengunggahThumbnail) return
+    setMengunggahThumbnail(true)
+    setGalatThumbnail(null)
+    setStatusUmum('')
+    try {
+      const { blob } = await kompresGambarKeWebp(file, 960)
+      const url = await unggahGambar(blob, 'thumbnail-tema')
+      const res = await simpanTemaThumbnailAction({
+        tema: targetThumbnailTema,
+        url,
+      })
+      if (!res.ok) {
+        setGalatThumbnail(res.error)
+        return
+      }
+      setTemaThumbnails((prev) => ({ ...prev, [targetThumbnailTema]: url }))
+      setStatusUmum(
+        `Thumbnail pratinjau tema ${LABEL_TEMA[targetThumbnailTema]} tersimpan`,
+      )
+      router.refresh()
+    } catch (err) {
+      setGalatThumbnail(
+        err instanceof Error ? err.message : 'Gagal mengunggah thumbnail tema',
+      )
+    } finally {
+      setMengunggahThumbnail(false)
+    }
+  }
+
+  async function hapusThumbnailTema() {
+    if (mengunggahThumbnail) return
+    setMengunggahThumbnail(true)
+    setGalatThumbnail(null)
+    setStatusUmum('')
+    try {
+      const res = await simpanTemaThumbnailAction({
+        tema: targetThumbnailTema,
+        url: null,
+      })
+      if (!res.ok) {
+        setGalatThumbnail(res.error)
+        return
+      }
+      setTemaThumbnails((prev) => {
+        const salinan = { ...prev }
+        delete salinan[targetThumbnailTema]
+        return salinan
+      })
+      setStatusUmum(
+        `Thumbnail kustom tema ${LABEL_TEMA[targetThumbnailTema]} dihapus`,
+      )
+      router.refresh()
+    } catch (err) {
+      setGalatThumbnail(
+        err instanceof Error ? err.message : 'Gagal menghapus thumbnail tema',
+      )
+    } finally {
+      setMengunggahThumbnail(false)
     }
   }
 
@@ -743,7 +943,7 @@ export function PengaturanClient({
             Pilih tampilan warna untuk layar TV masjid.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="grid gap-6">
           <form onSubmit={kirimTema} noValidate className="grid gap-4">
             {galatTema && (
               <Alert
@@ -775,10 +975,12 @@ export function PengaturanClient({
                         tema={t}
                         pratinjau={pratinjau}
                         nowMs={nowMsAwal}
+                        thumbnailUrl={temaThumbnails[t] ?? null}
+                        fotoLatarUrl={fotoLatarUrl}
                       />
                       <label
                         htmlFor={`tema-${t}`}
-                        className="flex cursor-pointer items-center gap-2 text-sm font-medium"
+                        className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium"
                       >
                         <input
                           id={`tema-${t}`}
@@ -786,7 +988,11 @@ export function PengaturanClient({
                           name="tema"
                           value={t}
                           checked={terpilih}
-                          onChange={() => setTema(t)}
+                          onChange={() => {
+                            setTema(t)
+                            setTargetThumbnailTema(t)
+                            setGalatTema(null)
+                          }}
                           className="size-4 accent-primary"
                         />
                         <span>{LABEL_TEMA[t]}</span>
@@ -798,11 +1004,175 @@ export function PengaturanClient({
             </fieldset>
 
             <div>
-              <Button type="submit" aria-busy={menyimpanTema}>
+              <Button
+                type="submit"
+                className="min-h-11 w-full sm:w-auto"
+                aria-busy={menyimpanTema}
+              >
                 {menyimpanTema ? 'Menyimpan…' : 'Simpan tema'}
               </Button>
             </div>
           </form>
+
+          <Separator />
+
+          <div
+            className={
+              tema === 'foto'
+                ? 'grid gap-3 rounded-lg border-2 border-primary/50 p-4'
+                : 'grid gap-3 rounded-lg border p-4'
+            }
+          >
+            <div className="grid gap-1">
+              <h3 className="text-sm font-semibold">Foto masjid sendiri</h3>
+              <p className="text-xs text-muted-foreground">
+                Digunakan sebagai latar belakang saat memilih tema Foto masjid
+                sendiri.
+              </p>
+            </div>
+
+            <Alert>
+              <AlertDescription>
+                Pastikan foto cukup gelap atau memiliki ruang kosong agar teks
+                tetap terbaca
+              </AlertDescription>
+            </Alert>
+
+            <div className="grid gap-1.5">
+              <Label htmlFor="foto-latar-file">Unggah foto masjid</Label>
+              <Input
+                id="foto-latar-file"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="min-h-11 py-2"
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  if (file) void unggahFotoMasjid(file)
+                }}
+              />
+              {mengunggahFotoLatar && (
+                <p role="status" className="text-xs font-medium">
+                  Memproses foto latar…
+                </p>
+              )}
+              {galatFotoLatar && (
+                <p role="alert" className="text-xs text-destructive">
+                  {galatFotoLatar}
+                </p>
+              )}
+            </div>
+
+            {fotoLatarUrl && (
+              <div className="grid gap-3 sm:max-w-sm">
+                <div className="overflow-hidden rounded-md border">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={fotoLatarUrl}
+                    alt="Foto latar masjid saat ini"
+                    className="aspect-video w-full object-cover"
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-11"
+                  aria-busy={mengunggahFotoLatar}
+                  onClick={() => void hapusFotoMasjid()}
+                >
+                  Hapus foto latar
+                </Button>
+              </div>
+            )}
+          </div>
+
+          <div className="grid gap-3 rounded-lg border p-4">
+            <div className="grid gap-1">
+              <h3 className="text-sm font-semibold">Thumbnail pratinjau tema</h3>
+              <p className="text-xs text-muted-foreground">
+                Unggah gambar thumbnail khusus untuk kartu pratinjau tema di
+                halaman pengaturan ini.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid gap-1.5">
+                <Label htmlFor="thumbnail-tema-pilih">Pilih tema target</Label>
+                <Select
+                  value={targetThumbnailTema}
+                  onValueChange={(val) =>
+                    setTargetThumbnailTema(val as NamaTema)
+                  }
+                >
+                  <SelectTrigger
+                    id="thumbnail-tema-pilih"
+                    className="min-h-11 w-full"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DAFTAR_TEMA.map((t) => (
+                      <SelectItem key={t} value={t}>
+                        {LABEL_TEMA[t]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="grid gap-1.5">
+                <Label htmlFor="thumbnail-tema-file">
+                  Unggah gambar thumbnail
+                </Label>
+                <Input
+                  id="thumbnail-tema-file"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="min-h-11 py-2"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0]
+                    if (file) void unggahThumbnailTema(file)
+                  }}
+                />
+              </div>
+            </div>
+
+            {mengunggahThumbnail && (
+              <p role="status" className="text-xs font-medium">
+                Memproses thumbnail tema…
+              </p>
+            )}
+            {galatThumbnail && (
+              <p role="alert" className="text-xs text-destructive">
+                {galatThumbnail}
+              </p>
+            )}
+
+            {temaThumbnails[targetThumbnailTema] && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-muted/30 p-3">
+                <div className="flex items-center gap-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={temaThumbnails[targetThumbnailTema]}
+                    alt={`Thumbnail ${LABEL_TEMA[targetThumbnailTema]}`}
+                    className="h-12 w-20 rounded border object-cover"
+                  />
+                  <span className="text-xs font-medium text-foreground">
+                    Thumbnail kustom aktif untuk{' '}
+                    {LABEL_TEMA[targetThumbnailTema]}
+                  </span>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-11"
+                  aria-busy={mengunggahThumbnail}
+                  onClick={() => void hapusThumbnailTema()}
+                >
+                  Hapus thumbnail
+                </Button>
+              </div>
+            )}
+          </div>
         </CardContent>
       </Card>
     </div>

@@ -59,6 +59,11 @@ function buatSnapshot(tambahan: Partial<TvSnapshot> = {}): TvSnapshot {
       buatHari('2026-12-12'),
     ],
     ramadan: tambahan.ramadan ?? null,
+    petugasJumat: tambahan.petugasJumat,
+    agenda: tambahan.agenda,
+    tayangan: tambahan.tayangan,
+    qris: tambahan.qris,
+    pengumuman: tambahan.pengumuman,
   }
 }
 
@@ -245,7 +250,7 @@ describe('LayarTv', () => {
     expect(heading).toHaveStyle({ textOverflow: 'ellipsis' })
   })
 
-  it('menerapkan kelima tema dan fallback ke zaitun untuk nama tema tak dikenal', () => {
+  it('menerapkan semua tema dan fallback ke zaitun untuk nama tema tak dikenal', () => {
     const nowMs = keEpoch('2026-12-10', '14:36:12', ZONA)
 
     for (const nama of NAMA_TEMA) {
@@ -271,10 +276,10 @@ describe('LayarTv', () => {
       unmount()
     }
 
-    expect(temaAtauBawaan('foto')).toBe(TEMA.zaitun)
+    expect(temaAtauBawaan('merah')).toBe(TEMA.zaitun)
     expect(temaAtauBawaan('kobalt')).toBe(TEMA.kobalt)
 
-    const snapFoto = buatSnapshot({
+    const snapTakDikenal = buatSnapshot({
       masjid: {
         nama: 'Masjid Al Akhyar',
         alamat: 'Makassar',
@@ -282,10 +287,10 @@ describe('LayarTv', () => {
         lng: 119.432732,
         zonaWaktu: ZONA,
         koreksiHijriah: 0,
-        tema: 'foto' as unknown as 'zaitun',
+        tema: 'merah' as unknown as 'zaitun',
       },
     })
-    render(<LayarTv snapshot={snapFoto} nowMs={nowMs} basi={null} />)
+    render(<LayarTv snapshot={snapTakDikenal} nowMs={nowMs} basi={null} />)
     const referensiZaitun = document.createElement('div')
     referensiZaitun.style.background = TEMA.zaitun.bg
     expect(screen.getByTestId('tv-kanvas').style.background).toBe(
@@ -344,5 +349,261 @@ describe('LayarTv', () => {
     expect(
       screen.getByText('https://masjid.example.com/setup'),
     ).toBeInTheDocument()
+  })
+})
+
+describe('LayarTv M2', () => {
+  it('merender slide PanelInfo (petugasJumat, tayangan, agenda, QRIS) dengan titik indikator', () => {
+    const snap = buatSnapshot({
+      petugasJumat: {
+        tanggal: '2026-12-11',
+        khatib: 'Ust. Ahmad Khatib',
+        imam: 'Ust. Budi Imam',
+        muadzin: 'Sdr. Ali',
+        tema: 'Merawat Silaturahmi',
+      },
+      tayangan: [
+        {
+          id: 1,
+          jenis: 'teks',
+          judul: 'Kerja Bakti Ahad',
+          isi: 'Dimulai pukul 07:00 WIB',
+          gambarUrl: null,
+          lebar: null,
+          tinggi: null,
+          sorot: false,
+          teksArab: null,
+          terjemahan: null,
+          rujukan: null,
+          mulaiTanggal: '2026-12-01',
+          selesaiTanggal: null,
+        },
+        {
+          id: 2,
+          jenis: 'ayat',
+          judul: 'QS Al-Baqarah',
+          isi: null,
+          gambarUrl: null,
+          lebar: null,
+          tinggi: null,
+          sorot: false,
+          teksArab: 'وَأَقِيمُوا الصَّلَاةَ وَآتُوا الزَّكَاةَ',
+          terjemahan: 'Dan dirikanlah salat, tunaikanlah zakat.',
+          rujukan: 'QS Al-Baqarah 2:43',
+          mulaiTanggal: '2026-12-01',
+          selesaiTanggal: null,
+        },
+      ],
+      agenda: [
+        {
+          id: 5,
+          judul: 'Kajian Tafsir',
+          mulai: keEpoch('2026-12-12', '18:30', ZONA)
+            ? new Date(keEpoch('2026-12-12', '18:30', ZONA)).toISOString()
+            : '',
+          selesai: null,
+          pemateri: 'Ust. Syamsul',
+          tempat: 'Ruang Utama',
+        },
+      ],
+      qris: {
+        url: '/api/media/qris/qr.png',
+        penerima: 'DKM Masjid Al Akhyar',
+        ajakan: 'Scan untuk infaq',
+      },
+    })
+
+    // Slide 0 (0s): Petugas Jumat (epoch 1796880000000 % 60_000 = 0 -> slide 0; atau pakai jam terukur)
+    const basisNormal = keEpoch('2026-12-10', '14:36:00', ZONA)
+    const kelipatan = basisNormal - (basisNormal % 60_000)
+
+    const { rerender } = render(
+      <LayarTv snapshot={snap} nowMs={kelipatan} basi={null} />,
+    )
+    expect(screen.getByText('Ust. Ahmad Khatib')).toBeInTheDocument()
+    expect(screen.getByText('Merawat Silaturahmi')).toBeInTheDocument()
+    expect(screen.getByTestId('panel-info-dots').children).toHaveLength(5)
+
+    // Slide 1 (+12s): Tayangan Teks
+    rerender(<LayarTv snapshot={snap} nowMs={kelipatan + 12_000} basi={null} />)
+    expect(screen.getByText('Kerja Bakti Ahad')).toBeInTheDocument()
+
+    // Slide 2 (+24s): Tayangan Ayat
+    rerender(<LayarTv snapshot={snap} nowMs={kelipatan + 24_000} basi={null} />)
+    expect(screen.getByText('QS Al-Baqarah 2:43')).toBeInTheDocument()
+
+    // Slide 3 (+36s): Agenda
+    rerender(<LayarTv snapshot={snap} nowMs={kelipatan + 36_000} basi={null} />)
+    expect(screen.getByText('Agenda Masjid (7 Hari)')).toBeInTheDocument()
+    expect(screen.getByText('Kajian Tafsir')).toBeInTheDocument()
+
+    // Slide 4 (+48s): QRIS
+    rerender(<LayarTv snapshot={snap} nowMs={kelipatan + 48_000} basi={null} />)
+    const imgQris = screen.getByAltText('Kode QRIS')
+    expect(imgQris).toHaveStyle({ objectFit: 'contain' })
+    expect(screen.getByText('INFAQ LEWAT QRIS')).toBeInTheDocument()
+    expect(screen.getByText('DKM Masjid Al Akhyar')).toBeInTheDocument()
+  })
+
+  it('tidak menampilkan titik indikator bila hanya 1 slide dan menampilkan fallback bila 0 slide', () => {
+    const snapSatu = buatSnapshot({
+      qris: {
+        url: '/api/media/qris/qr.png',
+        penerima: 'DKM',
+        ajakan: null,
+      },
+    })
+    const nowMs = keEpoch('2026-12-10', '14:36:12', ZONA)
+    render(<LayarTv snapshot={snapSatu} nowMs={nowMs} basi={null} />)
+    expect(screen.getByText('INFAQ LEWAT QRIS')).toBeInTheDocument()
+    expect(screen.queryByTestId('panel-info-dots')).not.toBeInTheDocument()
+  })
+
+  it('merender LayarDarurat, LayarDuka, dukaTicker, PosterSorotan potret/lanskap, LayarRedup khatib, dan tema foto', () => {
+    const nowMs = keEpoch('2026-12-10', '14:36:00', ZONA)
+    const awalDuka = nowMs - (nowMs % 120_000)
+
+    // 1. LayarDarurat
+    const snapDarurat = buatSnapshot({
+      pengaturan: {
+        iqamahMenit: IQAMAH_DEFAULT,
+        durasiSalatMenit: 10,
+        durasiJumatMenit: 45,
+        runningText: '',
+      },
+      pengumuman: {
+        darurat: {
+          id: 1,
+          judul: 'Pintu Utara Ditutup',
+          isi: 'Gunakan pintu selatan',
+          mulai: new Date(nowMs - 10_000).toISOString(),
+          selesai: new Date(nowMs + 300_000).toISOString(),
+        },
+        duka: null,
+      },
+    })
+    const { rerender } = render(
+      <LayarTv snapshot={snapDarurat} nowMs={nowMs} basi={null} />,
+    )
+    expect(screen.getByTestId('layar-darurat')).toBeInTheDocument()
+    expect(screen.getByText('PENGUMUMAN PENTING')).toBeInTheDocument()
+    expect(screen.getByText('Pintu Utara Ditutup')).toBeInTheDocument()
+
+    // 2. LayarDuka dan dukaTicker saat di luar jendela 20 detik
+    const snapDuka = buatSnapshot({
+      pengaturan: {
+        iqamahMenit: IQAMAH_DEFAULT,
+        durasiSalatMenit: 10,
+        durasiJumatMenit: 45,
+        runningText: 'Info rutin',
+      },
+      pengumuman: {
+        darurat: null,
+        duka: {
+          namaAlmarhum: 'H. Sulaiman',
+          keteranganDuka: 'Sesepuh Jamaah',
+          isi: 'Disalatkan bakda Zuhur',
+          mulai: new Date(awalDuka - 10_000).toISOString(),
+          selesai: new Date(awalDuka + 600_000).toISOString(),
+        },
+      },
+    })
+    rerender(<LayarTv snapshot={snapDuka} nowMs={awalDuka + 5_000} basi={null} />)
+    expect(screen.getByTestId('layar-duka')).toBeInTheDocument()
+    expect(screen.getByText('H. Sulaiman')).toBeInTheDocument()
+
+    rerender(
+      <LayarTv snapshot={snapDuka} nowMs={awalDuka + 25_000} basi={null} />,
+    )
+    expect(screen.queryByTestId('layar-duka')).not.toBeInTheDocument()
+    expect(screen.getByTestId('tv-ticker').textContent).toMatch(
+      /H\. Sulaiman.*Info rutin/,
+    )
+
+    // 3. PosterSorotan potret & lanskap (1 slide -> siklusPanel = 36s, periode = 51s)
+    const dasarPoster = keEpoch('2026-12-10', '14:00:00', ZONA)
+    const awalPeriode = dasarPoster - (dasarPoster % 51_000)
+    const snapPotret = buatSnapshot({
+      tayangan: [
+        {
+          id: 9,
+          jenis: 'poster',
+          judul: 'Tabligh Akbar',
+          isi: 'Ahad pagi',
+          gambarUrl: '/api/media/poster/tabligh.jpg',
+          lebar: 1080,
+          tinggi: 1350,
+          sorot: true,
+          teksArab: null,
+          terjemahan: null,
+          rujukan: null,
+          mulaiTanggal: '2026-12-01',
+          selesaiTanggal: null,
+        },
+      ],
+    })
+    rerender(
+      <LayarTv
+        snapshot={snapPotret}
+        nowMs={awalPeriode + 36_000}
+        basi={null}
+      />,
+    )
+    expect(screen.getByTestId('layar-poster-sorotan')).toHaveAttribute(
+      'data-orientasi',
+      'potret',
+    )
+
+    const snapLanskap = buatSnapshot({
+      tayangan: [
+        {
+          ...snapPotret.tayangan![0],
+          lebar: 1920,
+          tinggi: 1080,
+        },
+      ],
+    })
+    rerender(
+      <LayarTv
+        snapshot={snapLanskap}
+        nowMs={awalPeriode + 36_000}
+        basi={null}
+      />,
+    )
+    expect(screen.getByTestId('layar-poster-sorotan')).toHaveAttribute(
+      'data-orientasi',
+      'lanskap',
+    )
+
+    // 4. LayarRedup khatib pada hari Jumat & tema foto
+    const snapJumatFoto = buatSnapshot({
+      masjid: {
+        nama: 'Masjid Al Akhyar',
+        alamat: 'Makassar',
+        lat: -5.147665,
+        lng: 119.432732,
+        zonaWaktu: ZONA,
+        koreksiHijriah: 0,
+        tema: 'foto',
+        fotoLatarUrl: '/api/media/foto-tema/masjid.jpg',
+      },
+      petugasJumat: {
+        tanggal: '2026-12-11',
+        khatib: 'Ust. Fulan Khatib',
+        imam: 'Ust. Imam',
+        muadzin: null,
+        tema: null,
+      },
+    })
+    const jumatMs = keEpoch('2026-12-11', '12:14:00', ZONA)
+    rerender(<LayarTv snapshot={snapJumatFoto} nowMs={jumatMs} basi={null} />)
+    expect(
+      screen.getByText('Khutbah Jumat sedang berlangsung'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Khatib: Ust. Fulan Khatib')).toBeInTheDocument()
+    expect(screen.getByTestId('tv-foto-latar')).toHaveAttribute(
+      'src',
+      '/api/media/foto-tema/masjid.jpg',
+    )
   })
 })

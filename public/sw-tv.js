@@ -1,4 +1,4 @@
-const CACHE_NAME = 'simasjid-tv-v1'
+const CACHE_NAME = 'simasjid-tv-v2'
 const POLA_ASET = /\/(?:_next\/static|assets)\/[^"'`\s<>()]+/g
 
 async function preCacheTv() {
@@ -58,11 +58,17 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return
 
   const url = new URL(request.url)
-  if (url.origin !== self.location.origin) return
+  const isSameOrigin = url.origin === self.location.origin
+  const isVercelBlob = url.hostname.endsWith('.public.blob.vercel-storage.com')
 
-  if (url.pathname.startsWith('/api/')) return
+  if (!isSameOrigin && !isVercelBlob) return
 
-  if (request.mode === 'navigate' || url.pathname === '/tv') {
+  const isMedia =
+    (isSameOrigin && url.pathname.startsWith('/api/media/')) || isVercelBlob
+
+  if (isSameOrigin && url.pathname.startsWith('/api/') && !isMedia) return
+
+  if (isSameOrigin && (request.mode === 'navigate' || url.pathname === '/tv')) {
     event.respondWith(
       (async () => {
         const cache = await caches.open(CACHE_NAME)
@@ -84,8 +90,10 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (
-    url.pathname.startsWith('/_next/static/') ||
-    url.pathname.startsWith('/assets/')
+    isMedia ||
+    (isSameOrigin &&
+      (url.pathname.startsWith('/_next/static/') ||
+        url.pathname.startsWith('/assets/')))
   ) {
     event.respondWith(
       (async () => {
@@ -93,7 +101,7 @@ self.addEventListener('fetch', (event) => {
         const cached = await cache.match(request)
         const networkPromise = fetch(request)
           .then((response) => {
-            if (response.ok) {
+            if (response.ok || response.type === 'opaque') {
               cache.put(request, response.clone())
             }
             return response

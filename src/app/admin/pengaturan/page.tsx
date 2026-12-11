@@ -37,6 +37,8 @@ export default async function PengaturanAdminPage() {
         lng: m.lng,
         zonaWaktu: m.zonaWaktu as ZonaWaktu,
         tema: m.tema as NamaTema,
+        fotoLatarUrl: m.fotoLatarUrl,
+        temaThumbnails: m.temaThumbnails ?? {},
       }}
       snapshotPratinjau={snapshotPratinjau}
       nowMsAwal={nowMsAwal}

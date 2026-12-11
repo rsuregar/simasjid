@@ -7,6 +7,7 @@ export const DAFTAR_TEMA: readonly NamaTema[] = [
   'pualam',
   'bata',
   'arang',
+  'foto',
 ] as const
 
 export const ZONA_WAKTU = [
@@ -91,7 +92,7 @@ export const SkemaProfilMasjid = z.object({
 export type InputProfilMasjid = z.input<typeof SkemaProfilMasjid>
 
 export const SkemaTema = z.object({
-  tema: z.enum(['zaitun', 'kobalt', 'pualam', 'bata', 'arang'], {
+  tema: z.enum(['zaitun', 'kobalt', 'pualam', 'bata', 'arang', 'foto'], {
     error: 'Tema tidak valid',
   }),
 })

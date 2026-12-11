@@ -31,7 +31,10 @@ test.describe('Panel Admin (/admin)', () => {
     const isyaHarap = geserJamMenit(isyaAwal, 2)
 
     await loginAdmin(page)
-    await page.getByRole('link', { name: 'Jadwal' }).click()
+    await page
+      .getByRole('navigation', { name: 'Menu admin' })
+      .getByRole('link', { name: 'Jadwal', exact: true })
+      .click()
     await page.waitForURL('**/admin/jadwal')
 
     try {

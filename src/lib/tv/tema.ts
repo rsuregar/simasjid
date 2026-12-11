@@ -1,4 +1,12 @@
-import type { NamaTema } from './snapshot'
+export const NAMA_TEMA = [
+  'zaitun',
+  'kobalt',
+  'pualam',
+  'bata',
+  'arang',
+  'foto',
+] as const
+export type NamaTema = (typeof NAMA_TEMA)[number]
 
 export type TokenTema = {
   bg: string
@@ -97,6 +105,22 @@ export const TEMA: Record<NamaTema, TokenTema> = {
     onFill: '#161300',
     track: '#272724',
     dim: '#000000',
+  },
+  foto: {
+    bg: 'linear-gradient(165deg, rgba(16,20,16,0.92) 0%, rgba(10,12,10,0.95) 100%)',
+    text: '#F5F5EF',
+    muted: '#C8CDC6',
+    accent: '#E9C46A',
+    accentSolid: '#E9C46A',
+    clock: '#F5F5EF',
+    panel: 'rgba(14,18,14,0.72)',
+    border: 'rgba(245,245,239,0.18)',
+    cell: 'rgba(14,18,14,0.68)',
+    past: '#8A9088',
+    fill: 'linear-gradient(180deg, #E9CB82 0%, #C99B45 100%)',
+    onFill: '#1F1806',
+    track: 'rgba(245,245,239,0.16)',
+    dim: '#0A0C0A',
   },
 }
 
