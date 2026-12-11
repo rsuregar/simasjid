@@ -22,6 +22,7 @@ export default [
       '.vercel',
       '.nitro',
       'drizzle',
+      'public/sw-tv.js',
     ],
   },
 ]

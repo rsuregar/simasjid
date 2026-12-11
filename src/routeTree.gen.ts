@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as MasukRouteImport } from './routes/masuk'
 import { Route as PemulihanRouteImport } from './routes/pemulihan'
 import { Route as SetupRouteImport } from './routes/setup'
+import { Route as TvRouteImport } from './routes/tv'
 import { Route as ApiTvRouteImport } from './routes/api/tv'
 import { Route as ApiWaktuRouteImport } from './routes/api/waktu'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -36,6 +37,11 @@ const PemulihanRoute = PemulihanRouteImport.update({
 const SetupRoute = SetupRouteImport.update({
   id: '/setup',
   path: '/setup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TvRoute = TvRouteImport.update({
+  id: '/tv',
+  path: '/tv',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiTvRoute = ApiTvRouteImport.update({
@@ -64,6 +70,7 @@ export interface FileRoutesByFullPath {
   '/masuk': typeof MasukRoute
   '/pemulihan': typeof PemulihanRoute
   '/setup': typeof SetupRoute
+  '/tv': typeof TvRoute
   '/api/tv': typeof ApiTvRoute
   '/api/waktu': typeof ApiWaktuRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -74,6 +81,7 @@ export interface FileRoutesByTo {
   '/masuk': typeof MasukRoute
   '/pemulihan': typeof PemulihanRoute
   '/setup': typeof SetupRoute
+  '/tv': typeof TvRoute
   '/api/tv': typeof ApiTvRoute
   '/api/waktu': typeof ApiWaktuRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -85,6 +93,7 @@ export interface FileRoutesById {
   '/masuk': typeof MasukRoute
   '/pemulihan': typeof PemulihanRoute
   '/setup': typeof SetupRoute
+  '/tv': typeof TvRoute
   '/api/tv': typeof ApiTvRoute
   '/api/waktu': typeof ApiWaktuRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -97,6 +106,7 @@ export interface FileRouteTypes {
     | '/masuk'
     | '/pemulihan'
     | '/setup'
+    | '/tv'
     | '/api/tv'
     | '/api/waktu'
     | '/api/auth/$'
@@ -107,6 +117,7 @@ export interface FileRouteTypes {
     | '/masuk'
     | '/pemulihan'
     | '/setup'
+    | '/tv'
     | '/api/tv'
     | '/api/waktu'
     | '/api/auth/$'
@@ -117,6 +128,7 @@ export interface FileRouteTypes {
     | '/masuk'
     | '/pemulihan'
     | '/setup'
+    | '/tv'
     | '/api/tv'
     | '/api/waktu'
     | '/api/auth/$'
@@ -128,6 +140,7 @@ export interface RootRouteChildren {
   MasukRoute: typeof MasukRoute
   PemulihanRoute: typeof PemulihanRoute
   SetupRoute: typeof SetupRoute
+  TvRoute: typeof TvRoute
   ApiTvRoute: typeof ApiTvRoute
   ApiWaktuRoute: typeof ApiWaktuRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -162,6 +175,13 @@ declare module '@tanstack/react-router' {
       path: '/setup'
       fullPath: '/setup'
       preLoaderRoute: typeof SetupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tv': {
+      id: '/tv'
+      path: '/tv'
+      fullPath: '/tv'
+      preLoaderRoute: typeof TvRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/tv': {
@@ -200,6 +220,7 @@ const rootRouteChildren: RootRouteChildren = {
   MasukRoute: MasukRoute,
   PemulihanRoute: PemulihanRoute,
   SetupRoute: SetupRoute,
+  TvRoute: TvRoute,
   ApiTvRoute: ApiTvRoute,
   ApiWaktuRoute: ApiWaktuRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
