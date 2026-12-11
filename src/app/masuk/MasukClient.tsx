@@ -1,5 +1,6 @@
+'use client'
+
 import { useEffect, useRef, useState } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
 import { authClient } from '#/lib/auth/klien'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -13,8 +14,6 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
-export const Route = createFileRoute('/masuk')({ component: Masuk })
-
 const PESAN_SALAH = 'Email atau kata sandi salah'
 const PESAN_BATAS = 'Terlalu banyak percobaan. Coba lagi dalam 1 menit'
 const PESAN_GANGGUAN = 'Terjadi gangguan. Coba lagi sebentar lagi'
@@ -25,7 +24,7 @@ function pesanDariStatus(status: number | undefined): string {
   return PESAN_SALAH
 }
 
-function Masuk() {
+export function MasukClient() {
   const [email, setEmail] = useState('')
   const [kataSandi, setKataSandi] = useState('')
   const [galat, setGalat] = useState<string | null>(null)

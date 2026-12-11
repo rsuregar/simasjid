@@ -1,3 +1,5 @@
+'use client'
+
 import type { TokenTema } from '#/lib/tv/tema'
 import { StatusSinkron } from './StatusSinkron'
 

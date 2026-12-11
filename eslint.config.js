@@ -1,28 +1,25 @@
-//  @ts-check
+// @ts-check
 
-import { tanstackConfig } from '@tanstack/eslint-config'
+import nextVitals from 'eslint-config-next/core-web-vitals'
+import nextTs from 'eslint-config-next/typescript'
 
-export default [
-  ...tanstackConfig,
-  {
-    rules: {
-      'import/no-cycle': 'off',
-      'import/order': 'off',
-      'sort-imports': 'off',
-      '@typescript-eslint/array-type': 'off',
-      '@typescript-eslint/require-await': 'off',
-      'pnpm/json-enforce-catalog': 'off',
-    },
-  },
+const config = [
+  ...nextVitals,
+  ...nextTs,
   {
     ignores: [
+      '.next/**',
+      'out/**',
+      'build/**',
+      'next-env.d.ts',
+      '.output/**',
+      '.vercel/**',
+      'drizzle/**',
+      'public/sw-tv.js',
       'eslint.config.js',
       'prettier.config.js',
-      '.output',
-      '.vercel',
-      '.nitro',
-      'drizzle',
-      'public/sw-tv.js',
     ],
   },
 ]
+
+export default config

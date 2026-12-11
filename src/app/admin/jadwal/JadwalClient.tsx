@@ -1,13 +1,16 @@
+'use client'
+
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { createFileRoute, redirect, useBlocker } from '@tanstack/react-router'
-import {
-  SkemaJadwalPengaturan,
-  ambilDataJadwal,
-  ambilUlangJadwal,
-  simpanJadwalPengaturan,
-} from '#/lib/admin/aksi'
-import type { InputJadwalPengaturan } from '#/lib/admin/aksi'
-import type { JadwalHari, NamaWaktu, WaktuSalatWajib } from '#/lib/jadwal/types'
+import { useDirtyGuard } from '#/hooks/useDirtyGuard'
+import { SkemaJadwalPengaturan } from '#/lib/admin/skema'
+import type { InputJadwalPengaturan } from '#/lib/admin/skema'
+import type {
+  IqamahMenit,
+  JadwalHari,
+  KoreksiMenit,
+  NamaWaktu,
+  WaktuSalatWajib,
+} from '#/lib/jadwal/types'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -19,16 +22,10 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-
-export const Route = createFileRoute('/admin/jadwal')({
-  beforeLoad: ({ context }) => {
-    if (!context.sesi.peran.includes('admin')) {
-      throw redirect({ to: '/admin' })
-    }
-  },
-  loader: () => ambilDataJadwal(),
-  component: HalamanJadwalAdmin,
-})
+import {
+  ambilUlangJadwalAction,
+  simpanJadwalPengaturanAction,
+} from '../actions'
 
 const DAFTAR_KOREKSI: { kunci: NamaWaktu; label: string }[] = [
   { kunci: 'imsak', label: 'Imsak' },
@@ -49,6 +46,14 @@ const DAFTAR_IQAMAH: { kunci: WaktuSalatWajib; label: string }[] = [
   { kunci: 'isya', label: 'Isya' },
 ]
 
+export type MasjidJadwalData = {
+  koreksiMenit: KoreksiMenit
+  iqamahMenit: IqamahMenit
+  durasiSalatMenit: number
+  durasiJumatMenit: number
+  koreksiHijriah: number
+}
+
 type FormState = {
   koreksi: Record<NamaWaktu, string>
   iqamah: Record<WaktuSalatWajib, string>
@@ -59,9 +64,7 @@ type FormState = {
 
 type GalatRingkasan = { id: string; pesan: string }
 
-function buatFormState(
-  masjid: Awaited<ReturnType<typeof ambilDataJadwal>>['masjid'],
-): FormState {
+function buatFormState(masjid: MasjidJadwalData): FormState {
   return {
     koreksi: {
       imsak: String(masjid.koreksiMenit.imsak ?? 0),
@@ -155,17 +158,16 @@ function formatTanggalTabel(tanggal: string): string {
   return `${hari}, ${tanggal}`
 }
 
-function HalamanJadwalAdmin() {
-  const awalLoader = Route.useLoaderData()
-  const [jadwal7Hari, setJadwal7Hari] = useState<JadwalHari[]>(
-    awalLoader.jadwal7Hari,
-  )
-  const [awal, setAwal] = useState<FormState>(() =>
-    buatFormState(awalLoader.masjid),
-  )
-  const [form, setForm] = useState<FormState>(() =>
-    buatFormState(awalLoader.masjid),
-  )
+export function JadwalClient({
+  masjid,
+  jadwal7HariAwal,
+}: {
+  masjid: MasjidJadwalData
+  jadwal7HariAwal: JadwalHari[]
+}) {
+  const [jadwal7Hari, setJadwal7Hari] = useState<JadwalHari[]>(jadwal7HariAwal)
+  const [awal, setAwal] = useState<FormState>(() => buatFormState(masjid))
+  const [form, setForm] = useState<FormState>(() => buatFormState(masjid))
 
   const [galatKolom, setGalatKolom] = useState<Record<string, string>>({})
   const [ringkasanGalat, setRingkasanGalat] = useState<GalatRingkasan[]>([])
@@ -182,15 +184,10 @@ function HalamanJadwalAdmin() {
     [form, awal],
   )
 
-  useBlocker({
-    shouldBlockFn: () => {
-      if (!isDirty) return false
-      return !window.confirm(
-        'Perubahan jadwal belum disimpan. Tinggalkan halaman ini?',
-      )
-    },
-    enableBeforeUnload: isDirty,
-  })
+  useDirtyGuard(
+    isDirty,
+    'Perubahan jadwal belum disimpan. Tinggalkan halaman ini?',
+  )
 
   useEffect(() => {
     if (submitFailTick > 0) {
@@ -211,18 +208,15 @@ function HalamanJadwalAdmin() {
     })
   }
 
-  async function segarkanTabel() {
-    const terbaru = await ambilDataJadwal()
-    setJadwal7Hari(terbaru.jadwal7Hari)
-  }
-
   async function jalankanAmbilUlang() {
     if (sedangAmbilUlang) return
     setSedangAmbilUlang(true)
     setGalatAmbilUlang(null)
     try {
-      const hasil = await ambilUlangJadwal()
-      await segarkanTabel()
+      const hasil = await ambilUlangJadwalAction()
+      if (hasil.jadwal7Hari.length > 0) {
+        setJadwal7Hari(hasil.jadwal7Hari)
+      }
       if (!hasil.ok) {
         setGalatAmbilUlang(hasil.alasan)
       } else {
@@ -256,8 +250,13 @@ function HalamanJadwalAdmin() {
     setRingkasanGalat([])
     setStatusUmum('')
     try {
-      await simpanJadwalPengaturan({ data: kePayload(form) })
-      await segarkanTabel()
+      const res = await simpanJadwalPengaturanAction(kePayload(form))
+      if (!res.ok) {
+        setRingkasanGalat([{ id: 'form-jadwal', pesan: res.error }])
+        setSubmitFailTick((n) => n + 1)
+        return
+      }
+      setJadwal7Hari(res.jadwal7Hari)
       setAwal(form)
       setStatusUmum('Jadwal tersimpan')
     } catch (err) {

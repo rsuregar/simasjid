@@ -9,7 +9,7 @@ export default defineConfig({
   use: { baseURL: 'http://localhost:3100', trace: 'on-first-retry' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: 'pnpm build && PORT=3100 node .output/server/index.mjs',
+    command: 'pnpm build && PORT=3100 pnpm exec next start -p 3100',
     url: 'http://localhost:3100/api/waktu',
     timeout: 120_000,
     reuseExistingServer: false,

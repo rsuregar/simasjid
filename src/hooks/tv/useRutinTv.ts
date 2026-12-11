@@ -1,3 +1,5 @@
+'use client'
+
 import { useEffect } from 'react'
 import { jamDiZona, tanggalDiZona } from '#/lib/waktu/zona'
 import type { ZonaWaktu } from '#/lib/waktu/zona'

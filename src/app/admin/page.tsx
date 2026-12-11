@@ -1,5 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { ambilDataBeranda } from '#/lib/admin/aksi'
+import { daftarPeringatan } from '#/lib/admin/peringatan'
+import { wajibPeran } from '#/lib/auth/sesi'
+import { db } from '#/lib/db/client'
+import { bacaMasjid } from '#/lib/masjid/repo'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -10,13 +12,19 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 
-export const Route = createFileRoute('/admin/')({
-  loader: () => ambilDataBeranda(),
-  component: BerandaAdmin,
-})
+export const dynamic = 'force-dynamic'
 
-function BerandaAdmin() {
-  const { namaMasjid, peringatan } = Route.useLoaderData()
+async function muatDataBeranda() {
+  const [m, peringatan] = await Promise.all([
+    bacaMasjid(db),
+    daftarPeringatan(db, Date.now()),
+  ])
+  return { namaMasjid: m?.nama ?? 'SiMasjid', peringatan }
+}
+
+export default async function BerandaAdminPage() {
+  await wajibPeran('admin', 'bendahara', 'editor')
+  const { namaMasjid, peringatan } = await muatDataBeranda()
 
   return (
     <div className="grid gap-6">

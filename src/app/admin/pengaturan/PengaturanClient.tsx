@@ -1,19 +1,22 @@
+'use client'
+
+import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { createFileRoute, redirect, useBlocker } from '@tanstack/react-router'
+import { LayarNormal } from '#/components/tv/LayarNormal'
+import { useDirtyGuard } from '#/hooks/useDirtyGuard'
 import {
   DAFTAR_TEMA,
   SkemaProfilMasjid,
   SkemaTema,
   ZONA_WAKTU,
-  ambilDaftarKabkota,
-  ambilDaftarProvinsi,
-  ambilDataPengaturan,
-  simpanProfilMasjid,
-  simpanTema,
-} from '#/lib/admin/aksi'
-import type { InputProfilMasjid } from '#/lib/admin/aksi'
-import type { NamaTema } from '#/lib/tv/snapshot'
-import { zonaDariProvinsi } from '#/lib/waktu/zona'
+} from '#/lib/admin/skema'
+import type { InputProfilMasjid } from '#/lib/admin/skema'
+import type { JadwalHari } from '#/lib/jadwal/types'
+import { hitungKeadaan } from '#/lib/tv/keadaan'
+import type { KeadaanTv } from '#/lib/tv/keadaan'
+import type { NamaTema, TvSnapshot } from '#/lib/tv/snapshot'
+import { TEMA } from '#/lib/tv/tema'
+import { tambahHari, tanggalDiZona, zonaDariProvinsi } from '#/lib/waktu/zona'
 import type { ZonaWaktu } from '#/lib/waktu/zona'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -26,16 +29,12 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-
-export const Route = createFileRoute('/admin/pengaturan')({
-  beforeLoad: ({ context }) => {
-    if (!context.sesi.peran.includes('admin')) {
-      throw redirect({ to: '/admin' })
-    }
-  },
-  loader: () => ambilDataPengaturan(),
-  component: HalamanPengaturanAdmin,
-})
+import {
+  ambilDaftarKabkotaAction,
+  ambilDaftarProvinsiAction,
+  simpanProfilMasjidAction,
+  simpanTemaAction,
+} from '../actions'
 
 const LABEL_ZONA: Record<ZonaWaktu, string> = {
   'Asia/Jakarta': 'WIB (Asia/Jakarta)',
@@ -54,6 +53,17 @@ const LABEL_TEMA: Record<NamaTema, string> = {
 const kelasSelect =
   'h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm dark:bg-input/30'
 
+export type PengaturanAwal = {
+  nama: string
+  alamat: string
+  provinsi: string | null
+  kabkota: string | null
+  lat: number
+  lng: number
+  zonaWaktu: ZonaWaktu
+  tema: NamaTema
+}
+
 type ProfilFormState = {
   nama: string
   alamat: string
@@ -66,9 +76,7 @@ type ProfilFormState = {
 
 type GalatRingkasan = { id: string; pesan: string }
 
-function buatProfilForm(
-  data: Awaited<ReturnType<typeof ambilDataPengaturan>>,
-): ProfilFormState {
+function buatProfilForm(data: PengaturanAwal): ProfilFormState {
   return {
     nama: data.nama,
     alamat: data.alamat,
@@ -125,14 +133,150 @@ function periksaProfil(f: ProfilFormState): {
   return { kolom, ringkasan }
 }
 
-function HalamanPengaturanAdmin() {
-  const awalLoader = Route.useLoaderData()
+type PratinjauSiap = {
+  snapshot: TvSnapshot
+  hariIni: JadwalHari
+  besok: JadwalHari
+  keadaan: Extract<KeadaanTv, { jenis: 'normal' | 'menjelang' }>
+  ramadan: boolean
+}
+
+function siapkanPratinjau(
+  snapshot: TvSnapshot | null,
+  nowMs: number,
+): PratinjauSiap | null {
+  if (!snapshot) return null
+  const zona = snapshot.masjid.zonaWaktu
+  const hariIniTanggal = tanggalDiZona(nowMs, zona)
+  const kemarinTanggal = tambahHari(hariIniTanggal, -1)
+  const besokTanggal = tambahHari(hariIniTanggal, 1)
+
+  const hariIni = snapshot.jadwal.find((j) => j.tanggal === hariIniTanggal)
+  const besok = snapshot.jadwal.find((j) => j.tanggal === besokTanggal)
+  const kemarin = snapshot.jadwal.find((j) => j.tanggal === kemarinTanggal)
+  if (!hariIni || !besok) return null
+
+  const ramadan =
+    snapshot.ramadan !== null &&
+    hariIniTanggal >= snapshot.ramadan.mulai &&
+    hariIniTanggal <= snapshot.ramadan.selesai
+
+  let keadaan = hitungKeadaan({
+    nowMs,
+    kemarin,
+    hariIni,
+    besok,
+    zona,
+    iqamahMenit: snapshot.pengaturan.iqamahMenit,
+    durasiSalatMenit: snapshot.pengaturan.durasiSalatMenit,
+    durasiJumatMenit: snapshot.pengaturan.durasiJumatMenit,
+    ramadan,
+  })
+
+  if (keadaan.jenis !== 'normal' && keadaan.jenis !== 'menjelang') {
+    keadaan = hitungKeadaan({
+      nowMs,
+      kemarin,
+      hariIni,
+      besok,
+      zona,
+      iqamahMenit: { subuh: 0, dzuhur: 0, ashar: 0, maghrib: 0, isya: 0 },
+      durasiSalatMenit: 0,
+      durasiJumatMenit: 0,
+      ramadan,
+    })
+  }
+
+  if (keadaan.jenis !== 'normal' && keadaan.jenis !== 'menjelang') {
+    return null
+  }
+
+  return { snapshot, hariIni, besok, keadaan, ramadan }
+}
+
+function TemaKartuPratinjau({
+  tema,
+  pratinjau,
+  nowMs,
+}: {
+  tema: NamaTema
+  pratinjau: PratinjauSiap | null
+  nowMs: number
+}) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [skala, setSkala] = useState(0.2)
+
+  useEffect(() => {
+    const el = containerRef.current
+    if (!el) return
+    const perbarui = () => {
+      const lebar = el.clientWidth
+      if (lebar > 0) setSkala(lebar / 1920)
+    }
+    queueMicrotask(perbarui)
+    const observer = new ResizeObserver(perbarui)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  const t = TEMA[tema]
+
+  return (
+    <div
+      ref={containerRef}
+      aria-hidden="true"
+      className="pointer-events-none relative aspect-video w-full overflow-hidden rounded border select-none"
+      style={{ background: t.bg }}
+    >
+      {pratinjau && (
+        <div
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            width: 1920,
+            height: 1080,
+            background: t.bg,
+            color: t.text,
+            fontFamily: "'Plus Jakarta Sans', sans-serif",
+            fontVariantNumeric: 'tabular-nums',
+            transform: `scale(${skala})`,
+            transformOrigin: 'top left',
+          }}
+        >
+          <LayarNormal
+            snapshot={pratinjau.snapshot}
+            hariIni={pratinjau.hariIni}
+            besok={pratinjau.besok}
+            keadaan={pratinjau.keadaan}
+            nowMs={nowMs}
+            ramadan={pratinjau.ramadan}
+            basi={null}
+            t={t}
+            sebagaiPratinjau
+          />
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function PengaturanClient({
+  awal,
+  snapshotPratinjau,
+  nowMsAwal,
+}: {
+  awal: PengaturanAwal
+  snapshotPratinjau: TvSnapshot | null
+  nowMsAwal: number
+}) {
+  const router = useRouter()
 
   const [awalProfil, setAwalProfil] = useState<ProfilFormState>(() =>
-    buatProfilForm(awalLoader),
+    buatProfilForm(awal),
   )
   const [profil, setProfil] = useState<ProfilFormState>(() =>
-    buatProfilForm(awalLoader),
+    buatProfilForm(awal),
   )
   const [galatProfilKolom, setGalatProfilKolom] = useState<
     Record<string, string>
@@ -147,8 +291,8 @@ function HalamanPengaturanAdmin() {
   const [kabkotaGagal, setKabkotaGagal] = useState(false)
   const [infoLokasi, setInfoLokasi] = useState<string | null>(null)
 
-  const [awalTema, setAwalTema] = useState<NamaTema>(awalLoader.tema)
-  const [tema, setTema] = useState<NamaTema>(awalLoader.tema)
+  const [awalTema, setAwalTema] = useState<NamaTema>(awal.tema)
+  const [tema, setTema] = useState<NamaTema>(awal.tema)
   const [galatTema, setGalatTema] = useState<string | null>(null)
   const [temaFailTick, setTemaFailTick] = useState(0)
   const [menyimpanTema, setMenyimpanTema] = useState(false)
@@ -158,6 +302,11 @@ function HalamanPengaturanAdmin() {
   const ringkasanProfilRef = useRef<HTMLDivElement>(null)
   const ringkasanTemaRef = useRef<HTMLDivElement>(null)
 
+  const pratinjau = useMemo(
+    () => siapkanPratinjau(snapshotPratinjau, nowMsAwal),
+    [snapshotPratinjau, nowMsAwal],
+  )
+
   const isDirtyProfil = useMemo(
     () => JSON.stringify(profil) !== JSON.stringify(awalProfil),
     [profil, awalProfil],
@@ -165,15 +314,10 @@ function HalamanPengaturanAdmin() {
   const isDirtyTema = tema !== awalTema
   const isDirty = isDirtyProfil || isDirtyTema
 
-  useBlocker({
-    shouldBlockFn: () => {
-      if (!isDirty) return false
-      return !window.confirm(
-        'Perubahan pengaturan belum disimpan. Tinggalkan halaman ini?',
-      )
-    },
-    enableBeforeUnload: isDirty,
-  })
+  useDirtyGuard(
+    isDirty,
+    'Perubahan pengaturan belum disimpan. Tinggalkan halaman ini?',
+  )
 
   useEffect(() => {
     if (profilFailTick > 0) ringkasanProfilRef.current?.focus()
@@ -185,14 +329,12 @@ function HalamanPengaturanAdmin() {
 
   useEffect(() => {
     let aktif = true
-    void ambilDaftarProvinsi().then((r) => {
+    void ambilDaftarProvinsiAction().then((r) => {
       if (!aktif) return
       setProvinsiDaftar(r.daftar)
       setProvinsiGagal(!r.ok)
-      if (r.ok && awalLoader.provinsi) {
-        void ambilDaftarKabkota({
-          data: { provinsi: awalLoader.provinsi },
-        }).then((rk) => {
+      if (r.ok && awal.provinsi) {
+        void ambilDaftarKabkotaAction(awal.provinsi).then((rk) => {
           if (!aktif) return
           setKabkotaDaftar(rk.daftar)
           setKabkotaGagal(!rk.ok)
@@ -202,7 +344,7 @@ function HalamanPengaturanAdmin() {
     return () => {
       aktif = false
     }
-  }, [awalLoader.provinsi])
+  }, [awal.provinsi])
 
   async function pilihProvinsi(nilai: string) {
     setProfil((s) => ({
@@ -214,7 +356,7 @@ function HalamanPengaturanAdmin() {
     setKabkotaDaftar([])
     setKabkotaGagal(false)
     if (!nilai || provinsiGagal) return
-    const r = await ambilDaftarKabkota({ data: { provinsi: nilai } })
+    const r = await ambilDaftarKabkotaAction(nilai)
     setKabkotaDaftar(r.daftar)
     setKabkotaGagal(!r.ok)
   }
@@ -268,13 +410,19 @@ function HalamanPengaturanAdmin() {
     setRingkasanProfil([])
     setStatusUmum('')
     try {
-      const res = await simpanProfilMasjid({ data: kePayloadProfil(profil) })
+      const res = await simpanProfilMasjidAction(kePayloadProfil(profil))
+      if (!res.ok) {
+        setRingkasanProfil([{ id: 'form-profil', pesan: res.error }])
+        setProfilFailTick((n) => n + 1)
+        return
+      }
       setAwalProfil(profil)
       setStatusUmum(
         res.lokasiBerubah
           ? 'Profil masjid dan jadwal lokasi tersimpan'
           : 'Profil masjid tersimpan',
       )
+      router.refresh()
     } catch (err) {
       const pesan =
         err instanceof Error ? err.message : 'Gagal menyimpan profil masjid'
@@ -300,7 +448,12 @@ function HalamanPengaturanAdmin() {
     setGalatTema(null)
     setStatusUmum('')
     try {
-      await simpanTema({ data: { tema } })
+      const res = await simpanTemaAction({ tema })
+      if (!res.ok) {
+        setGalatTema(res.error)
+        setTemaFailTick((n) => n + 1)
+        return
+      }
       setAwalTema(tema)
       setStatusUmum('Tema tersimpan')
     } catch (err) {
@@ -639,10 +792,10 @@ function HalamanPengaturanAdmin() {
                           : 'grid gap-2 rounded-lg border p-3'
                       }
                     >
-                      <iframe
-                        src={`/tv?pratinjau=1&tema=${t}`}
-                        title={`Pratinjau tema ${LABEL_TEMA[t]}`}
-                        className="pointer-events-none aspect-video w-full rounded border bg-black"
+                      <TemaKartuPratinjau
+                        tema={t}
+                        pratinjau={pratinjau}
+                        nowMs={nowMsAwal}
                       />
                       <label
                         htmlFor={`tema-${t}`}

@@ -1,3 +1,5 @@
+'use client'
+
 import { useState } from 'react'
 import { hitungKeadaan } from '#/lib/tv/keadaan'
 import type { KeadaanTv } from '#/lib/tv/keadaan'
@@ -27,38 +29,48 @@ export function LayarTv({ snapshot, nowMs, basi }: LayarTvProps) {
   const besok = snapshot.jadwal.find((j) => j.tanggal === besokTanggal)
   const kemarin = snapshot.jadwal.find((j) => j.tanggal === kemarinTanggal)
 
-  if (!hariIni || !besok) {
-    return (
-      <TvKanvas bg={t.bg} color={t.text} nowMs={nowMs}>
-        <Menghubungkan />
-      </TvKanvas>
-    )
-  }
-
   const ramadanAktif =
     snapshot.ramadan !== null &&
     hariIniTanggal >= snapshot.ramadan.mulai &&
     hariIniTanggal <= snapshot.ramadan.selesai
 
-  const keadaan = hitungKeadaan({
-    nowMs,
-    kemarin,
-    hariIni,
-    besok,
-    zona,
-    iqamahMenit: snapshot.pengaturan.iqamahMenit,
-    durasiSalatMenit: snapshot.pengaturan.durasiSalatMenit,
-    durasiJumatMenit: snapshot.pengaturan.durasiJumatMenit,
-    ramadan: ramadanAktif,
-  })
+  const keadaan =
+    hariIni && besok
+      ? hitungKeadaan({
+          nowMs,
+          kemarin,
+          hariIni,
+          besok,
+          zona,
+          iqamahMenit: snapshot.pengaturan.iqamahMenit,
+          durasiSalatMenit: snapshot.pengaturan.durasiSalatMenit,
+          durasiJumatMenit: snapshot.pengaturan.durasiJumatMenit,
+          ramadan: ramadanAktif,
+        })
+      : null
 
-  const [jenisSebelumnya, setJenisSebelumnya] = useState<KeadaanTv['jenis']>(
-    keadaan.jenis,
-  )
+  const [jenisSebelumnya, setJenisSebelumnya] = useState<
+    KeadaanTv['jenis'] | null
+  >(() => keadaan?.jenis ?? null)
   const [pakaiTransisi, setPakaiTransisi] = useState(false)
-  if (keadaan.jenis !== jenisSebelumnya) {
+
+  if (keadaan && jenisSebelumnya === null) {
+    setJenisSebelumnya(keadaan.jenis)
+  } else if (
+    keadaan &&
+    jenisSebelumnya !== null &&
+    keadaan.jenis !== jenisSebelumnya
+  ) {
     setJenisSebelumnya(keadaan.jenis)
     setPakaiTransisi(true)
+  }
+
+  if (!hariIni || !besok || !keadaan) {
+    return (
+      <TvKanvas bg={t.bg} color={t.text} nowMs={nowMs}>
+        <Menghubungkan />
+      </TvKanvas>
+    )
   }
 
   return (

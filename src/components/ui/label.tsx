@@ -1,3 +1,5 @@
+'use client'
+
 import type * as React from 'react'
 import { cn } from '@/lib/utils'
 import { Label as LabelPrimitive } from 'radix-ui'

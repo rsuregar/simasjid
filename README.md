@@ -1,6 +1,6 @@
 # SiMasjid
 
-Aplikasi jadwal salat dan manajemen masjid _open source_ (lisensi MIT), dibangun dengan **TanStack Start + Nitro** di **Vercel Hobby**, **Drizzle ORM + PostgreSQL / Neon**, dan **Better Auth**.
+Aplikasi jadwal salat dan manajemen masjid _open source_ (lisensi MIT), dibangun dengan **Next.js (App Router)** di **Vercel Hobby**, **Drizzle ORM + PostgreSQL / Neon**, dan **Better Auth**. Cache `/api/tv` diinvalidasi otomatis lewat `revalidateTag` setelah mutasi data masjid atau sinkronisasi jadwal.
 
 ## Deploy ke Vercel
 
@@ -62,7 +62,7 @@ cp .env.example .env
 # Isi BETTER_AUTH_SECRET dan CRON_SECRET di .env (mis. dengan `openssl rand -base64 32`)
 pnpm db:dev        # terminal 1: PostgreSQL dev (PGlite) di port 5432
 pnpm db:migrate    # terminal 2: jalankan migrasi Drizzle
-pnpm dev           # http://localhost:3000 (atau `pnpm dev -- --port 3001`)
+pnpm dev           # http://localhost:3000 (atau `pnpm dev --port 3001`)
 ```
 
 Perintah lain:
@@ -71,6 +71,7 @@ Perintah lain:
 - `pnpm test:e2e` — end-to-end test (Playwright)
 - `pnpm lint` — linting (ESLint)
 - `pnpm typecheck` — pemeriksaan tipe TypeScript
-- `pnpm build` — build produksi
+- `pnpm build` — build produksi (`next build`)
+- `pnpm start` — jalankan hasil build produksi (`next start`)
 
 Lisensi: MIT.

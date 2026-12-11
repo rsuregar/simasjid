@@ -1,3 +1,5 @@
+'use client'
+
 import type { JadwalHari } from '#/lib/jadwal/types'
 import type { KeadaanTv } from '#/lib/tv/keadaan'
 import {
@@ -25,6 +27,7 @@ export type LayarNormalProps = {
   ramadan: boolean
   basi: { sejak: string } | null
   t: TokenTema
+  sebagaiPratinjau?: boolean
 }
 
 export function LayarNormal({
@@ -36,6 +39,7 @@ export function LayarNormal({
   ramadan,
   basi,
   t,
+  sebagaiPratinjau = false,
 }: LayarNormalProps) {
   const zona = snapshot.masjid.zonaWaktu
   const jamPenuh = jamDiZona(nowMs, zona)
@@ -60,6 +64,8 @@ export function LayarNormal({
   )
   const punyaTicker = snapshot.pengaturan.runningText.trim() !== ''
 
+  const TagJudul = sebagaiPratinjau ? 'p' : 'h1'
+
   return (
     <div
       style={{
@@ -81,7 +87,7 @@ export function LayarNormal({
         }}
       >
         <div style={{ minWidth: 0 }}>
-          <h1
+          <TagJudul
             style={{
               margin: 0,
               fontSize: 46,
@@ -94,7 +100,7 @@ export function LayarNormal({
             }}
           >
             {snapshot.masjid.nama}
-          </h1>
+          </TagJudul>
           <p
             style={{
               margin: '6px 0 0',

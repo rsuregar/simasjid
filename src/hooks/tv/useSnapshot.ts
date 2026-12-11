@@ -1,3 +1,5 @@
+'use client'
+
 import { useEffect, useRef, useState } from 'react'
 import type { TvSnapshot } from '#/lib/tv/snapshot'
 
@@ -36,15 +38,18 @@ export function useSnapshot(): {
     let aktif = true
     const masihAktif = () => aktif
 
-    try {
-      const tersimpan = localStorage.getItem(KUNCI_SNAPSHOT)
-      if (tersimpan !== null) {
-        const awal = parseSnapshot(tersimpan)
-        if (awal) setSnapshot(awal)
+    queueMicrotask(() => {
+      if (!masihAktif()) return
+      try {
+        const tersimpan = localStorage.getItem(KUNCI_SNAPSHOT)
+        if (tersimpan !== null) {
+          const awal = parseSnapshot(tersimpan)
+          if (awal) setSnapshot(awal)
+        }
+      } catch {
+        // Abaikan bila localStorage tidak tersedia.
       }
-    } catch {
-      // Abaikan bila localStorage tidak tersedia.
-    }
+    })
 
     async function muat() {
       try {

@@ -16,7 +16,7 @@ const sql =
     prepare: false,
     ...(isLokal ? { max: 1 } : {}),
   })
-if (process.env.NODE_ENV !== 'production') {
+if (isLokal || process.env.NODE_ENV !== 'production') {
   globalUntukDb.__simasjidSql = sql
 }
 

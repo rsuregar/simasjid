@@ -13,7 +13,8 @@ export async function simpanMasjid(
   db: Db,
   patch: Partial<Masjid>,
 ): Promise<Masjid> {
-  const { id: _id, ...ubah } = patch
+  const ubah = { ...patch }
+  delete ubah.id
   // Insert dulu akan gagal di kolom NOT NULL walau baris sudah ada, jadi
   // perbarui dahulu dan buat baru hanya bila belum ada.
   const ada = await bacaMasjid(db)

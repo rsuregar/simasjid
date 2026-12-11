@@ -2,7 +2,7 @@ import { betterAuth } from 'better-auth'
 import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { hashPassword } from 'better-auth/crypto'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
-import { tanstackStartCookies } from 'better-auth/tanstack-start'
+import { nextCookies } from 'better-auth/next-js'
 import { eq } from 'drizzle-orm'
 import { account, user } from '#/lib/db/auth-schema'
 import type { Db } from '#/lib/db/types'
@@ -66,7 +66,7 @@ export function buatAuth(db: Db, secret = process.env.BETTER_AUTH_SECRET) {
       },
     },
     // Harus plugin terakhir.
-    plugins: [tanstackStartCookies()],
+    plugins: [nextCookies()],
   })
 }
 

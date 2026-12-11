@@ -1,3 +1,5 @@
+'use client'
+
 import type { KeadaanTv } from '#/lib/tv/keadaan'
 import { namaWaktuLabel } from '#/lib/tv/progres'
 import type { TvSnapshot } from '#/lib/tv/snapshot'

@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+'use client'
+
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
 import { TEMA } from '#/lib/tv/tema'
 
@@ -18,9 +20,19 @@ export type TvKanvasProps = {
   children: ReactNode
 }
 
+const subscribeKosong = () => () => {}
+
+function subscribeResize(callback: () => void) {
+  window.addEventListener('resize', callback)
+  return () => window.removeEventListener('resize', callback)
+}
+
 function hitungSkala(): number {
-  if (typeof window === 'undefined') return 1
   return Math.min(window.innerWidth / 1920, window.innerHeight / 1080)
+}
+
+function skalaServer(): number {
+  return 1
 }
 
 export function TvKanvas({
@@ -29,18 +41,14 @@ export function TvKanvas({
   nowMs,
   children,
 }: TvKanvasProps) {
-  // Mulai dari 1 agar cocok dengan SSR, lalu skalakan di useEffect setelah hidrasi.
-  const [skala, setSkala] = useState(1)
-  const [terpasang, setTerpasang] = useState(false)
+  // Mulai dari 1 agar cocok dengan SSR, lalu skalakan lewat store setelah hidrasi.
+  const skala = useSyncExternalStore(subscribeResize, hitungSkala, skalaServer)
+  const terpasang = useSyncExternalStore(
+    subscribeKosong,
+    () => true,
+    () => false,
+  )
   const [tickGeser, setTickGeser] = useState(0)
-
-  useEffect(() => {
-    setTerpasang(true)
-    const perbaruiSkala = () => setSkala(hitungSkala())
-    perbaruiSkala()
-    window.addEventListener('resize', perbaruiSkala)
-    return () => window.removeEventListener('resize', perbaruiSkala)
-  }, [])
 
   useEffect(() => {
     if (nowMs !== undefined) return

@@ -1,12 +1,9 @@
+'use client'
+
+import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
-import { Link, createFileRoute, notFound } from '@tanstack/react-router'
-import { createServerFn } from '@tanstack/react-start'
-import { z } from 'zod'
 import { KATA_SANDI_MINIMAL } from '#/lib/auth/peran'
-import {
-  pesanPemulihanAman,
-  tokenPemulihanValid,
-} from '#/lib/auth/pesan-pemulihan'
+import { pesanPemulihanAman } from '#/lib/auth/pesan-pemulihan'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -18,44 +15,9 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { ajukanPemulihanAction } from './actions'
 
-const pemulihanAktif = createServerFn({ method: 'GET' }).handler(async () =>
-  tokenPemulihanValid(process.env.PEMULIHAN_TOKEN),
-)
-
-const ajukanPemulihan = createServerFn({ method: 'POST' })
-  .validator(
-    z.object({ token: z.string(), userId: z.string(), kataSandi: z.string() }),
-  )
-  .handler(async ({ data }) => {
-    const { jalankanPemulihan, pembatasPemulihan, tundaNyata } =
-      await import('#/lib/auth/pemulihan')
-    const { aturKataSandi, cariPeran } = await import('#/lib/auth/auth')
-    try {
-      await jalankanPemulihan(data, {
-        tokenEnv: process.env.PEMULIHAN_TOKEN,
-        cariPeran,
-        aturKataSandi,
-        pembatas: pembatasPemulihan,
-        tunda: tundaNyata,
-      })
-    } catch (err) {
-      const aman = pesanPemulihanAman(err)
-      if (!(err instanceof Error) || err.message !== aman)
-        console.error('[pemulihan] galat tak terduga', err)
-      throw new Error(aman)
-    }
-  })
-
-export const Route = createFileRoute('/pemulihan')({
-  // Tanpa PEMULIHAN_TOKEN halaman ini dianggap tidak ada.
-  beforeLoad: async () => {
-    if (!(await pemulihanAktif())) throw notFound()
-  },
-  component: Pemulihan,
-})
-
-function Pemulihan() {
+export function PemulihanClient() {
   const [token, setToken] = useState('')
   const [userId, setUserId] = useState('')
   const [kataSandi, setKataSandi] = useState('')
@@ -73,7 +35,11 @@ function Pemulihan() {
     setMemproses(true)
     setGalat(null)
     try {
-      await ajukanPemulihan({ data: { token, userId, kataSandi } })
+      const res = await ajukanPemulihanAction({ token, userId, kataSandi })
+      if (!res.ok) {
+        setGalat(res.error)
+        return
+      }
       setSelesai(true)
       setToken('')
       setKataSandi('')
@@ -107,7 +73,7 @@ function Pemulihan() {
                   {galat ?? (
                     <>
                       Kata sandi diatur ulang.{' '}
-                      <Link to="/masuk" className="underline">
+                      <Link href="/masuk" className="underline">
                         Masuk sekarang
                       </Link>
                     </>

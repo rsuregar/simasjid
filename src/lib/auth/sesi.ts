@@ -1,5 +1,5 @@
-import { redirect } from '@tanstack/react-router'
-import { getRequestHeaders } from '@tanstack/react-start/server'
+import { headers } from 'next/headers'
+import { redirect } from 'next/navigation'
 import { getAuth } from './auth'
 import type { Auth } from './auth'
 import { punyaPeran } from './peran'
@@ -12,16 +12,16 @@ export type SesiPengguna = NonNullable<
 /** Sesi dari cookie permintaan yang sedang diproses, atau null. */
 export async function ambilSesi(): Promise<SesiPengguna | null> {
   const auth = await getAuth()
-  return auth.api.getSession({ headers: getRequestHeaders() })
+  return auth.api.getSession({ headers: await headers() })
 }
 
 /**
- * Panggil di awal setiap server function admin. Tanpa sesi: redirect ke
+ * Panggil di awal setiap server action admin. Tanpa sesi: redirect ke
  * /masuk. Sesi ada tetapi peran tidak cocok atau akun nonaktif: 403.
  */
 export async function wajibPeran(...diizinkan: Peran[]): Promise<SesiPengguna> {
   const sesi = await ambilSesi()
-  if (!sesi) throw redirect({ to: '/masuk' })
+  if (!sesi) redirect('/masuk')
   const { peran, nonaktifPada } = sesi.user
   if (
     !punyaPeran(

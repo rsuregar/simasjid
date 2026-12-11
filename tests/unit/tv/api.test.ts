@@ -89,36 +89,32 @@ it('503 no-store saat belum setup', async () => {
 })
 
 describe('segarkanTv', () => {
-  it('tidak melempar dan tidak berbuat apa-apa di luar Vercel', async () => {
-    vi.stubEnv('VERCEL', '')
-    await expect(segarkanTv()).resolves.toBeUndefined()
-    vi.unstubAllEnvs()
-  })
-})
-
-describe('segarkanTv di Vercel', () => {
   afterEach(() => {
-    vi.unstubAllEnvs()
-    vi.doUnmock('@vercel/functions')
+    vi.doUnmock('next/cache')
     vi.resetModules()
   })
 
-  it('memanggil invalidateByTag("tv")', async () => {
-    const invalidateByTag = vi.fn(async () => {})
-    vi.doMock('@vercel/functions', () => ({ invalidateByTag }))
-    vi.stubEnv('VERCEL', '1')
-    const { segarkanTv: s } = await import('#/lib/tv/segarkan')
-    await s()
-    expect(invalidateByTag).toHaveBeenCalledWith('tv')
+  it('tidak melempar dan tidak berisik di luar runtime Next.js', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    await expect(segarkanTv()).resolves.toBeUndefined()
+    expect(log).not.toHaveBeenCalled()
+    log.mockRestore()
   })
 
-  it('error ditelan dan di-log', async () => {
-    vi.doMock('@vercel/functions', () => ({
-      invalidateByTag: async () => {
+  it('memanggil revalidateTag("tv", { expire: 0 })', async () => {
+    const revalidateTag = vi.fn()
+    vi.doMock('next/cache', () => ({ revalidateTag }))
+    const { segarkanTv: s } = await import('#/lib/tv/segarkan')
+    await s()
+    expect(revalidateTag).toHaveBeenCalledWith('tv', { expire: 0 })
+  })
+
+  it('error tak terduga ditelan dan di-log', async () => {
+    vi.doMock('next/cache', () => ({
+      revalidateTag: () => {
         throw new Error('gagal')
       },
     }))
-    vi.stubEnv('VERCEL', '1')
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     const { segarkanTv: s } = await import('#/lib/tv/segarkan')
     await expect(s()).resolves.toBeUndefined()

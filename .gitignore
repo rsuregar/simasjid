@@ -8,6 +8,7 @@ dist-ssr
 .tanstack
 .wrangler
 .output
+.next
 .vinxi
 __unconfig*
 todos.json
@@ -18,3 +19,5 @@ todos.json
 test-results
 .pglite
 .pnpm-store
+next-env.d.ts
+tsconfig.tsbuildinfo

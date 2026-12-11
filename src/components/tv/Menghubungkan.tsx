@@ -1,3 +1,5 @@
+'use client'
+
 import { TEMA } from '#/lib/tv/tema'
 
 export type MenghubungkanProps = {

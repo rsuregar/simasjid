@@ -1,3 +1,5 @@
+'use client'
+
 import type { KeadaanTv } from '#/lib/tv/keadaan'
 import {
   formatHitungMundur,

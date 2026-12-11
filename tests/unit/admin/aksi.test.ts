@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { isRedirect } from '@tanstack/react-router'
+import { isRedirectError } from 'next/dist/client/components/redirect-error'
 import { buatDbUji } from '../db/helper'
 import { bacaMasjid, simpanMasjid } from '#/lib/masjid/repo'
 import {
@@ -83,7 +83,7 @@ describe('kontrol peran admin', () => {
       })
       expect.unreachable('Seharusnya melempar redirect')
     } catch (err) {
-      expect(isRedirect(err)).toBe(true)
+      expect(isRedirectError(err)).toBe(true)
     }
     expect(segarkanTv).not.toHaveBeenCalled()
   })

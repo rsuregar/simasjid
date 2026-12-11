@@ -872,6 +872,7 @@ Pembaruan versi: masjid menekan "Sync fork" di GitHub, dan Vercel otomatis deplo
 - **[Pemilik]** Tambahkan dukungan multi-masjid dalam satu instans dengan batas peran baru:
   1. **Role `owner`**: dapat membuat hingga maksimal **3 masjid** dalam satu instans dan menunjuk admin masing-masing.
   2. **Role `admin`**: hanya mengelola masjid yang ditugaskan kepadanya (tidak otomatis lintas masjid).
+- **[Pemilik]** Tambahkan pengaturan unggah **thumbnail tema** (gambar pratinjau/sampul untuk tema layar TV) di `/admin/pengaturan` (melengkapi tema foto masjid sendiri pada M2).
 - **Dampak arsitektur yang perlu disiapkan saat fase ini dimulai** (mengubah asumsi awal §5.1 dan §7 yang masih mengasumsikan `masjid` satu baris `id=1`):
   - Tambah peran `owner` dan tabel/relasi keanggotaan `pengguna_masjid` (atau `masjid_id` per peran/pengguna) beserta batas maksimal 3 masjid per `owner` yang ditegakkan di server.
   - Tambah kolom `masjid_id` pada tabel terkait (`jadwal_salat`, `ramadan`, petugas, agenda, tayangan, kas, dll.), rute/slug atau pemilih masjid untuk TV (`/tv` / `/api/tv`), serta tag invalidasi cache CDN per masjid (mis. `tv:<masjidId>`).

@@ -1,6 +1,6 @@
+'use client'
+
 import { useEffect, useRef, useState } from 'react'
-import { createFileRoute, redirect } from '@tanstack/react-router'
-import { createServerFn } from '@tanstack/react-start'
 import { SkemaSetup } from '#/lib/setup/skema'
 import { zonaDariProvinsi } from '#/lib/waktu/zona'
 import type { ZonaWaktu } from '#/lib/waktu/zona'
@@ -15,72 +15,11 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-
-const statusSetup = createServerFn({ method: 'GET' }).handler(async () => {
-  const { db } = await import('#/lib/db/client')
-  const { sudahSetup } = await import('#/lib/setup/setup')
-  return sudahSetup(db)
-})
-
-const daftarProvinsi = createServerFn({ method: 'GET' }).handler(async () => {
-  const { ambilProvinsi } = await import('#/lib/equran/client')
-  try {
-    return { ok: true as const, daftar: await ambilProvinsi() }
-  } catch (err) {
-    console.warn('[setup] daftar provinsi gagal dimuat', err)
-    return { ok: false as const, daftar: [] as string[] }
-  }
-})
-
-const daftarKabkota = createServerFn({ method: 'POST' })
-  .validator((d: { provinsi: string }) => ({ provinsi: String(d.provinsi) }))
-  .handler(async ({ data }) => {
-    const { ambilKabkota } = await import('#/lib/equran/client')
-    try {
-      return { ok: true as const, daftar: await ambilKabkota(data.provinsi) }
-    } catch (err) {
-      console.warn('[setup] daftar kab/kota gagal dimuat', err)
-      return { ok: false as const, daftar: [] as string[] }
-    }
-  })
-
-type HasilKirim = { status: 'sudah-setup' | 'masuk' | 'belum-masuk' }
-
-const kirimSetup = createServerFn({ method: 'POST' })
-  .validator((d: unknown) => d)
-  .handler(async ({ data }): Promise<HasilKirim> => {
-    const lulus = SkemaSetup.safeParse(data)
-    if (!lulus.success) throw new Error(lulus.error.issues[0].message)
-    const { db } = await import('#/lib/db/client')
-    const { selesaikanSetup } = await import('#/lib/setup/setup')
-    let hasil
-    try {
-      hasil = await selesaikanSetup(db, lulus.data)
-    } catch (err) {
-      console.error('[setup] galat tak terduga', err)
-      throw new Error('Setup gagal. Coba lagi sebentar lagi')
-    }
-    if (!hasil.ok) return { status: 'sudah-setup' }
-    try {
-      const { getAuth } = await import('#/lib/auth/auth')
-      const auth = await getAuth()
-      await auth.api.signInEmail({
-        body: { email: lulus.data.email, password: lulus.data.kataSandi },
-      })
-      return { status: 'masuk' }
-    } catch (err) {
-      console.error('[setup] masuk otomatis gagal', err)
-      return { status: 'belum-masuk' }
-    }
-  })
-
-export const Route = createFileRoute('/setup')({
-  // Tidak ada cara membuat admin kedua lewat setup.
-  beforeLoad: async () => {
-    if (await statusSetup()) throw redirect({ to: '/masuk' })
-  },
-  component: Setup,
-})
+import {
+  ambilDaftarKabkotaSetup,
+  ambilDaftarProvinsiSetup,
+  kirimSetupAction,
+} from './actions'
 
 export const PESAN_DAFTAR_GAGAL =
   'Daftar wilayah tidak bisa dimuat. Ketik nama sesuai jadwal Kemenag, atau lanjutkan dan atur nanti'
@@ -99,7 +38,7 @@ const kelasSelect =
 const angka = (s: string) =>
   s.trim() === '' ? NaN : Number(s.replace(',', '.'))
 
-function Setup() {
+export function SetupClient() {
   const [langkah, setLangkah] = useState(0)
   const [galat, setGalat] = useState<string | null>(null)
   const [memproses, setMemproses] = useState(false)
@@ -143,10 +82,15 @@ function Setup() {
 
   useEffect(() => {
     if (langkah !== 2 || provinsi !== null) return
-    void daftarProvinsi().then((r) => {
+    let aktif = true
+    void ambilDaftarProvinsiSetup().then((r) => {
+      if (!aktif) return
       setProvinsi(r.daftar)
       setProvinsiGagal(!r.ok)
     })
+    return () => {
+      aktif = false
+    }
   }, [langkah, provinsi])
 
   async function pilihProvinsi(nilai: string) {
@@ -159,7 +103,7 @@ function Setup() {
     setKabkota([])
     setKabkotaGagal(false)
     if (!nilai || provinsiGagal) return
-    const r = await daftarKabkota({ data: { provinsi: nilai } })
+    const r = await ambilDaftarKabkotaSetup(nilai)
     setKabkota(r.daftar)
     setKabkotaGagal(!r.ok)
   }
@@ -226,9 +170,14 @@ function Setup() {
     }
     setMemproses(true)
     try {
-      const { status } = await kirimSetup({ data: data() })
+      const res = await kirimSetupAction(data())
+      if (!res.ok) {
+        setGalat(res.error)
+        setMemproses(false)
+        return
+      }
       // Muat penuh agar halaman admin membaca cookie sesi yang baru.
-      window.location.assign(status === 'masuk' ? '/admin' : '/masuk')
+      window.location.assign(res.status === 'masuk' ? '/admin' : '/masuk')
     } catch (err) {
       setGalat(err instanceof Error ? err.message : 'Setup gagal')
       setMemproses(false)

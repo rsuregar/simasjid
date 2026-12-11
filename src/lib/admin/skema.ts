@@ -1,0 +1,97 @@
+import { z } from 'zod'
+import type { NamaTema } from '#/lib/tv/snapshot'
+
+export const DAFTAR_TEMA: readonly NamaTema[] = [
+  'zaitun',
+  'kobalt',
+  'pualam',
+  'bata',
+  'arang',
+] as const
+
+export const ZONA_WAKTU = [
+  'Asia/Jakarta',
+  'Asia/Makassar',
+  'Asia/Jayapura',
+] as const
+
+const koreksiAngka = z
+  .number({ error: 'Koreksi menit harus berupa angka' })
+  .int('Koreksi menit harus bilangan bulat')
+  .min(-10, 'Koreksi menit harus antara -10 sampai +10')
+  .max(10, 'Koreksi menit harus antara -10 sampai +10')
+
+const iqamahAngka = z
+  .number({ error: 'Durasi iqamah harus berupa angka' })
+  .int('Durasi iqamah harus bilangan bulat')
+  .min(0, 'Durasi iqamah harus antara 0 sampai 60 menit')
+  .max(60, 'Durasi iqamah harus antara 0 sampai 60 menit')
+
+export const SkemaJadwalPengaturan = z.object({
+  koreksiMenit: z.object({
+    imsak: koreksiAngka.optional(),
+    subuh: koreksiAngka.optional(),
+    terbit: koreksiAngka.optional(),
+    dhuha: koreksiAngka.optional(),
+    dzuhur: koreksiAngka.optional(),
+    ashar: koreksiAngka.optional(),
+    maghrib: koreksiAngka.optional(),
+    isya: koreksiAngka.optional(),
+  }),
+  iqamahMenit: z.object({
+    subuh: iqamahAngka,
+    dzuhur: iqamahAngka,
+    ashar: iqamahAngka,
+    maghrib: iqamahAngka,
+    isya: iqamahAngka,
+  }),
+  durasiSalatMenit: z
+    .number({ error: 'Durasi salat harus berupa angka' })
+    .int('Durasi salat harus bilangan bulat')
+    .min(5, 'Durasi salat harus antara 5 sampai 30 menit')
+    .max(30, 'Durasi salat harus antara 5 sampai 30 menit'),
+  durasiJumatMenit: z
+    .number({ error: 'Durasi salat Jumat harus berupa angka' })
+    .int('Durasi salat Jumat harus bilangan bulat')
+    .min(20, 'Durasi salat Jumat harus antara 20 sampai 90 menit')
+    .max(90, 'Durasi salat Jumat harus antara 20 sampai 90 menit'),
+  koreksiHijriah: z
+    .number({ error: 'Koreksi Hijriah harus berupa angka' })
+    .int('Koreksi Hijriah harus bilangan bulat')
+    .min(-2, 'Koreksi Hijriah harus antara -2 sampai +2 hari')
+    .max(2, 'Koreksi Hijriah harus antara -2 sampai +2 hari'),
+})
+
+export type InputJadwalPengaturan = z.infer<typeof SkemaJadwalPengaturan>
+
+export const SkemaProfilMasjid = z.object({
+  nama: z.string().trim().min(1, 'Nama masjid wajib diisi'),
+  alamat: z.string().trim().min(1, 'Alamat masjid wajib diisi'),
+  provinsi: z
+    .string()
+    .nullable()
+    .transform((s) => s?.trim() || null),
+  kabkota: z
+    .string()
+    .nullable()
+    .transform((s) => s?.trim() || null),
+  lat: z
+    .number({ error: 'Lintang harus berupa angka' })
+    .finite('Lintang tidak valid')
+    .min(-90, 'Lintang harus antara -90 sampai 90')
+    .max(90, 'Lintang harus antara -90 sampai 90'),
+  lng: z
+    .number({ error: 'Bujur harus berupa angka' })
+    .finite('Bujur tidak valid')
+    .min(-180, 'Bujur harus antara -180 sampai 180')
+    .max(180, 'Bujur harus antara -180 sampai 180'),
+  zonaWaktu: z.enum(ZONA_WAKTU, { error: 'Zona waktu tidak valid' }),
+})
+
+export type InputProfilMasjid = z.input<typeof SkemaProfilMasjid>
+
+export const SkemaTema = z.object({
+  tema: z.enum(['zaitun', 'kobalt', 'pualam', 'bata', 'arang'], {
+    error: 'Tema tidak valid',
+  }),
+})

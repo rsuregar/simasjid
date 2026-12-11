@@ -11,7 +11,7 @@ Halaman `https://<domain>/tv` dirancang untuk berjalan terus-menerus di layar ma
    https://<domain>/tv
    ```
 
-3. **Kompatibilitas browser TV lama:** Bundel klien dibangun dengan target **ES2019** agar tetap kompatibel dengan WebView dan browser Smart TV yang lebih lama.
+3. **Kompatibilitas browser TV lama:** Bundel klien dibangun oleh **Next.js (App Router)** dengan target kompatibilitas browser **Chrome >= 70** dan **iOS >= 13** (melalui `browserslist`) agar tetap berjalan baik di WebView dan browser Smart TV yang lebih lama.
 4. **Pratinjau dari panel admin:** Untuk mengecek tampilan atau mencoba tema tanpa mendaftarkan _service worker_ dan tanpa auto-reload harian, buka `https://<domain>/tv?pratinjau=1` (juga tersedia langsung dari panel admin).
 
 ## Rekomendasi Kiosk Browser Android (Fully Kiosk Browser)

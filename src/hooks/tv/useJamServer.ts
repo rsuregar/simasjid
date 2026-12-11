@@ -1,3 +1,5 @@
+'use client'
+
 import { useEffect, useState } from 'react'
 
 export const KUNCI_OFFSET = 'simasjid:offset'
@@ -10,15 +12,18 @@ export function useJamServer(): { offsetMs: number } {
     let aktif = true
     const masihAktif = () => aktif
 
-    try {
-      const tersimpan = localStorage.getItem(KUNCI_OFFSET)
-      if (tersimpan !== null) {
-        const nilai = Number(tersimpan)
-        if (Number.isFinite(nilai)) setOffsetMs(nilai)
+    queueMicrotask(() => {
+      if (!masihAktif()) return
+      try {
+        const tersimpan = localStorage.getItem(KUNCI_OFFSET)
+        if (tersimpan !== null) {
+          const nilai = Number(tersimpan)
+          if (Number.isFinite(nilai)) setOffsetMs(nilai)
+        }
+      } catch {
+        // Abaikan bila localStorage tidak tersedia.
       }
-    } catch {
-      // Abaikan bila localStorage tidak tersedia.
-    }
+    })
 
     async function sinkron() {
       try {

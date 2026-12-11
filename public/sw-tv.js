@@ -1,5 +1,5 @@
 const CACHE_NAME = 'simasjid-tv-v1'
-const POLA_ASET = /\/assets\/[^"'`\s<>()]+/g
+const POLA_ASET = /\/(?:_next\/static|assets)\/[^"'`\s<>()]+/g
 
 async function preCacheTv() {
   const cache = await caches.open(CACHE_NAME)
@@ -83,7 +83,10 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  if (url.pathname.startsWith('/assets/')) {
+  if (
+    url.pathname.startsWith('/_next/static/') ||
+    url.pathname.startsWith('/assets/')
+  ) {
     event.respondWith(
       (async () => {
         const cache = await caches.open(CACHE_NAME)
