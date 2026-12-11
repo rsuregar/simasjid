@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import type { KecepatanTicker } from '#/lib/admin/skema'
 import { ambilSesi } from '#/lib/auth/sesi'
 import { db } from '#/lib/db/client'
 import { bacaMasjid } from '#/lib/masjid/repo'
@@ -39,6 +40,11 @@ export default async function PengaturanAdminPage() {
         tema: m.tema as NamaTema,
         fotoLatarUrl: m.fotoLatarUrl,
         temaThumbnails: m.temaThumbnails ?? {},
+        bunyiPengingat:
+          (m.bunyiPengingat as 'mati' | 'bip' | 'nada' | undefined) ?? 'mati',
+        suaraPengumuman: Boolean(m.suaraPengumuman),
+        kecepatanTicker:
+          (m.kecepatanTicker as KecepatanTicker | undefined) ?? 'sedang',
       }}
       snapshotPratinjau={snapshotPratinjau}
       nowMsAwal={nowMsAwal}

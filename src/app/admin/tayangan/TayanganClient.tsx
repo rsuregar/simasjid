@@ -700,17 +700,24 @@ export function TayanganClient({
               <Textarea
                 id="running-text-input"
                 rows={2}
-                placeholder="Contoh: Luruskan dan rapatkan shaf sebelum salat dimulai · Matikan atau senyapkan ponsel selama di dalam masjid"
+                placeholder="Contoh: Luruskan dan rapatkan shaf sebelum salat dimulai | Matikan atau senyapkan ponsel selama di dalam masjid"
                 value={runningText}
                 aria-invalid={Boolean(galatRunningText)}
                 aria-describedby={
-                  galatRunningText ? 'running-text-galat' : undefined
+                  galatRunningText ? 'running-text-galat' : 'running-text-bantuan'
                 }
                 onChange={(e) => setRunningText(e.target.value)}
                 onBlur={() =>
                   setGalatRunningText(validasiRunningText(runningText))
                 }
               />
+              <p
+                id="running-text-bantuan"
+                className="text-xs text-muted-foreground"
+              >
+                Pisahkan beberapa info dengan tanda <code>|</code> atau baris
+                baru agar tampil dengan ikon pemisah di layar TV.
+              </p>
               {galatRunningText && (
                 <p id="running-text-galat" className="text-xs text-destructive">
                   {galatRunningText}

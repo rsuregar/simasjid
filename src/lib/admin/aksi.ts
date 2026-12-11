@@ -7,22 +7,38 @@ import type { JadwalHari } from '#/lib/jadwal/types'
 import type { ZonaWaktu } from '#/lib/waktu/zona'
 import {
   DAFTAR_TEMA,
+  KECEPATAN_TICKER,
   SkemaJadwalPengaturan,
+  SkemaKecepatanTicker,
+  SkemaPengaturanSuara,
   SkemaProfilMasjid,
   SkemaTema,
   ZONA_WAKTU,
 } from './skema'
 import { SkemaFotoLatar, SkemaTemaThumbnail } from './skema-m2'
-import type { InputJadwalPengaturan, InputProfilMasjid } from './skema'
+import type {
+  InputJadwalPengaturan,
+  InputKecepatanTicker,
+  InputPengaturanSuara,
+  InputProfilMasjid,
+} from './skema'
 
 export {
   DAFTAR_TEMA,
+  KECEPATAN_TICKER,
   SkemaJadwalPengaturan,
+  SkemaKecepatanTicker,
+  SkemaPengaturanSuara,
   SkemaProfilMasjid,
   SkemaTema,
   ZONA_WAKTU,
 }
-export type { InputJadwalPengaturan, InputProfilMasjid }
+export type {
+  InputJadwalPengaturan,
+  InputKecepatanTicker,
+  InputPengaturanSuara,
+  InputProfilMasjid,
+}
 
 export type PenggunaSesi = {
   id?: string
@@ -175,6 +191,39 @@ export async function jalankanSimpanTemaThumbnail(
     temaThumbnails[data.tema] = data.url
   }
   const masjid = await simpanMasjid(db, { temaThumbnails })
+  await segarkanDefault(deps)
+  return { ok: true as const, masjid }
+}
+
+export async function jalankanSimpanPengaturanSuara(
+  db: Db,
+  pengguna: PenggunaSesi | null,
+  input: unknown,
+  deps?: DepsAksi,
+) {
+  pastikanPeran(pengguna, 'admin')
+  const data = SkemaPengaturanSuara.parse(input)
+  const { simpanMasjid } = await import('#/lib/masjid/repo')
+  const masjid = await simpanMasjid(db, {
+    bunyiPengingat: data.bunyiPengingat,
+    suaraPengumuman: data.suaraPengumuman,
+  })
+  await segarkanDefault(deps)
+  return { ok: true as const, masjid }
+}
+
+export async function jalankanSimpanKecepatanTicker(
+  db: Db,
+  pengguna: PenggunaSesi | null,
+  input: unknown,
+  deps?: DepsAksi,
+) {
+  pastikanPeran(pengguna, 'admin')
+  const data = SkemaKecepatanTicker.parse(input)
+  const { simpanMasjid } = await import('#/lib/masjid/repo')
+  const masjid = await simpanMasjid(db, {
+    kecepatanTicker: data.kecepatanTicker,
+  })
   await segarkanDefault(deps)
   return { ok: true as const, masjid }
 }

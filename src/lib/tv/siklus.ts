@@ -1,10 +1,12 @@
 import type { KeadaanTv } from './keadaan'
 import type {
   TvAgendaItem,
+  TvHariBesar,
   TvPengumumanDarurat,
   TvPengumumanDuka,
   TvPetugasJumat,
   TvQris,
+  TvSiaranItem,
   TvSnapshot,
   TvTayanganItem,
 } from './snapshot'
@@ -20,6 +22,8 @@ export type SlidePanel =
   | { id: string; jenis: 'tayangan'; data: TvTayanganItem }
   | { id: string; jenis: 'agenda'; items: TvAgendaItem[] }
   | { id: string; jenis: 'qris'; data: TvQris }
+  | { id: 'haribesar'; jenis: 'haribesar'; data: TvHariBesar }
+  | { id: string; jenis: 'murottal'; data: TvSiaranItem }
 
 export type TampilanNormal =
   | {
@@ -39,6 +43,21 @@ export type TampilanNormal =
   | {
       mode: 'posterSorotan'
       poster: TvTayanganItem
+      murottalAktif?: TvSiaranItem | null
+      slides: SlidePanel[]
+      slideIndex: number
+      dukaTicker: string | null
+    }
+  | {
+      mode: 'youtube'
+      siaran: TvSiaranItem
+      slides: SlidePanel[]
+      slideIndex: number
+      dukaTicker: string | null
+    }
+  | {
+      mode: 'murottal'
+      siaran: TvSiaranItem
       slides: SlidePanel[]
       slideIndex: number
       dukaTicker: string | null
@@ -82,6 +101,14 @@ export function kumpulkanSlide(snapshot: TvSnapshot): SlidePanel[] {
       id: 'qris',
       jenis: 'qris',
       data: snapshot.qris,
+    })
+  }
+
+  if (snapshot.hariBesar) {
+    slides.push({
+      id: 'haribesar',
+      jenis: 'haribesar',
+      data: snapshot.hariBesar,
     })
   }
 
@@ -165,6 +192,25 @@ export function hitungTampilanNormal(
     }
   }
 
+  const daftarSiaran = snapshot.siaran ?? []
+  const youtubeAktif = daftarSiaran.find(
+    (s) => s.jenis === 'youtube' && masihAktif(s.mulai, s.selesai, nowMs),
+  )
+  if (youtubeAktif) {
+    return {
+      mode: 'youtube',
+      siaran: youtubeAktif,
+      slides,
+      slideIndex,
+      dukaTicker,
+    }
+  }
+
+  const murottalAktif =
+    daftarSiaran.find(
+      (s) => s.jenis === 'murottal' && masihAktif(s.mulai, s.selesai, nowMs),
+    ) ?? null
+
   const posterSorotan = (snapshot.tayangan ?? []).filter(
     (t) => t.jenis === 'poster' && t.sorot && Boolean(t.gambarUrl),
   )
@@ -179,10 +225,27 @@ export function hitungTampilanNormal(
       return {
         mode: 'posterSorotan',
         poster: posterSorotan[idx],
+        murottalAktif,
         slides,
         slideIndex,
         dukaTicker,
       }
+    }
+  }
+
+  if (murottalAktif) {
+    return {
+      mode: 'murottal',
+      siaran: murottalAktif,
+      slides: [
+        {
+          id: `murottal-${murottalAktif.id}`,
+          jenis: 'murottal',
+          data: murottalAktif,
+        },
+      ],
+      slideIndex: 0,
+      dukaTicker,
     }
   }
 

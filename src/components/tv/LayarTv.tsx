@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useSuaraTv } from '#/hooks/tv/useSuaraTv'
 import { hitungKeadaan } from '#/lib/tv/keadaan'
 import { hitungTampilanNormal } from '#/lib/tv/siklus'
 import type { TvSnapshot } from '#/lib/tv/snapshot'
@@ -11,6 +12,7 @@ import { LayarDuka } from './LayarDuka'
 import { LayarIqamah } from './LayarIqamah'
 import { LayarNormal } from './LayarNormal'
 import { LayarRedup } from './LayarRedup'
+import { LayarYoutube } from './LayarYoutube'
 import { Menghubungkan } from './Menghubungkan'
 import { PosterSorotan } from './PosterSorotan'
 import { TvKanvas } from './TvKanvas'
@@ -19,9 +21,15 @@ export type LayarTvProps = {
   snapshot: TvSnapshot
   nowMs: number
   basi: { sejak: string } | null
+  sebagaiPratinjau?: boolean
 }
 
-export function LayarTv({ snapshot, nowMs, basi }: LayarTvProps) {
+export function LayarTv({
+  snapshot,
+  nowMs,
+  basi,
+  sebagaiPratinjau = false,
+}: LayarTvProps) {
   const t = temaAtauBawaan(snapshot.masjid.tema)
   const isFotoTema = snapshot.masjid.tema === 'foto'
   const fotoLatarUrl = snapshot.masjid.fotoLatarUrl ?? null
@@ -58,6 +66,113 @@ export function LayarTv({ snapshot, nowMs, basi }: LayarTvProps) {
     keadaan && (keadaan.jenis === 'normal' || keadaan.jenis === 'menjelang')
       ? hitungTampilanNormal(snapshot, keadaan, nowMs)
       : null
+
+  const {
+    perluAktifkan,
+    aktifkanSuara,
+    statusMurottal,
+    murottalBisu,
+    togglePlayPauseMurottal,
+    toggleBisuMurottal,
+  } = useSuaraTv({
+    snapshot,
+    keadaan,
+    tampilan,
+    nowMs,
+    disabled: sebagaiPratinjau,
+  })
+
+  const isMurottalAktif =
+    !sebagaiPratinjau &&
+    Boolean(
+      tampilan?.mode === 'murottal' ||
+        (tampilan?.mode === 'posterSorotan' && tampilan.murottalAktif),
+    )
+
+  useEffect(() => {
+    if (sebagaiPratinjau) return
+    if (!perluAktifkan && !isMurottalAktif) return
+
+    const tanganiTombol = (e: KeyboardEvent) => {
+      if (perluAktifkan) {
+        if (
+          e.key === 'Enter' ||
+          e.key === ' ' ||
+          e.key === 'MediaPlayPause' ||
+          e.key === 'MediaPlay' ||
+          e.key === 'AudioPlay' ||
+          e.key.startsWith('Arrow')
+        ) {
+          e.preventDefault()
+          aktifkanSuara()
+          return
+        }
+      }
+
+      if (!isMurottalAktif) return
+
+      if (
+        e.key === 'MediaPlayPause' ||
+        e.key === 'AudioPlay' ||
+        e.key === 'MediaPlay' ||
+        e.key === 'MediaPause' ||
+        e.key === 'p' ||
+        e.key === 'P'
+      ) {
+        e.preventDefault()
+        togglePlayPauseMurottal()
+        return
+      }
+
+      if (e.key === 'm' || e.key === 'M' || e.key === 'AudioVolumeMute') {
+        e.preventDefault()
+        toggleBisuMurottal()
+        return
+      }
+
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        const tombolPutar = document.querySelector<HTMLButtonElement>(
+          '[data-testid="tombol-murottal-putar"]',
+        )
+        const tombolBisu = document.querySelector<HTMLButtonElement>(
+          '[data-testid="tombol-murottal-bisu"]',
+        )
+        if (!tombolPutar || !tombolBisu) return
+        e.preventDefault()
+        if (document.activeElement === tombolPutar && e.key === 'ArrowRight') {
+          tombolBisu.focus()
+        } else if (
+          document.activeElement === tombolBisu &&
+          e.key === 'ArrowLeft'
+        ) {
+          tombolPutar.focus()
+        } else {
+          tombolPutar.focus()
+        }
+        return
+      }
+
+      if (e.key === 'Enter' || e.key === ' ') {
+        const aktif = document.activeElement
+        const tombolToolbar =
+          aktif instanceof HTMLElement &&
+          Boolean(aktif.closest('[data-testid="murottal-toolbar"]'))
+        if (!tombolToolbar) {
+          e.preventDefault()
+          togglePlayPauseMurottal()
+        }
+      }
+    }
+    window.addEventListener('keydown', tanganiTombol)
+    return () => window.removeEventListener('keydown', tanganiTombol)
+  }, [
+    perluAktifkan,
+    isMurottalAktif,
+    sebagaiPratinjau,
+    aktifkanSuara,
+    togglePlayPauseMurottal,
+    toggleBisuMurottal,
+  ])
 
   const kunciLayar = keadaan
     ? tampilan
@@ -141,6 +256,20 @@ export function LayarTv({ snapshot, nowMs, basi }: LayarTvProps) {
               basi={basi}
               t={t}
             />
+          ) : tampilan?.mode === 'youtube' ? (
+            <LayarYoutube
+              snapshot={snapshot}
+              siaran={tampilan.siaran}
+              hariIni={hariIni}
+              besok={besok}
+              keadaan={keadaan}
+              nowMs={nowMs}
+              ramadan={ramadanAktif}
+              dukaTicker={tampilan.dukaTicker}
+              basi={basi}
+              t={t}
+              sebagaiPratinjau={sebagaiPratinjau}
+            />
           ) : (
             <LayarNormal
               snapshot={snapshot}
@@ -154,6 +283,17 @@ export function LayarTv({ snapshot, nowMs, basi }: LayarTvProps) {
               slides={tampilan?.slides ?? []}
               slideIndex={tampilan?.slideIndex ?? 0}
               dukaTicker={tampilan?.dukaTicker ?? null}
+              sebagaiPratinjau={sebagaiPratinjau}
+              kontrolMurottal={
+                isMurottalAktif
+                  ? {
+                      status: statusMurottal,
+                      bisu: murottalBisu,
+                      onTogglePutar: togglePlayPauseMurottal,
+                      onToggleBisu: toggleBisuMurottal,
+                    }
+                  : undefined
+              }
             />
           )
         ) : keadaan.jenis === 'iqamah' ? (
@@ -174,6 +314,30 @@ export function LayarTv({ snapshot, nowMs, basi }: LayarTvProps) {
           />
         )}
       </div>
+      {perluAktifkan && !sebagaiPratinjau && (
+        <button
+          type="button"
+          data-testid="aktifkan-suara"
+          onClick={aktifkanSuara}
+          style={{
+            position: 'absolute',
+            right: 32,
+            bottom: 24,
+            zIndex: 20,
+            padding: '12px 20px',
+            borderRadius: 999,
+            border: `1px solid ${t.border}`,
+            background: t.fill,
+            color: t.onFill,
+            fontSize: 18,
+            fontWeight: 700,
+            cursor: 'pointer',
+            boxShadow: '0 10px 30px rgba(0,0,0,0.35)',
+          }}
+        >
+          Tekan OK untuk mengaktifkan suara
+        </button>
+      )}
     </TvKanvas>
   )
 }

@@ -1,5 +1,12 @@
-const CACHE_NAME = 'simasjid-tv-v2'
+const CACHE_NAME = 'simasjid-tv-v3'
 const POLA_ASET = /\/(?:_next\/static|assets)\/[^"'`\s<>()]+/g
+const ASET_SUARA = [
+  '/suara/nada-pengingat.mp3',
+  '/suara/menjelang.mp3',
+  '/suara/jumat.mp3',
+  '/suara/iqamah-1-menit.mp3',
+  '/suara/salat-dimulai.mp3',
+]
 
 async function preCacheTv() {
   const cache = await caches.open(CACHE_NAME)
@@ -33,6 +40,13 @@ async function preCacheTv() {
       if (res.ok) await cache.put(url, res)
     }),
   )
+
+  await Promise.allSettled(
+    ASET_SUARA.map(async (url) => {
+      const res = await fetch(url)
+      if (res.ok) await cache.put(url, res)
+    }),
+  )
 }
 
 self.addEventListener('install', (event) => {
@@ -60,11 +74,16 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url)
   const isSameOrigin = url.origin === self.location.origin
   const isVercelBlob = url.hostname.endsWith('.public.blob.vercel-storage.com')
+  const isEquranAudio = url.hostname === 'cdn.equran.id'
 
-  if (!isSameOrigin && !isVercelBlob) return
+  if (!isSameOrigin && !isVercelBlob && !isEquranAudio) return
 
+  const isSuara = isSameOrigin && url.pathname.startsWith('/suara/')
   const isMedia =
-    (isSameOrigin && url.pathname.startsWith('/api/media/')) || isVercelBlob
+    (isSameOrigin && url.pathname.startsWith('/api/media/')) ||
+    isVercelBlob ||
+    isSuara ||
+    isEquranAudio
 
   if (isSameOrigin && url.pathname.startsWith('/api/') && !isMedia) return
 
@@ -101,7 +120,10 @@ self.addEventListener('fetch', (event) => {
         const cached = await cache.match(request)
         const networkPromise = fetch(request)
           .then((response) => {
-            if (response.ok || response.type === 'opaque') {
+            if (
+              (response.ok && response.status !== 206) ||
+              response.type === 'opaque'
+            ) {
               cache.put(request, response.clone())
             }
             return response

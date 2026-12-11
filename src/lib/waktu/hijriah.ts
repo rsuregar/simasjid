@@ -44,7 +44,7 @@ const pemformat = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
 const kalenderDidukung =
   pemformat.resolvedOptions().calendar === 'islamic-umalqura'
 
-function hijriah(tanggal: string, koreksi: number) {
+export function bagianHijriah(tanggal: string, koreksi: number) {
   if (!kalenderDidukung) return null
   // Tengah hari UTC + timeZone UTC: zona host tidak menggeser tanggal.
   const ms = Date.parse(`${tambahHari(tanggal, koreksi)}T12:00:00Z`)
@@ -62,12 +62,12 @@ function hijriah(tanggal: string, koreksi: number) {
 
 /** 1–12, atau 0 bila kalender Hijriah tidak tersedia di peramban ini. */
 export function bulanHijriah(tanggal: string, koreksi: number): number {
-  return hijriah(tanggal, koreksi)?.bulan ?? 0
+  return bagianHijriah(tanggal, koreksi)?.bulan ?? 0
 }
 
 /** `''` bila kalender Hijriah tidak tersedia; UI lalu menyembunyikan barisnya. */
 export function formatHijriah(tanggal: string, koreksi: number): string {
-  const h = hijriah(tanggal, koreksi)
+  const h = bagianHijriah(tanggal, koreksi)
   if (!h) return ''
   return `${h.hari} ${BULAN_HIJRIAH[h.bulan - 1]} ${h.tahun} H`
 }

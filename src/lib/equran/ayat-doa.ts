@@ -1,3 +1,4 @@
+import type { AudioMap } from 'equran'
 import { EQuran } from 'equran'
 import { z } from 'zod'
 
@@ -8,6 +9,37 @@ const TIMEOUT_DOA_MS = 10_000
 const equranSdk = new EQuran({
   cache: { enabled: true, ttl: CACHE_TTL_MS },
 })
+
+export const KODE_QARI_VALID = ['01', '02', '03', '04', '05', '06'] as const
+export type KodeQari = (typeof KODE_QARI_VALID)[number]
+
+export type InfoQari = {
+  id: KodeQari | string
+  nama: string
+}
+
+export type InfoSuratMurottal = {
+  nomor: number
+  nama: string
+  namaLatin: string
+  jumlahAyat: number
+  audioFull: AudioMap
+}
+
+export type HasilInfoMurottal = {
+  qariList: InfoQari[]
+  daftarSurat: InfoSuratMurottal[]
+  audioUrl: string | null
+}
+
+const QARI_FALLBACK: readonly InfoQari[] = [
+  { id: '01', nama: 'Abdullah Al-Juhany' },
+  { id: '02', nama: 'Abdul Muhsin Al-Qasim' },
+  { id: '03', nama: 'Abdurrahman as-Sudais' },
+  { id: '04', nama: 'Ibrahim Al-Dossari' },
+  { id: '05', nama: 'Misyari Rasyid Al-Afasi' },
+  { id: '06', nama: 'Yasser Al-Dosari' },
+]
 
 export class ValidasiAyatError extends Error {
   constructor(pesan: string) {
@@ -58,7 +90,8 @@ const SkemaDaftarDoa = z.object({
 export type ItemDoa = z.output<typeof SkemaItemDoa>
 
 export type DepsAyatDoa = {
-  sdk?: Pick<EQuran, 'getAllSurat' | 'getAyatRange'>
+  sdk?: Pick<EQuran, 'getAllSurat' | 'getAyatRange'> &
+    Partial<Pick<EQuran, 'getQariList'>>
   fetchFn?: typeof fetch
   nowMs?: () => number
 }
@@ -200,4 +233,68 @@ export async function ambilDaftarDoa(
     kedaluwarsaPada: sekarang + CACHE_TTL_MS,
   }
   return terurai.data.data
+}
+
+export function ambilDaftarQari(
+  deps?: Pick<DepsAyatDoa, 'sdk'>,
+): InfoQari[] {
+  try {
+    const sumber = deps?.sdk?.getQariList
+      ? deps.sdk.getQariList()
+      : equranSdk.getQariList()
+    if (Array.isArray(sumber) && sumber.length > 0) {
+      return sumber.map((q) => ({ id: q.id, nama: q.name }))
+    }
+  } catch {
+    // Fallback ke daftar qari bawaan equran.id bila SDK gagal
+  }
+  return [...QARI_FALLBACK]
+}
+
+export async function ambilInfoMurottal(
+  suratNomor?: number,
+  qariId = '05',
+  deps?: DepsAyatDoa,
+): Promise<HasilInfoMurottal> {
+  if (!(KODE_QARI_VALID as readonly string[]).includes(qariId)) {
+    throw new ValidasiAyatError('ID qari harus antara 01 sampai 06')
+  }
+  if (
+    suratNomor !== undefined &&
+    (!Number.isInteger(suratNomor) || suratNomor < 1 || suratNomor > 114)
+  ) {
+    throw new ValidasiAyatError('Nomor surat harus antara 1 sampai 114')
+  }
+
+  const sdk = deps?.sdk ?? equranSdk
+  let mentah: Awaited<ReturnType<EQuran['getAllSurat']>>
+  try {
+    mentah = await sdk.getAllSurat()
+  } catch (err) {
+    throw new Error('Gagal mengambil daftar surat dari equran.id', {
+      cause: err,
+    })
+  }
+
+  const daftarSurat: InfoSuratMurottal[] = mentah.map((s) => ({
+    nomor: s.nomor,
+    nama: s.nama,
+    namaLatin: s.namaLatin,
+    jumlahAyat: s.jumlahAyat,
+    audioFull: s.audioFull,
+  }))
+
+  const suratDipilih =
+    suratNomor !== undefined
+      ? daftarSurat.find((s) => s.nomor === suratNomor)
+      : undefined
+  const audioUrl = suratDipilih
+    ? (suratDipilih.audioFull[qariId as KodeQari] ?? null)
+    : null
+
+  return {
+    qariList: ambilDaftarQari(deps),
+    daftarSurat,
+    audioUrl,
+  }
 }

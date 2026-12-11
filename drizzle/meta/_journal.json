@@ -22,6 +22,20 @@
       "when": 1797004036656,
       "tag": "0002_daily_mathemanic",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797005923393,
+      "tag": "0003_yellow_wallflower",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797006375209,
+      "tag": "0004_minor_korath",
+      "breakpoints": true
     }
   ]
 }

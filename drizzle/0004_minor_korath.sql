@@ -1,0 +1,2 @@
+ALTER TABLE "masjid" ADD COLUMN "kecepatan_ticker" text DEFAULT 'sedang' NOT NULL;--> statement-breakpoint
+ALTER TABLE "masjid" ADD CONSTRAINT "masjid_kecepatan_ticker_check" CHECK ("masjid"."kecepatan_ticker" in ('lambat', 'sedang', 'cepat'));

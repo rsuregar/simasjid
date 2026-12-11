@@ -55,11 +55,24 @@ export const masjid = pgTable(
       withTimezone: true,
     }),
     sinkronGagalSejak: timestamp('sinkron_gagal_sejak', { withTimezone: true }),
+    bunyiPengingat: text('bunyi_pengingat').notNull().default('mati'),
+    suaraPengumuman: boolean('suara_pengumuman').notNull().default(false),
+    kecepatanTicker: text('kecepatan_ticker').notNull().default('sedang'),
     dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
       .notNull()
       .defaultNow(),
   },
-  (t) => [check('masjid_satu_baris', sql`${t.id} = 1`)],
+  (t) => [
+    check('masjid_satu_baris', sql`${t.id} = 1`),
+    check(
+      'masjid_bunyi_pengingat_check',
+      sql`${t.bunyiPengingat} in ('mati', 'bip', 'nada')`,
+    ),
+    check(
+      'masjid_kecepatan_ticker_check',
+      sql`${t.kecepatanTicker} in ('lambat', 'sedang', 'cepat')`,
+    ),
+  ],
 )
 
 export type Masjid = typeof masjid.$inferSelect
@@ -204,5 +217,40 @@ export const auditQris = pgTable('audit_qris', {
 })
 
 export type AuditQris = typeof auditQris.$inferSelect
+
+export const siaran = pgTable(
+  'siaran',
+  {
+    id: serial('id').primaryKey(),
+    jenis: text('jenis').notNull(),
+    judul: text('judul').notNull(),
+    pemateri: text('pemateri'),
+    videoId: text('video_id'),
+    url: text('url'),
+    isSiaranLangsung: boolean('is_siaran_langsung').notNull().default(false),
+    qari: text('qari'),
+    qariNama: text('qari_nama'),
+    suratNomor: integer('surat_nomor'),
+    suratNama: text('surat_nama'),
+    mulai: timestamp('mulai', { withTimezone: true }).notNull(),
+    selesai: timestamp('selesai', { withTimezone: true }).notNull(),
+    berulang: text('berulang').notNull().default('tidak'),
+    berulangSampai: date('berulang_sampai', { mode: 'string' }),
+    aktif: boolean('aktif').notNull().default(true),
+    dihapusPada: timestamp('dihapus_pada', { withTimezone: true }),
+    dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    check('siaran_jenis_check', sql`${t.jenis} in ('youtube', 'murottal')`),
+    check(
+      'siaran_berulang_check',
+      sql`${t.berulang} in ('tidak', 'harian', 'mingguan')`,
+    ),
+  ],
+)
+
+export type Siaran = typeof siaran.$inferSelect
 
 export * from './auth-schema'

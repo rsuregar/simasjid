@@ -1,22 +1,71 @@
 'use client'
 
+import { memo } from 'react'
 import type { TokenTema } from '#/lib/tv/tema'
 import { StatusSinkron } from './StatusSinkron'
+
+const TickerStyle = memo(function TickerStyle() {
+  return (
+    <style>{`@keyframes simasjid-ticker-scroll{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}`}</style>
+  )
+})
 
 export type TickerProps = {
   runningText: string
   dukaTicker?: string | null
+  kecepatan?: 'lambat' | 'sedang' | 'cepat'
   basi: { sejak: string } | null
   t: TokenTema
 }
 
-export function Ticker({ runningText, dukaTicker, basi, t }: TickerProps) {
-  const bagian = [dukaTicker?.trim(), runningText.trim()].filter(
-    (v): v is string => Boolean(v && v.length > 0),
+function RangkaianButir({
+  daftar,
+  color,
+}: {
+  daftar: string[]
+  color: string
+}) {
+  return (
+    <>
+      {daftar.map((butir, i) => (
+        <span
+          key={`${i}-${butir}`}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 36,
+          }}
+        >
+          <span>{butir}</span>
+          <BintangPemisah color={color} />
+        </span>
+      ))}
+    </>
   )
-  if (bagian.length === 0) return null
-  const teks = bagian.join(' · ')
-  const durasiDetik = Math.max(16, Math.round(teks.length * 0.24))
+}
+
+export function Ticker({
+  runningText,
+  dukaTicker,
+  kecepatan = 'sedang',
+  basi,
+  t,
+}: TickerProps) {
+  const butirRunning = runningText
+    .split(/\s*(?:\||\r?\n)\s*/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+  const daftarButir = [
+    ...(dukaTicker?.trim() ? [dukaTicker.trim()] : []),
+    ...butirRunning,
+  ]
+  if (daftarButir.length === 0) return null
+  const totalPanjang = daftarButir.join(' · ').length
+  const faktor =
+    kecepatan === 'lambat' ? 0.36 : kecepatan === 'cepat' ? 0.15 : 0.24
+  const minimum =
+    kecepatan === 'lambat' ? 26 : kecepatan === 'cepat' ? 12 : 18
+  const durasiDetik = Math.max(minimum, Math.round(totalPanjang * faktor))
 
   return (
     <footer
@@ -35,6 +84,7 @@ export function Ticker({ runningText, dukaTicker, basi, t }: TickerProps) {
         overflow: 'hidden',
       }}
     >
+      <TickerStyle />
       <span
         style={{
           alignSelf: 'stretch',
@@ -61,35 +111,44 @@ export function Ticker({ runningText, dukaTicker, basi, t }: TickerProps) {
         }}
       >
         <div
-          className="tv-ticker-track"
+          data-testid="tv-ticker-track"
           style={{
-            animationDuration: `${durasiDetik}s`,
+            display: 'grid',
+            gridTemplateColumns: '1fr 1fr',
+            alignItems: 'center',
+            width: 'max-content',
+            minWidth: '200%',
+            whiteSpace: 'nowrap',
+            willChange: 'transform',
+            animation: `simasjid-ticker-scroll ${durasiDetik}s linear infinite`,
             fontSize: 30,
             fontWeight: 500,
           }}
         >
           <span
             style={{
+              boxSizing: 'border-box',
               display: 'inline-flex',
               alignItems: 'center',
+              justifyContent: 'flex-start',
               gap: 36,
               paddingRight: 36,
             }}
           >
-            <span>{teks}</span>
-            <BintangPemisah color={t.accentSolid} />
+            <RangkaianButir daftar={daftarButir} color={t.accentSolid} />
           </span>
           <span
             aria-hidden="true"
             style={{
+              boxSizing: 'border-box',
               display: 'inline-flex',
               alignItems: 'center',
+              justifyContent: 'flex-start',
               gap: 36,
               paddingRight: 36,
             }}
           >
-            <span>{teks}</span>
-            <BintangPemisah color={t.accentSolid} />
+            <RangkaianButir daftar={daftarButir} color={t.accentSolid} />
           </span>
         </div>
       </div>

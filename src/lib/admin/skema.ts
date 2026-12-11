@@ -96,3 +96,25 @@ export const SkemaTema = z.object({
     error: 'Tema tidak valid',
   }),
 })
+
+export const BUNYI_PENGINGAT = ['mati', 'bip', 'nada'] as const
+
+export const SkemaPengaturanSuara = z.object({
+  bunyiPengingat: z.enum(BUNYI_PENGINGAT, {
+    error: 'Pilihan bunyi pengingat tidak valid',
+  }),
+  suaraPengumuman: z.boolean(),
+})
+
+export type InputPengaturanSuara = z.infer<typeof SkemaPengaturanSuara>
+
+export const KECEPATAN_TICKER = ['lambat', 'sedang', 'cepat'] as const
+export type KecepatanTicker = (typeof KECEPATAN_TICKER)[number]
+
+export const SkemaKecepatanTicker = z.object({
+  kecepatanTicker: z.enum(KECEPATAN_TICKER, {
+    error: 'Pilihan kecepatan teks berjalan tidak valid',
+  }),
+})
+
+export type InputKecepatanTicker = z.infer<typeof SkemaKecepatanTicker>

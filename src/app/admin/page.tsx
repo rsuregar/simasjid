@@ -5,6 +5,7 @@ import {
   daftarAgenda,
   daftarTayangan,
 } from '#/lib/admin/aksi-m2'
+import { daftarSiaran, siaranDalamJendela } from '#/lib/admin/aksi-m3'
 import { daftarPeringatan } from '#/lib/admin/peringatan'
 import type { Peran } from '#/lib/auth/peran'
 import { wajibPeran } from '#/lib/auth/sesi'
@@ -22,9 +23,11 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { MagicCard } from '@/components/ui/magic-card'
 import { Separator } from '@/components/ui/separator'
 import {
   empatJumatBerikutnya,
+  formatJamZona,
   formatSisaWaktu,
   formatTanggalPendek,
   formatWaktuZona,
@@ -62,6 +65,12 @@ const PINTASAN_CEPAT: readonly TautanCepat[] = [
     peran: ['admin', 'editor'],
   },
   {
+    href: '/admin/siaran',
+    judul: 'Atur siaran kajian & murottal',
+    keterangan: 'Jadwalkan video YouTube kajian dan murottal Al-Quran di TV.',
+    peran: ['admin', 'editor'],
+  },
+  {
     href: '/admin/agenda',
     judul: 'Kelola agenda',
     keterangan: 'Jadwalkan kajian dan kegiatan masjid 7 hari ke depan.',
@@ -91,23 +100,27 @@ async function muatDataBeranda() {
   const nowMs = Date.now()
   const now = new Date(nowMs)
 
-  const [m, peringatan, pengumumanAktif, semuaTayangan, semuaAgenda] =
-    await Promise.all([
-      bacaMasjid(db),
-      daftarPeringatan(db, nowMs),
-      db
-        .select()
-        .from(pengumuman)
-        .where(
-          and(
-            isNull(pengumuman.dihentikanPada),
-            gt(pengumuman.selesai, now),
-          ),
-        )
-        .orderBy(desc(pengumuman.mulai), desc(pengumuman.id)),
-      daftarTayangan(db),
-      daftarAgenda(db),
-    ])
+  const [
+    m,
+    peringatan,
+    pengumumanAktif,
+    semuaTayangan,
+    semuaAgenda,
+    semuaSiaran,
+  ] = await Promise.all([
+    bacaMasjid(db),
+    daftarPeringatan(db, nowMs),
+    db
+      .select()
+      .from(pengumuman)
+      .where(
+        and(isNull(pengumuman.dihentikanPada), gt(pengumuman.selesai, now)),
+      )
+      .orderBy(desc(pengumuman.mulai), desc(pengumuman.id)),
+    daftarTayangan(db),
+    daftarAgenda(db),
+    daftarSiaran(db),
+  ])
 
   const zona = zonaAtauBawaan(m?.zonaWaktu)
   const hariIni = tanggalDiZona(nowMs, zona)
@@ -128,6 +141,7 @@ async function muatDataBeranda() {
     zona,
     nowMs,
   ).length
+  const siaranHariIni = siaranDalamJendela(semuaSiaran, hariIni, zona, 1)
 
   return {
     nowMs,
@@ -139,7 +153,14 @@ async function muatDataBeranda() {
     petugasMingguIni: petugasMingguIni ?? null,
     jumlahTayanganAktif,
     jumlahAgendaMendatang,
+    siaranHariIni,
   }
+}
+
+const LABEL_BUNYI_PENGINGAT: Record<string, string> = {
+  mati: 'Mati',
+  bip: 'Bip lembut',
+  nada: 'Nada pengingat',
 }
 
 export default async function BerandaAdminPage() {
@@ -158,6 +179,7 @@ export default async function BerandaAdminPage() {
     petugasMingguIni,
     jumlahTayanganAktif,
     jumlahAgendaMendatang,
+    siaranHariIni,
   } = await muatDataBeranda()
 
   const pintasanTerlihat = PINTASAN_CEPAT.filter((item) =>
@@ -169,6 +191,15 @@ export default async function BerandaAdminPage() {
     masjid?.qrisTampil && masjid.qrisPenerima
       ? `Aktif · ${masjid.qrisPenerima}`
       : 'Nonaktif'
+  const siaranBerlangsung = siaranHariIni.find(
+    (s) => s.mulai.getTime() <= nowMs && s.selesai.getTime() > nowMs,
+  )
+  const siaranMendatang = siaranHariIni.find((s) => s.mulai.getTime() > nowMs)
+  const labelBunyi =
+    LABEL_BUNYI_PENGINGAT[masjid?.bunyiPengingat ?? 'mati'] ?? 'Mati'
+  const labelSuaraPengumuman = masjid?.suaraPengumuman
+    ? 'Suara pengumuman aktif'
+    : 'Suara pengumuman nonaktif'
 
   return (
     <div className="grid gap-6">
@@ -331,6 +362,49 @@ export default async function BerandaAdminPage() {
                 <p className="text-sm text-muted-foreground">Belum diisi</p>
               )}
             </div>
+
+            <div className="grid gap-1 rounded-lg border p-3">
+              <span className="text-xs font-medium text-muted-foreground">
+                Siaran terjadwal hari ini
+              </span>
+              {siaranBerlangsung ? (
+                <div className="grid gap-0.5 text-sm">
+                  <p className="font-medium text-foreground">
+                    Sedang tayang · {siaranBerlangsung.judul}
+                  </p>
+                  <p className="text-muted-foreground">
+                    {formatJamZona(siaranBerlangsung.mulai, zona)} –{' '}
+                    {formatJamZona(siaranBerlangsung.selesai, zona)}
+                  </p>
+                </div>
+              ) : siaranMendatang ? (
+                <div className="grid gap-0.5 text-sm">
+                  <p className="font-medium text-foreground">
+                    {siaranHariIni.length} siaran terjadwal hari ini
+                  </p>
+                  <p className="text-muted-foreground">
+                    Berikutnya: {siaranMendatang.judul} (
+                    {formatJamZona(siaranMendatang.mulai, zona)})
+                  </p>
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Tidak ada siaran terjadwal hari ini
+                </p>
+              )}
+            </div>
+
+            <div className="grid gap-1 rounded-lg border p-3">
+              <span className="text-xs font-medium text-muted-foreground">
+                Audio & pengingat TV
+              </span>
+              <div className="grid gap-0.5 text-sm">
+                <p className="font-medium text-foreground">
+                  Bunyi pengingat: {labelBunyi}
+                </p>
+                <p className="text-muted-foreground">{labelSuaraPengumuman}</p>
+              </div>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -350,14 +424,24 @@ export default async function BerandaAdminPage() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="flex min-h-11 flex-col justify-between gap-1 rounded-lg border bg-card p-4 transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className="block rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
-                <span className="text-sm font-semibold text-foreground">
-                  {item.judul}
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  {item.keterangan}
-                </span>
+                <MagicCard
+                  className="h-full rounded-lg"
+                  gradientColor="var(--color-accent)"
+                  gradientOpacity={0.9}
+                  gradientFrom="var(--color-ring)"
+                  gradientTo="var(--color-border)"
+                >
+                  <div className="flex h-full min-h-11 flex-col justify-between gap-1 p-4">
+                    <span className="text-sm font-semibold text-foreground">
+                      {item.judul}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {item.keterangan}
+                    </span>
+                  </div>
+                </MagicCard>
               </Link>
             ))}
           </CardContent>

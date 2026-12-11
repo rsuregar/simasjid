@@ -1,10 +1,24 @@
 'use client'
 
+import {
+  CalendarDays,
+  Clock,
+  Home,
+  Megaphone,
+  MonitorPlay,
+  QrCode,
+  Radio,
+  Settings,
+  Users,
+} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import { motion, useReducedMotion } from 'motion/react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { authClient } from '#/lib/auth/klien'
 import type { Peran } from '#/lib/auth/peran'
+import { BlurFade } from '@/components/ui/blur-fade'
 import { Button } from '@/components/ui/button'
 
 export type SesiAdminProps = {
@@ -19,6 +33,7 @@ export type RuteAdmin =
   | '/admin/petugas'
   | '/admin/agenda'
   | '/admin/tayangan'
+  | '/admin/siaran'
   | '/admin/pengumuman'
   | '/admin/qris'
   | '/admin/jadwal'
@@ -27,6 +42,7 @@ export type RuteAdmin =
 type ItemMenu = {
   href: RuteAdmin
   label: string
+  icon: LucideIcon
   peran: readonly Peran[]
   exact?: boolean
 }
@@ -35,42 +51,56 @@ const DAFTAR_MENU: readonly ItemMenu[] = [
   {
     href: '/admin',
     label: 'Beranda',
+    icon: Home,
     peran: ['admin', 'editor', 'bendahara'],
     exact: true,
   },
   {
     href: '/admin/petugas',
     label: 'Petugas Jumat',
+    icon: Users,
     peran: ['admin', 'editor'],
   },
   {
     href: '/admin/agenda',
     label: 'Agenda',
+    icon: CalendarDays,
     peran: ['admin', 'editor'],
   },
   {
     href: '/admin/tayangan',
     label: 'Tayangan',
+    icon: MonitorPlay,
+    peran: ['admin', 'editor'],
+  },
+  {
+    href: '/admin/siaran',
+    label: 'Siaran',
+    icon: Radio,
     peran: ['admin', 'editor'],
   },
   {
     href: '/admin/pengumuman',
     label: 'Pengumuman',
+    icon: Megaphone,
     peran: ['admin', 'editor'],
   },
   {
     href: '/admin/qris',
     label: 'QRIS',
+    icon: QrCode,
     peran: ['admin', 'bendahara'],
   },
   {
     href: '/admin/jadwal',
     label: 'Jadwal',
+    icon: Clock,
     peran: ['admin'],
   },
   {
     href: '/admin/pengaturan',
     label: 'Pengaturan',
+    icon: Settings,
     peran: ['admin'],
   },
 ]
@@ -83,6 +113,7 @@ export function AdminShell({
   children: ReactNode
 }) {
   const pathname = usePathname()
+  const reducedMotion = Boolean(useReducedMotion())
   const menuTerlihat = DAFTAR_MENU.filter((item) =>
     sesi.peran.some((p) => (item.peran as readonly string[]).includes(p)),
   )
@@ -118,34 +149,48 @@ export function AdminShell({
         </div>
         <nav
           aria-label="Menu admin"
-          className="mx-auto flex max-w-5xl flex-wrap gap-1 px-4 pb-2"
+          className="mx-auto flex max-w-5xl items-center gap-1 overflow-x-auto px-4 py-1.5"
         >
           {menuTerlihat.map((item) => (
             <TautanMenu
               key={item.href}
               href={item.href}
+              icon={item.icon}
               pathname={pathname}
               exact={item.exact}
+              reducedMotion={reducedMotion}
             >
               {item.label}
             </TautanMenu>
           ))}
         </nav>
       </header>
-      <main className="mx-auto w-full max-w-5xl px-4 py-6">{children}</main>
+      <main className="mx-auto w-full max-w-5xl px-4 py-6">
+        {reducedMotion ? (
+          children
+        ) : (
+          <BlurFade delay={0.04} duration={0.25}>
+            {children}
+          </BlurFade>
+        )}
+      </main>
     </div>
   )
 }
 
 function TautanMenu({
   href,
+  icon: Icon,
   pathname,
   exact = false,
+  reducedMotion,
   children,
 }: {
   href: RuteAdmin
+  icon: LucideIcon
   pathname: string
   exact?: boolean
+  reducedMotion: boolean
   children: ReactNode
 }) {
   const aktif = exact
@@ -155,13 +200,29 @@ function TautanMenu({
   return (
     <Link
       href={href}
+      aria-current={aktif ? 'page' : undefined}
       className={
         aktif
-          ? 'inline-flex min-h-11 items-center rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary hover:text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
-          : 'inline-flex min-h-11 items-center rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
+          ? 'relative inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
+          : 'relative inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
       }
     >
-      {children}
+      {aktif &&
+        (reducedMotion ? (
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 rounded-lg bg-primary"
+          />
+        ) : (
+          <motion.span
+            layoutId="admin-nav-pill"
+            aria-hidden="true"
+            transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+            className="absolute inset-0 rounded-lg bg-primary"
+          />
+        ))}
+      <Icon aria-hidden="true" className="relative z-10 size-4 shrink-0" />
+      <span className="relative z-10">{children}</span>
     </Link>
   )
 }

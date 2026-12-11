@@ -74,5 +74,12 @@ export function TvClient({
     ? { ...snapshot, masjid: { ...snapshot.masjid, tema: temaPratinjau } }
     : snapshot
 
-  return <LayarTv snapshot={snapshotTampil} nowMs={nowMs} basi={basi} />
+  return (
+    <LayarTv
+      snapshot={snapshotTampil}
+      nowMs={nowMs}
+      basi={basi}
+      sebagaiPratinjau={isPratinjau}
+    />
+  )
 }

@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   ValidasiAyatError,
   ambilDaftarDoa,
+  ambilDaftarQari,
   ambilDaftarSurat,
+  ambilInfoMurottal,
   ambilRentangAyat,
   bersihkanCacheDoa,
 } from '#/lib/equran/ayat-doa'
@@ -217,5 +219,60 @@ describe('ambilDaftarDoa', () => {
     await expect(ambilDaftarDoa({ fetchFn: formatSalah })).rejects.toThrow(
       /Format daftar doa/,
     )
+  })
+})
+
+describe('ambilDaftarQari & ambilInfoMurottal', () => {
+  it('mengembalikan 6 qari dari SDK equran', () => {
+    const qari = ambilDaftarQari()
+    expect(qari).toHaveLength(6)
+    expect(qari[4]).toEqual({
+      id: '05',
+      nama: 'Misyari Rasyid Al-Afasi',
+    })
+  })
+
+  it('mengembalikan daftarSurat, qariList, dan audioUrl sesuai qari dan surat', async () => {
+    const sdk = {
+      getAllSurat: vi.fn(async () => [
+        {
+          nomor: 1,
+          nama: 'الفاتحة',
+          namaLatin: 'Al-Fatihah',
+          jumlahAyat: 7,
+          tempatTurun: 'Mekah' as const,
+          arti: 'Pembukaan',
+          deskripsi: '...',
+          audioFull: {
+            '01': 'https://cdn.equran.id/01/001.mp3',
+            '02': 'https://cdn.equran.id/02/001.mp3',
+            '03': 'https://cdn.equran.id/03/001.mp3',
+            '04': 'https://cdn.equran.id/04/001.mp3',
+            '05': 'https://cdn.equran.id/05/001.mp3',
+            '06': 'https://cdn.equran.id/06/001.mp3',
+          },
+        },
+      ]),
+      getAyatRange: vi.fn(),
+    }
+
+    const tanpaSurat = await ambilInfoMurottal(undefined, '05', { sdk })
+    expect(tanpaSurat.audioUrl).toBeNull()
+    expect(tanpaSurat.daftarSurat).toHaveLength(1)
+    expect(tanpaSurat.qariList).toHaveLength(6)
+
+    const denganSurat = await ambilInfoMurottal(1, '03', { sdk })
+    expect(denganSurat.audioUrl).toBe('https://cdn.equran.id/03/001.mp3')
+  })
+
+  it('menolak qariId atau suratNomor tidak valid', async () => {
+    const sdk = { getAllSurat: vi.fn(), getAyatRange: vi.fn() }
+    await expect(ambilInfoMurottal(1, '99', { sdk })).rejects.toThrow(
+      ValidasiAyatError,
+    )
+    await expect(ambilInfoMurottal(115, '05', { sdk })).rejects.toThrow(
+      ValidasiAyatError,
+    )
+    expect(sdk.getAllSurat).not.toHaveBeenCalled()
   })
 })

@@ -1,17 +1,22 @@
 'use client'
 
+import { Volume2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LayarNormal } from '#/components/tv/LayarNormal'
 import { useDirtyGuard } from '#/hooks/useDirtyGuard'
 import { useWilayahQuery } from '#/hooks/useWilayahQuery'
 import {
+  BUNYI_PENGINGAT,
   DAFTAR_TEMA,
+  KECEPATAN_TICKER,
+  SkemaKecepatanTicker,
+  SkemaPengaturanSuara,
   SkemaProfilMasjid,
   SkemaTema,
   ZONA_WAKTU,
 } from '#/lib/admin/skema'
-import type { InputProfilMasjid } from '#/lib/admin/skema'
+import type { InputProfilMasjid, KecepatanTicker } from '#/lib/admin/skema'
 import type { JadwalHari } from '#/lib/jadwal/types'
 import { hitungKeadaan } from '#/lib/tv/keadaan'
 import type { KeadaanTv } from '#/lib/tv/keadaan'
@@ -39,10 +44,13 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
+import { Switch } from '@/components/ui/switch'
 import {
   ambilDaftarKabkotaAction,
   ambilDaftarProvinsiAction,
   simpanFotoLatarAction,
+  simpanKecepatanTickerAction,
+  simpanPengaturanSuaraAction,
   simpanProfilMasjidAction,
   simpanTemaAction,
   simpanTemaThumbnailAction,
@@ -63,6 +71,44 @@ const LABEL_TEMA: Record<NamaTema, string> = {
   foto: 'Foto masjid sendiri',
 }
 
+type BunyiPengingat = (typeof BUNYI_PENGINGAT)[number]
+
+const OPSIONAL_KECEPATAN_TICKER: Record<
+  KecepatanTicker,
+  { label: string; keterangan: string }
+> = {
+  lambat: {
+    label: 'Lambat',
+    keterangan: 'Menggulir pelan agar teks panjang mudah dibaca dari jauh.',
+  },
+  sedang: {
+    label: 'Sedang',
+    keterangan: 'Kecepatan seimbang untuk penggunaan harian.',
+  },
+  cepat: {
+    label: 'Cepat',
+    keterangan: 'Menggulir lebih cepat untuk teks berjalan yang ringkas.',
+  },
+}
+
+const OPSIONAL_BUNYI_PENGINGAT: Record<
+  BunyiPengingat,
+  { label: string; keterangan: string }
+> = {
+  mati: {
+    label: 'Mati',
+    keterangan: 'Layar TV tetap hening saat masuk waktu salat.',
+  },
+  bip: {
+    label: 'Bip lembut',
+    keterangan: 'Nada bip dua tingkat yang singkat dan lembut.',
+  },
+  nada: {
+    label: 'Nada pengingat',
+    keterangan: 'Putar audio nada pengingat masjid.',
+  },
+}
+
 const kelasSelect =
   'h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm dark:bg-input/30'
 
@@ -77,6 +123,9 @@ export type PengaturanAwal = {
   tema: NamaTema
   fotoLatarUrl: string | null
   temaThumbnails: Partial<Record<string, string>>
+  bunyiPengingat?: BunyiPengingat
+  suaraPengumuman?: boolean
+  kecepatanTicker?: KecepatanTicker
 }
 
 type ProfilFormState = {
@@ -381,10 +430,37 @@ export function PengaturanClient({
   const [temaFailTick, setTemaFailTick] = useState(0)
   const [menyimpanTema, setMenyimpanTema] = useState(false)
 
+  const [awalKecepatanTicker, setAwalKecepatanTicker] =
+    useState<KecepatanTicker>(awal.kecepatanTicker ?? 'sedang')
+  const [kecepatanTicker, setKecepatanTicker] = useState<KecepatanTicker>(
+    awal.kecepatanTicker ?? 'sedang',
+  )
+  const [galatTicker, setGalatTicker] = useState<string | null>(null)
+  const [menyimpanTicker, setMenyimpanTicker] = useState(false)
+
+  const [awalBunyiPengingat, setAwalBunyiPengingat] =
+    useState<BunyiPengingat>(awal.bunyiPengingat ?? 'mati')
+  const [bunyiPengingat, setBunyiPengingat] = useState<BunyiPengingat>(
+    awal.bunyiPengingat ?? 'mati',
+  )
+  const [awalSuaraPengumuman, setAwalSuaraPengumuman] = useState<boolean>(
+    Boolean(awal.suaraPengumuman),
+  )
+  const [suaraPengumuman, setSuaraPengumuman] = useState<boolean>(
+    Boolean(awal.suaraPengumuman),
+  )
+  const [galatSuara, setGalatSuara] = useState<string | null>(null)
+  const [infoPratinjauSuara, setInfoPratinjauSuara] = useState<string | null>(
+    null,
+  )
+  const [menyimpanSuara, setMenyimpanSuara] = useState(false)
+
   const [statusUmum, setStatusUmum] = useState('')
 
   const ringkasanProfilRef = useRef<HTMLDivElement>(null)
   const ringkasanTemaRef = useRef<HTMLDivElement>(null)
+  const audioPreviewRef = useRef<HTMLAudioElement | null>(null)
+  const audioCtxRef = useRef<AudioContext | null>(null)
 
   const pratinjau = useMemo(
     () => siapkanPratinjau(snapshotPratinjau, nowMsAwal),
@@ -396,7 +472,12 @@ export function PengaturanClient({
     [profil, awalProfil],
   )
   const isDirtyTema = tema !== awalTema
-  const isDirty = isDirtyProfil || isDirtyTema
+  const isDirtyTicker = kecepatanTicker !== awalKecepatanTicker
+  const isDirtySuara =
+    bunyiPengingat !== awalBunyiPengingat ||
+    suaraPengumuman !== awalSuaraPengumuman
+  const isDirty =
+    isDirtyProfil || isDirtyTema || isDirtyTicker || isDirtySuara
 
   useDirtyGuard(
     isDirty,
@@ -410,6 +491,167 @@ export function PengaturanClient({
   useEffect(() => {
     if (temaFailTick > 0) ringkasanTemaRef.current?.focus()
   }, [temaFailTick])
+
+  function hentikanPratinjauSuara() {
+    if (audioPreviewRef.current) {
+      audioPreviewRef.current.pause()
+      audioPreviewRef.current.currentTime = 0
+      audioPreviewRef.current = null
+    }
+    if (audioCtxRef.current) {
+      void audioCtxRef.current.close().catch(() => undefined)
+      audioCtxRef.current = null
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      hentikanPratinjauSuara()
+    }
+  }, [])
+
+  async function putarAudioContoh(src: string) {
+    hentikanPratinjauSuara()
+    setInfoPratinjauSuara(null)
+    try {
+      const audio = new Audio(src)
+      audioPreviewRef.current = audio
+      await audio.play()
+    } catch {
+      setInfoPratinjauSuara('Audio pratinjau tidak dapat diputar di peramban ini')
+    }
+  }
+
+  function putarBipLembut() {
+    hentikanPratinjauSuara()
+    setInfoPratinjauSuara(null)
+    const AudioCtx =
+      window.AudioContext ||
+      (
+        window as unknown as {
+          webkitAudioContext?: typeof AudioContext
+        }
+      ).webkitAudioContext
+    if (!AudioCtx) {
+      setInfoPratinjauSuara('Peramban tidak mendukung sintesis Web Audio')
+      return
+    }
+    try {
+      const ctx = new AudioCtx()
+      audioCtxRef.current = ctx
+      const now = ctx.currentTime
+      const nada = [
+        { freq: 523.25, start: 0, dur: 0.16 },
+        { freq: 659.25, start: 0.18, dur: 0.24 },
+      ]
+      for (const n of nada) {
+        const osc = ctx.createOscillator()
+        const gain = ctx.createGain()
+        osc.type = 'sine'
+        osc.frequency.setValueAtTime(n.freq, now + n.start)
+        gain.gain.setValueAtTime(0.001, now + n.start)
+        gain.gain.exponentialRampToValueAtTime(0.14, now + n.start + 0.02)
+        gain.gain.exponentialRampToValueAtTime(0.001, now + n.start + n.dur)
+        osc.connect(gain)
+        gain.connect(ctx.destination)
+        osc.start(now + n.start)
+        osc.stop(now + n.start + n.dur + 0.02)
+      }
+    } catch {
+      setInfoPratinjauSuara('Gagal memutar bunyi bip lembut')
+    }
+  }
+
+  function dengarkanBunyiPengingat() {
+    if (bunyiPengingat === 'mati') {
+      setInfoPratinjauSuara(
+        'Pilih "Bip lembut" atau "Nada pengingat" untuk mendengarkan bunyi.',
+      )
+      return
+    }
+    if (bunyiPengingat === 'bip') {
+      putarBipLembut()
+      return
+    }
+    void putarAudioContoh('/suara/nada-pengingat.mp3')
+  }
+
+  async function kirimKecepatanTicker(e: React.FormEvent) {
+    e.preventDefault()
+    if (menyimpanTicker) return
+    const valid = SkemaKecepatanTicker.safeParse({ kecepatanTicker })
+    if (!valid.success) {
+      setGalatTicker(
+        valid.error.issues[0]?.message ?? 'Kecepatan teks berjalan tidak valid',
+      )
+      setStatusUmum('')
+      return
+    }
+
+    setMenyimpanTicker(true)
+    setGalatTicker(null)
+    setStatusUmum('')
+    try {
+      const res = await simpanKecepatanTickerAction({ kecepatanTicker })
+      if (!res.ok) {
+        setGalatTicker(res.error)
+        return
+      }
+      setAwalKecepatanTicker(kecepatanTicker)
+      setStatusUmum('Kecepatan teks berjalan tersimpan')
+      router.refresh()
+    } catch (err) {
+      setGalatTicker(
+        err instanceof Error
+          ? err.message
+          : 'Gagal menyimpan kecepatan teks berjalan',
+      )
+    } finally {
+      setMenyimpanTicker(false)
+    }
+  }
+
+  async function kirimPengaturanSuara(e: React.FormEvent) {
+    e.preventDefault()
+    if (menyimpanSuara) return
+    const valid = SkemaPengaturanSuara.safeParse({
+      bunyiPengingat,
+      suaraPengumuman,
+    })
+    if (!valid.success) {
+      setGalatSuara(
+        valid.error.issues[0]?.message ?? 'Pengaturan suara tidak valid',
+      )
+      setStatusUmum('')
+      return
+    }
+
+    setMenyimpanSuara(true)
+    setGalatSuara(null)
+    setStatusUmum('')
+    try {
+      const res = await simpanPengaturanSuaraAction({
+        bunyiPengingat,
+        suaraPengumuman,
+      })
+      if (!res.ok) {
+        setGalatSuara(res.error)
+        return
+      }
+      setAwalBunyiPengingat(bunyiPengingat)
+      setAwalSuaraPengumuman(suaraPengumuman)
+      setStatusUmum('Pengaturan suara TV tersimpan')
+      router.refresh()
+    } catch (err) {
+      setGalatSuara(
+        err instanceof Error
+          ? err.message
+          : 'Gagal menyimpan pengaturan suara TV',
+      )
+    } finally {
+      setMenyimpanSuara(false)
+    }
+  }
 
   function pilihProvinsi(nilai: string) {
     setProfil((s) => ({
@@ -1173,6 +1415,226 @@ export function PengaturanClient({
               </div>
             )}
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            <h2 className="text-base font-semibold">Teks berjalan TV</h2>
+          </CardTitle>
+          <CardDescription>
+            Atur kecepatan gulir teks berjalan di bagian bawah layar TV.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={kirimKecepatanTicker} noValidate className="grid gap-4">
+            {galatTicker && (
+              <Alert variant="destructive" role="alert">
+                <AlertDescription>{galatTicker}</AlertDescription>
+              </Alert>
+            )}
+
+            <fieldset className="grid gap-3">
+              <legend className="text-sm font-medium">
+                Kecepatan teks berjalan
+              </legend>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {KECEPATAN_TICKER.map((opsi) => {
+                  const terpilih = kecepatanTicker === opsi
+                  const detail = OPSIONAL_KECEPATAN_TICKER[opsi]
+                  return (
+                    <label
+                      key={opsi}
+                      htmlFor={`ticker-${opsi}`}
+                      className={
+                        terpilih
+                          ? 'flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border-2 border-primary p-3'
+                          : 'flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border p-3'
+                      }
+                    >
+                      <input
+                        id={`ticker-${opsi}`}
+                        type="radio"
+                        name="kecepatanTicker"
+                        value={opsi}
+                        checked={terpilih}
+                        onChange={() => {
+                          setKecepatanTicker(opsi)
+                          setGalatTicker(null)
+                        }}
+                        className="mt-1 size-4 shrink-0 accent-primary"
+                      />
+                      <span className="grid gap-0.5">
+                        <span className="text-sm font-medium text-foreground">
+                          {detail.label}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {detail.keterangan}
+                        </span>
+                      </span>
+                    </label>
+                  )
+                })}
+              </div>
+            </fieldset>
+
+            <div>
+              <Button
+                type="submit"
+                className="min-h-11 w-full sm:w-auto"
+                aria-busy={menyimpanTicker}
+              >
+                {menyimpanTicker ? 'Menyimpan…' : 'Simpan kecepatan'}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            <h2 className="text-base font-semibold">Pengingat & suara TV</h2>
+          </CardTitle>
+          <CardDescription>
+            Atur bunyi penanda masuk waktu salat dan suara pengumuman di TV.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={kirimPengaturanSuara} noValidate className="grid gap-5">
+            {galatSuara && (
+              <Alert variant="destructive" role="alert">
+                <AlertDescription>{galatSuara}</AlertDescription>
+              </Alert>
+            )}
+
+            <fieldset className="grid gap-3">
+              <legend className="text-sm font-medium">
+                Bunyi pengingat adzan
+              </legend>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {BUNYI_PENGINGAT.map((opsi) => {
+                  const terpilih = bunyiPengingat === opsi
+                  const detail = OPSIONAL_BUNYI_PENGINGAT[opsi]
+                  return (
+                    <label
+                      key={opsi}
+                      htmlFor={`bunyi-${opsi}`}
+                      className={
+                        terpilih
+                          ? 'flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border-2 border-primary p-3'
+                          : 'flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border p-3'
+                      }
+                    >
+                      <input
+                        id={`bunyi-${opsi}`}
+                        type="radio"
+                        name="bunyiPengingat"
+                        value={opsi}
+                        checked={terpilih}
+                        onChange={() => {
+                          setBunyiPengingat(opsi)
+                          setGalatSuara(null)
+                          setInfoPratinjauSuara(null)
+                        }}
+                        className="mt-1 size-4 shrink-0 accent-primary"
+                      />
+                      <span className="grid gap-0.5">
+                        <span className="text-sm font-medium text-foreground">
+                          {detail.label}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {detail.keterangan}
+                        </span>
+                      </span>
+                    </label>
+                  )
+                })}
+              </div>
+            </fieldset>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11"
+                disabled={bunyiPengingat === 'mati'}
+                onClick={dengarkanBunyiPengingat}
+              >
+                <Volume2 aria-hidden="true" className="size-4" />
+                <span>Dengarkan bunyi</span>
+              </Button>
+              {bunyiPengingat === 'mati' && (
+                <span className="text-xs text-muted-foreground">
+                  Pilih Bip lembut atau Nada pengingat untuk mendengarkan
+                  contoh bunyi.
+                </span>
+              )}
+            </div>
+
+            <Separator />
+
+            <div className="grid gap-3 rounded-lg border p-4">
+              <div className="flex min-h-11 items-center justify-between gap-3">
+                <div className="grid gap-0.5">
+                  <Label htmlFor="suara-pengumuman">
+                    Putar suara pengumuman sebelum salat dan iqamah
+                  </Label>
+                  <span className="text-xs text-muted-foreground">
+                    Memutar rekaman pengingat saat menjelang adzan dan 1 menit
+                    menjelang iqamah.
+                  </span>
+                </div>
+                <Switch
+                  id="suara-pengumuman"
+                  checked={suaraPengumuman}
+                  onCheckedChange={(checked) => setSuaraPengumuman(checked)}
+                />
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11"
+                  onClick={() => void putarAudioContoh('/suara/menjelang.mp3')}
+                >
+                  <Volume2 aria-hidden="true" className="size-4" />
+                  <span>Contoh menjelang</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11"
+                  onClick={() =>
+                    void putarAudioContoh('/suara/iqamah-1-menit.mp3')
+                  }
+                >
+                  <Volume2 aria-hidden="true" className="size-4" />
+                  <span>Contoh iqamah</span>
+                </Button>
+              </div>
+            </div>
+
+            {infoPratinjauSuara && (
+              <p role="status" className="text-xs text-muted-foreground">
+                {infoPratinjauSuara}
+              </p>
+            )}
+
+            <div>
+              <Button
+                type="submit"
+                className="min-h-11 w-full sm:w-auto"
+                aria-busy={menyimpanSuara}
+              >
+                {menyimpanSuara ? 'Menyimpan…' : 'Simpan pengaturan suara'}
+              </Button>
+            </div>
+          </form>
         </CardContent>
       </Card>
     </div>

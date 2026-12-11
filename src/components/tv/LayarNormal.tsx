@@ -16,6 +16,7 @@ import { BarisJadwal } from './BarisJadwal'
 import { BilahProgres } from './BilahProgres'
 import { JamBesar } from './JamBesar'
 import { PanelInfo } from './PanelInfo'
+import type { KontrolMurottalProps } from './PanelInfo'
 import { StatusSinkron } from './StatusSinkron'
 import { Ticker } from './Ticker'
 
@@ -32,6 +33,7 @@ export type LayarNormalProps = {
   slideIndex?: number
   dukaTicker?: string | null
   sebagaiPratinjau?: boolean
+  kontrolMurottal?: KontrolMurottalProps
 }
 
 export function LayarNormal({
@@ -47,6 +49,7 @@ export function LayarNormal({
   slideIndex = 0,
   dukaTicker = null,
   sebagaiPratinjau = false,
+  kontrolMurottal,
 }: LayarNormalProps) {
   const zona = snapshot.masjid.zonaWaktu
   const jamPenuh = jamDiZona(nowMs, zona)
@@ -62,7 +65,9 @@ export function LayarNormal({
   )
   const labelTarget = isMenjelang
     ? `Adzan ${namaTarget} dalam`
-    : `Menuju ${namaTarget}`
+    : ramadan && !isBesok && keadaan.berikutnya.waktu === 'maghrib'
+      ? 'Menuju berbuka'
+      : `Menuju ${namaTarget}`
   const hitungMundur = formatHitungMundur(keadaan.berikutnya.ms - nowMs)
   const progres = hitungProgres(
     keadaan.sebelumnyaMs,
@@ -200,6 +205,7 @@ export function LayarNormal({
           alamat={snapshot.masjid.alamat}
           t={t}
           zonaWaktu={zona}
+          kontrolMurottal={kontrolMurottal}
         />
       </main>
 
@@ -218,6 +224,7 @@ export function LayarNormal({
         <Ticker
           runningText={snapshot.pengaturan.runningText}
           dukaTicker={dukaTicker}
+          kecepatan={snapshot.pengaturan.kecepatanTicker}
           basi={basi}
           t={t}
         />

@@ -1,5 +1,5 @@
-import { render, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LayarTv } from '#/components/tv/LayarTv'
 import { Menghubungkan } from '#/components/tv/Menghubungkan'
 import { IQAMAH_DEFAULT } from '#/lib/jadwal/types'
@@ -64,6 +64,8 @@ function buatSnapshot(tambahan: Partial<TvSnapshot> = {}): TvSnapshot {
     tayangan: tambahan.tayangan,
     qris: tambahan.qris,
     pengumuman: tambahan.pengumuman,
+    siaran: tambahan.siaran,
+    hariBesar: tambahan.hariBesar,
   }
 }
 
@@ -605,5 +607,271 @@ describe('LayarTv M2', () => {
       'src',
       '/api/media/foto-tema/masjid.jpg',
     )
+  })
+})
+
+describe('LayarTv M3', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('menampilkan "Menuju berbuka" dan pill "Berbuka" saat Ramadan menjelang Maghrib (normal)', () => {
+    const snap = buatSnapshot({
+      ramadan: {
+        mulai: '2026-12-01',
+        selesai: '2026-12-30',
+        perkiraan: false,
+      },
+    })
+    // Ashar 15:22, Maghrib 18:12 -> pada 16:30:00 berada di fase normal menuju Maghrib
+    const nowMs = keEpoch('2026-12-10', '16:30:00', ZONA)
+    render(<LayarTv snapshot={snap} nowMs={nowMs} basi={null} />)
+
+    expect(screen.getByText('Menuju berbuka')).toBeInTheDocument()
+    const selMaghrib = screen.getByTestId('sel-jadwal-maghrib')
+    expect(within(selMaghrib).getByText('Berbuka')).toBeInTheDocument()
+  })
+
+  it('merender SlideHariBesar dan Ticker kecepatan cepat/lambat', () => {
+    const snap = buatSnapshot({
+      pengaturan: {
+        iqamahMenit: IQAMAH_DEFAULT,
+        durasiSalatMenit: 10,
+        durasiJumatMenit: 45,
+        runningText: 'Pengumuman singkat masjid',
+        kecepatanTicker: 'cepat',
+      },
+      hariBesar: {
+        id: 'isra-miraj',
+        nama: "Isra Mi'raj",
+        arab: 'الإسراء والمعراج',
+        tanggalHijriah: '27 Rajab 1448 H',
+        tanggalMasehi: '2027-01-05',
+        hariLagi: 25,
+        perkiraan: true,
+      },
+    })
+    const nowMs = keEpoch('2026-12-10', '14:36:00', ZONA)
+    const { rerender } = render(
+      <LayarTv snapshot={snap} nowMs={nowMs} basi={null} />,
+    )
+
+    expect(screen.getByTestId('slide-hari-besar')).toBeInTheDocument()
+    expect(screen.getByText("Isra Mi'raj")).toBeInTheDocument()
+    expect(screen.getByText('25')).toBeInTheDocument()
+    expect(screen.getByText('hari lagi')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Perkiraan. Tanggal pasti mengikuti ketetapan pemerintah.',
+      ),
+    ).toBeInTheDocument()
+
+    const trackCepat = screen.getByTestId('tv-ticker-track')
+    expect(trackCepat.style.animation).toContain('12s')
+
+    const snapLambat = buatSnapshot({
+      ...snap,
+      pengaturan: { ...snap.pengaturan, kecepatanTicker: 'lambat' },
+    })
+    rerender(<LayarTv snapshot={snapLambat} nowMs={nowMs} basi={null} />)
+    expect(screen.getByTestId('tv-ticker-track').style.animation).toContain(
+      '26s',
+    )
+  })
+
+  it('merender LayarYoutube online dan fallback offline ketika navigator.onLine false', () => {
+    const nowMs = keEpoch('2026-12-10', '14:36:00', ZONA)
+    const snap = buatSnapshot({
+      siaran: [
+        {
+          id: 1,
+          jenis: 'youtube',
+          judul: 'Kajian Tafsir Ibnu Katsir',
+          pemateri: 'Ust. Ahmad',
+          videoId: 'dQw4w9WgXcQ',
+          audioUrl: null,
+          isSiaranLangsung: true,
+          qari: null,
+          qariNama: null,
+          suratNomor: null,
+          suratNama: null,
+          mulai: new Date(nowMs - 300_000).toISOString(),
+          selesai: new Date(nowMs + 1_800_000).toISOString(),
+        },
+      ],
+    })
+
+    const onLineSpy = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
+    const { rerender } = render(
+      <LayarTv snapshot={snap} nowMs={nowMs} basi={null} />,
+    )
+
+    expect(screen.getByTestId('layar-youtube')).toBeInTheDocument()
+    expect(screen.getByText('SIARAN LANGSUNG')).toBeInTheDocument()
+    expect(screen.getByText('Kajian Tafsir Ibnu Katsir')).toBeInTheDocument()
+    const iframe = screen.getByTitle('Kajian Tafsir Ibnu Katsir')
+    expect(iframe).toHaveAttribute(
+      'src',
+      'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0',
+    )
+
+    onLineSpy.mockReturnValue(false)
+    fireEvent(window, new Event('offline'))
+    rerender(<LayarTv snapshot={snap} nowMs={nowMs + 1000} basi={null} />)
+    expect(screen.getByTestId('youtube-offline-fallback')).toBeInTheDocument()
+    expect(
+      screen.getByText('Video YouTube memerlukan koneksi internet'),
+    ).toBeInTheDocument()
+  })
+
+  it('merender SlideMurottal, menampilkan tombol aktifkan suara saat NotAllowedError, dan menyembunyikannya pada pratinjau', async () => {
+    const nowMs = keEpoch('2026-12-10', '14:36:00', ZONA)
+    const errAutoplay = new Error('Autoplay blocked')
+    errAutoplay.name = 'NotAllowedError'
+
+    const playMock = vi.fn().mockRejectedValueOnce(errAutoplay).mockResolvedValue(undefined)
+    const pauseMock = vi.fn()
+    class MockAudio {
+      src: string
+      volume = 1
+      loop = false
+      paused = true
+      play = playMock
+      pause = pauseMock
+      addEventListener = vi.fn()
+      constructor(src: string) {
+        this.src = src
+      }
+    }
+    vi.stubGlobal('Audio', MockAudio)
+
+    const snap = buatSnapshot({
+      siaran: [
+        {
+          id: 2,
+          jenis: 'murottal',
+          judul: 'Murottal Sore',
+          pemateri: null,
+          videoId: null,
+          audioUrl:
+            'https://cdn.equran.id/audio-full/Misyari-Rasyid-Al-Afasi/018.mp3',
+          isSiaranLangsung: false,
+          qari: '05',
+          qariNama: 'Misyari Rasyid Al-Afasi',
+          suratNomor: 18,
+          suratNama: 'Al-Kahf',
+          mulai: new Date(nowMs - 300_000).toISOString(),
+          selesai: new Date(nowMs + 1_800_000).toISOString(),
+        },
+      ],
+    })
+
+    const { rerender } = render(
+      <LayarTv snapshot={snap} nowMs={nowMs} basi={null} />,
+    )
+
+    expect(screen.getByTestId('slide-murottal')).toBeInTheDocument()
+    expect(screen.getByText('MUROTTAL')).toBeInTheDocument()
+    expect(screen.getByText('Al-Kahf')).toBeInTheDocument()
+    expect(screen.getByText('الكهف')).toBeInTheDocument()
+    expect(screen.getByText('Misyari Rasyid Al-Afasi')).toBeInTheDocument()
+    expect(screen.getByTestId('murottal-toolbar')).toBeInTheDocument()
+    expect(screen.getByTestId('tombol-murottal-putar')).toBeInTheDocument()
+    expect(screen.getByTestId('tombol-murottal-bisu')).toBeInTheDocument()
+
+    await waitFor(() => {
+      expect(screen.getByTestId('aktifkan-suara')).toBeInTheDocument()
+    })
+
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0))
+    })
+    fireEvent.keyDown(window, { key: 'Enter' })
+    await waitFor(() => {
+      expect(screen.queryByTestId('aktifkan-suara')).not.toBeInTheDocument()
+    })
+
+    rerender(
+      <LayarTv snapshot={snap} nowMs={nowMs + 1000} basi={null} sebagaiPratinjau />,
+    )
+    expect(screen.queryByTestId('aktifkan-suara')).not.toBeInTheDocument()
+    expect(screen.getByText('Audio: equran.id')).toBeInTheDocument()
+  })
+
+  it('tidak menjeda audio murottal saat pindah ke mode posterSorotan', async () => {
+    const tsNormal = keEpoch('2027-01-15', '09:00:00', ZONA)
+    const periode = 51_000
+    const awal = tsNormal - (tsNormal % periode)
+    const playMock = vi.fn().mockResolvedValue(undefined)
+    const pauseMock = vi.fn()
+    class MockAudio {
+      src: string
+      volume = 1
+      loop = false
+      muted = false
+      paused = false
+      play = playMock
+      pause = pauseMock
+      addEventListener = vi.fn()
+      constructor(src: string) {
+        this.src = src
+      }
+    }
+    vi.stubGlobal('Audio', MockAudio)
+
+    const baseHari = buatSnapshot()
+    const snap = buatSnapshot({
+      jadwal: [
+        { ...baseHari.jadwal[0], tanggal: '2027-01-15' },
+        { ...baseHari.jadwal[1], tanggal: '2027-01-16' },
+      ],
+      tayangan: [
+        {
+          id: 9,
+          jenis: 'poster',
+          judul: 'Tabligh Akbar',
+          isi: 'Ahad pagi',
+          gambarUrl: '/api/media/poster/tabligh.jpg',
+          lebar: 1080,
+          tinggi: 1350,
+          sorot: true,
+          teksArab: null,
+          terjemahan: null,
+          rujukan: null,
+          mulaiTanggal: '2026-12-01',
+          selesaiTanggal: null,
+        },
+      ],
+      siaran: [
+        {
+          id: 2,
+          jenis: 'murottal',
+          judul: 'Murottal Sore',
+          pemateri: null,
+          videoId: null,
+          audioUrl:
+            'https://cdn.equran.id/audio-full/Misyari-Rasyid-Al-Afasi/018.mp3',
+          isSiaranLangsung: false,
+          qari: '05',
+          qariNama: 'Misyari Rasyid Al-Afasi',
+          suratNomor: 18,
+          suratNama: 'Al-Kahf',
+          mulai: new Date(awal - 600_000).toISOString(),
+          selesai: new Date(awal + 3_600_000).toISOString(),
+        },
+      ],
+    })
+
+    const { rerender } = render(
+      <LayarTv snapshot={snap} nowMs={awal + 1_000} basi={null} />,
+    )
+    expect(screen.getByTestId('slide-murottal')).toBeInTheDocument()
+
+    // Masuk jendela posterSorotan (+37s) -> visual jadi PosterSorotan, pause TIDAK dipanggil!
+    pauseMock.mockClear()
+    rerender(<LayarTv snapshot={snap} nowMs={awal + 37_000} basi={null} />)
+    expect(screen.getByTestId('layar-poster-sorotan')).toBeInTheDocument()
+    expect(pauseMock).not.toHaveBeenCalled()
   })
 })

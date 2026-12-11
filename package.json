@@ -40,6 +40,7 @@
     "drizzle-orm": "^0.45.4",
     "equran": "^1.0.0",
     "lucide-react": "^1.90.0",
+    "motion": "^15.0.2",
     "next": "^16.5.1",
     "postgres": "^4.3.0",
     "radix-ui": "^1.8.4",

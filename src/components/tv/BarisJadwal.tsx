@@ -106,7 +106,12 @@ export function BarisJadwal({
   })
   const tujuh = daftar.length === 7
 
-  const pill = isBesok ? 'Besok' : 'Berikutnya'
+  const pill =
+    ramadan && !isBesok && berikutnyaWaktu === 'maghrib'
+      ? 'Berbuka'
+      : isBesok
+        ? 'Besok'
+        : 'Berikutnya'
   const cellGap = tujuh ? 16 : 20
   const cellPad = tujuh ? '20px 20px' : '22px 24px'
   const namaSize = tujuh ? 28 : 30

@@ -6,6 +6,8 @@ import {
   jalankanAmbilUlangJadwal,
   jalankanSimpanFotoLatar,
   jalankanSimpanJadwalPengaturan,
+  jalankanSimpanKecepatanTicker,
+  jalankanSimpanPengaturanSuara,
   jalankanSimpanProfilMasjid,
   jalankanSimpanTema,
   jalankanSimpanTemaThumbnail,
@@ -126,6 +128,38 @@ export async function simpanTemaThumbnailAction(
     return {
       ok: false,
       error: pesanGalat(err, 'Gagal menyimpan thumbnail tema'),
+    }
+  }
+}
+
+export async function simpanPengaturanSuaraAction(
+  input: unknown,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const auth = await sesiAdminAtauError()
+  if (!auth.ok) return { ok: false, error: auth.error }
+  try {
+    await jalankanSimpanPengaturanSuara(db, auth.pengguna, input)
+    return { ok: true }
+  } catch (err) {
+    return {
+      ok: false,
+      error: pesanGalat(err, 'Gagal menyimpan pengaturan suara'),
+    }
+  }
+}
+
+export async function simpanKecepatanTickerAction(
+  input: unknown,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const auth = await sesiAdminAtauError()
+  if (!auth.ok) return { ok: false, error: auth.error }
+  try {
+    await jalankanSimpanKecepatanTicker(db, auth.pengguna, input)
+    return { ok: true }
+  } catch (err) {
+    return {
+      ok: false,
+      error: pesanGalat(err, 'Gagal menyimpan kecepatan teks berjalan'),
     }
   }
 }

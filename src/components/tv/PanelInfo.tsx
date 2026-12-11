@@ -1,13 +1,18 @@
 'use client'
 
+import type { StatusMurottal } from '#/hooks/tv/useSuaraTv'
 import type { SlidePanel } from '#/lib/tv/siklus'
 import type {
   TvAgendaItem,
+  TvHariBesar,
   TvPetugasJumat,
   TvQris,
+  TvSiaranItem,
   TvTayanganItem,
 } from '#/lib/tv/snapshot'
+import { namaSuratArab } from '#/lib/tv/surat-arab'
 import type { TokenTema } from '#/lib/tv/tema'
+import { formatTanggalPanjang } from '#/lib/waktu/hijriah'
 import { hariDiZona, jamDiZona, tanggalDiZona } from '#/lib/waktu/zona'
 import type { ZonaWaktu } from '#/lib/waktu/zona'
 
@@ -52,6 +57,13 @@ function formatWaktuAgenda(
   return `${hari}, ${d} ${BULAN_PENDEK[(m ?? 1) - 1] ?? ''} · ${jamMulai}${jamSelesai}`
 }
 
+export type KontrolMurottalProps = {
+  status: StatusMurottal
+  bisu: boolean
+  onTogglePutar: () => void
+  onToggleBisu: () => void
+}
+
 export type PanelInfoProps = {
   slides?: SlidePanel[]
   activeIndex?: number
@@ -59,6 +71,7 @@ export type PanelInfoProps = {
   alamat: string
   t: TokenTema
   zonaWaktu?: ZonaWaktu
+  kontrolMurottal?: KontrolMurottalProps
 }
 
 function LabelBadge({ teks, t }: { teks: string; t: TokenTema }) {
@@ -571,6 +584,335 @@ function SlideQris({ data, t }: { data: TvQris; t: TokenTema }) {
   )
 }
 
+function SlideHariBesar({ data, t }: { data: TvHariBesar; t: TokenTema }) {
+  return (
+    <div
+      data-testid="slide-hari-besar"
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        gap: 12,
+        flex: 1,
+        minHeight: 0,
+      }}
+    >
+      <LabelBadge teks="Hari Besar Islam" t={t} />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <p
+          lang="ar"
+          dir="rtl"
+          style={{
+            margin: 0,
+            fontFamily: "'Amiri', serif",
+            fontSize: 34,
+            lineHeight: 1.45,
+            textAlign: 'right',
+            color: t.accent,
+          }}
+        >
+          {data.arab}
+        </p>
+        <h2
+          style={{
+            margin: 0,
+            fontSize: 34,
+            lineHeight: 1.15,
+            fontWeight: 800,
+            color: t.text,
+          }}
+        >
+          {data.nama}
+        </h2>
+        <p
+          style={{
+            margin: 0,
+            fontSize: 20,
+            fontWeight: 600,
+            color: t.muted,
+          }}
+        >
+          {data.tanggalHijriah} · {formatTanggalPanjang(data.tanggalMasehi)}
+        </p>
+      </div>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'baseline',
+          gap: 14,
+          paddingTop: 10,
+          borderTop: `1px solid ${t.border}`,
+        }}
+      >
+        <span
+          style={{
+            fontSize: 64,
+            lineHeight: 1,
+            fontWeight: 800,
+            letterSpacing: '-0.03em',
+            color: t.accent,
+          }}
+        >
+          {data.hariLagi}
+        </span>
+        <span
+          style={{
+            fontSize: 26,
+            fontWeight: 600,
+            color: t.text,
+          }}
+        >
+          hari lagi
+        </span>
+      </div>
+      <p
+        style={{
+          margin: 0,
+          fontSize: 16,
+          lineHeight: 1.35,
+          color: t.muted,
+        }}
+      >
+        Perkiraan. Tanggal pasti mengikuti ketetapan pemerintah.
+      </p>
+    </div>
+  )
+}
+
+function SlideMurottal({
+  data,
+  zona,
+  t,
+  kontrol,
+}: {
+  data: TvSiaranItem
+  zona: ZonaWaktu
+  t: TokenTema
+  kontrol?: KontrolMurottalProps
+}) {
+  const selesaiMs = Date.parse(data.selesai)
+  const selesaiJam = !Number.isNaN(selesaiMs)
+    ? jamDiZona(selesaiMs, zona).slice(0, 5)
+    : ''
+  const suratLatin = data.suratNama || data.judul
+  const suratArab = namaSuratArab(data.suratNomor)
+  const qari = data.qariNama || data.qari
+  const sedangPutar = kontrol?.status === 'memutar'
+  const statusTeks = !kontrol
+    ? 'Audio: equran.id'
+    : kontrol.status === 'memutar'
+      ? 'Sedang diputar · OK jeda'
+      : kontrol.status === 'terblokir'
+        ? 'Tekan OK untuk putar'
+        : 'Dijeda · Tekan OK lanjut'
+
+  return (
+    <div
+      data-testid="slide-murottal"
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        gap: 14,
+        flex: 1,
+        minHeight: 0,
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+        }}
+      >
+        <span
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 8,
+            fontSize: 16,
+            lineHeight: 1,
+            fontWeight: 800,
+            letterSpacing: '0.12em',
+            textTransform: 'uppercase',
+            padding: '8px 14px',
+            borderRadius: 999,
+            background: t.fill,
+            color: t.onFill,
+          }}
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <rect x="2" y="6" width="2.5" height="8" rx="1" />
+            <rect x="6.75" y="2" width="2.5" height="12" rx="1" />
+            <rect x="11.5" y="4" width="2.5" height="10" rx="1" />
+          </svg>
+          MUROTTAL
+        </span>
+        {selesaiJam && (
+          <span
+            style={{
+              fontSize: 18,
+              fontWeight: 600,
+              color: t.muted,
+            }}
+          >
+            sampai {selesaiJam}
+          </span>
+        )}
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {suratArab && (
+          <p
+            lang="ar"
+            dir="rtl"
+            style={{
+              margin: 0,
+              fontFamily: "'Amiri', serif",
+              fontSize: 48,
+              lineHeight: 1.45,
+              textAlign: 'right',
+              color: t.accent,
+            }}
+          >
+            {suratArab}
+          </p>
+        )}
+        <h2
+          style={{
+            margin: 0,
+            fontSize: 36,
+            lineHeight: 1.18,
+            fontWeight: 800,
+            color: t.text,
+          }}
+        >
+          {suratLatin}
+        </h2>
+        {qari && (
+          <p
+            style={{
+              margin: 0,
+              fontSize: 22,
+              fontWeight: 600,
+              color: t.muted,
+            }}
+          >
+            {qari}
+          </p>
+        )}
+      </div>
+
+      <div
+        style={{
+          paddingTop: 12,
+          borderTop: `1px solid ${t.border}`,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+        }}
+      >
+        {kontrol ? (
+          <div
+            data-testid="murottal-toolbar"
+            style={{ display: 'flex', alignItems: 'center', gap: 10 }}
+          >
+            <button
+              type="button"
+              data-testid="tombol-murottal-putar"
+              onClick={kontrol.onTogglePutar}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '8px 16px',
+                borderRadius: 999,
+                border: `1px solid ${t.border}`,
+                background: sedangPutar ? t.cell : t.fill,
+                color: sedangPutar ? t.text : t.onFill,
+                fontSize: 16,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              {sedangPutar ? (
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 14 14"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <rect x="2" y="2" width="3.5" height="10" rx="1" />
+                  <rect x="8.5" y="2" width="3.5" height="10" rx="1" />
+                </svg>
+              ) : (
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 14 14"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M3 2.2v9.6a.6.6 0 0 0 .9.5l8-4.8a.6.6 0 0 0 0-1l-8-4.8a.6.6 0 0 0-.9.5z" />
+                </svg>
+              )}
+              <span>{sedangPutar ? 'Jeda' : 'Putar'}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="tombol-murottal-bisu"
+              onClick={kontrol.onToggleBisu}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '8px 14px',
+                borderRadius: 999,
+                border: `1px solid ${t.border}`,
+                background: kontrol.bisu ? t.fill : t.cell,
+                color: kontrol.bisu ? t.onFill : t.text,
+                fontSize: 16,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              <span>{kontrol.bisu ? 'Suarakan' : 'Bisukan'}</span>
+            </button>
+          </div>
+        ) : (
+          <span
+            style={{
+              fontSize: 17,
+              fontWeight: 600,
+              color: t.muted,
+            }}
+          >
+            Audio: equran.id
+          </span>
+        )}
+        <span
+          style={{
+            fontSize: 16,
+            fontWeight: 600,
+            color: kontrol?.status === 'terblokir' ? t.accent : t.muted,
+          }}
+        >
+          {kontrol ? statusTeks : ''}
+        </span>
+      </div>
+    </div>
+  )
+}
+
 export function PanelInfo({
   slides = [],
   activeIndex = 0,
@@ -578,6 +920,7 @@ export function PanelInfo({
   alamat,
   t,
   zonaWaktu = 'Asia/Makassar',
+  kontrolMurottal,
 }: PanelInfoProps) {
   if (slides.length === 0) {
     return (
@@ -740,6 +1083,15 @@ export function PanelInfo({
                   <SlideAgenda items={s.items} zona={zonaWaktu} t={t} />
                 ) : s.jenis === 'qris' ? (
                   <SlideQris data={s.data} t={t} />
+                ) : s.jenis === 'haribesar' ? (
+                  <SlideHariBesar data={s.data} t={t} />
+                ) : s.jenis === 'murottal' ? (
+                  <SlideMurottal
+                    data={s.data}
+                    zona={zonaWaktu}
+                    t={t}
+                    kontrol={kontrolMurottal}
+                  />
                 ) : s.data.jenis === 'poster' ? (
                   <SlidePoster data={s.data} t={t} />
                 ) : s.data.jenis === 'ayat' || s.data.jenis === 'doa' ? (
