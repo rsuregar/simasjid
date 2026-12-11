@@ -9,6 +9,8 @@ const setupFiles = ['tests/setup-dom.ts']
 const exclude = ['tests/e2e/**', 'node_modules/**']
 export default defineConfig({
   test: {
+    // PGlite boots per file; under parallel load that can exceed the 10 s default.
+    hookTimeout: 60000,
     projects: [
       {
         ...shared,
