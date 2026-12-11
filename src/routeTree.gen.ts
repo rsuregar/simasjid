@@ -10,10 +10,14 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteRouteImport } from './routes/admin/route'
 import { Route as MasukRouteImport } from './routes/masuk'
 import { Route as PemulihanRouteImport } from './routes/pemulihan'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as TvRouteImport } from './routes/tv'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminJadwalRouteImport } from './routes/admin/jadwal'
+import { Route as AdminPengaturanRouteImport } from './routes/admin/pengaturan'
 import { Route as ApiTvRouteImport } from './routes/api/tv'
 import { Route as ApiWaktuRouteImport } from './routes/api/waktu'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -22,6 +26,11 @@ import { Route as ApiCronHarianRouteImport } from './routes/api/cron/harian'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRouteRoute = AdminRouteRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MasukRoute = MasukRouteImport.update({
@@ -43,6 +52,21 @@ const TvRoute = TvRouteImport.update({
   id: '/tv',
   path: '/tv',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminJadwalRoute = AdminJadwalRouteImport.update({
+  id: '/jadwal',
+  path: '/jadwal',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminPengaturanRoute = AdminPengaturanRouteImport.update({
+  id: '/pengaturan',
+  path: '/pengaturan',
+  getParentRoute: () => AdminRouteRoute,
 } as any)
 const ApiTvRoute = ApiTvRouteImport.update({
   id: '/api/tv',
@@ -67,12 +91,16 @@ const ApiCronHarianRoute = ApiCronHarianRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteRouteWithChildren
   '/masuk': typeof MasukRoute
   '/pemulihan': typeof PemulihanRoute
   '/setup': typeof SetupRoute
   '/tv': typeof TvRoute
+  '/admin/jadwal': typeof AdminJadwalRoute
+  '/admin/pengaturan': typeof AdminPengaturanRoute
   '/api/tv': typeof ApiTvRoute
   '/api/waktu': typeof ApiWaktuRoute
+  '/admin/': typeof AdminIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/harian': typeof ApiCronHarianRoute
 }
@@ -82,20 +110,27 @@ export interface FileRoutesByTo {
   '/pemulihan': typeof PemulihanRoute
   '/setup': typeof SetupRoute
   '/tv': typeof TvRoute
+  '/admin/jadwal': typeof AdminJadwalRoute
+  '/admin/pengaturan': typeof AdminPengaturanRoute
   '/api/tv': typeof ApiTvRoute
   '/api/waktu': typeof ApiWaktuRoute
+  '/admin': typeof AdminIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/harian': typeof ApiCronHarianRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteRouteWithChildren
   '/masuk': typeof MasukRoute
   '/pemulihan': typeof PemulihanRoute
   '/setup': typeof SetupRoute
   '/tv': typeof TvRoute
+  '/admin/jadwal': typeof AdminJadwalRoute
+  '/admin/pengaturan': typeof AdminPengaturanRoute
   '/api/tv': typeof ApiTvRoute
   '/api/waktu': typeof ApiWaktuRoute
+  '/admin/': typeof AdminIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/harian': typeof ApiCronHarianRoute
 }
@@ -103,12 +138,16 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/masuk'
     | '/pemulihan'
     | '/setup'
     | '/tv'
+    | '/admin/jadwal'
+    | '/admin/pengaturan'
     | '/api/tv'
     | '/api/waktu'
+    | '/admin/'
     | '/api/auth/$'
     | '/api/cron/harian'
   fileRoutesByTo: FileRoutesByTo
@@ -118,25 +157,33 @@ export interface FileRouteTypes {
     | '/pemulihan'
     | '/setup'
     | '/tv'
+    | '/admin/jadwal'
+    | '/admin/pengaturan'
     | '/api/tv'
     | '/api/waktu'
+    | '/admin'
     | '/api/auth/$'
     | '/api/cron/harian'
   id:
     | '__root__'
     | '/'
+    | '/admin'
     | '/masuk'
     | '/pemulihan'
     | '/setup'
     | '/tv'
+    | '/admin/jadwal'
+    | '/admin/pengaturan'
     | '/api/tv'
     | '/api/waktu'
+    | '/admin/'
     | '/api/auth/$'
     | '/api/cron/harian'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRouteRoute: typeof AdminRouteRouteWithChildren
   MasukRoute: typeof MasukRoute
   PemulihanRoute: typeof PemulihanRoute
   SetupRoute: typeof SetupRoute
@@ -154,6 +201,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/masuk': {
@@ -183,6 +237,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/tv'
       preLoaderRoute: typeof TvRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/jadwal': {
+      id: '/admin/jadwal'
+      path: '/jadwal'
+      fullPath: '/admin/jadwal'
+      preLoaderRoute: typeof AdminJadwalRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/pengaturan': {
+      id: '/admin/pengaturan'
+      path: '/pengaturan'
+      fullPath: '/admin/pengaturan'
+      preLoaderRoute: typeof AdminPengaturanRouteImport
+      parentRoute: typeof AdminRouteRoute
     }
     '/api/tv': {
       id: '/api/tv'
@@ -215,8 +290,25 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AdminRouteRouteChildren {
+  AdminJadwalRoute: typeof AdminJadwalRoute
+  AdminPengaturanRoute: typeof AdminPengaturanRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteRouteChildren: AdminRouteRouteChildren = {
+  AdminJadwalRoute: AdminJadwalRoute,
+  AdminPengaturanRoute: AdminPengaturanRoute,
+  AdminIndexRoute: AdminIndexRoute,
+}
+
+const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
+  AdminRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRouteRoute: AdminRouteRouteWithChildren,
   MasukRoute: MasukRoute,
   PemulihanRoute: PemulihanRoute,
   SetupRoute: SetupRoute,

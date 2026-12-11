@@ -8,6 +8,8 @@ import { useJamServer } from '#/hooks/tv/useJamServer'
 import { useRutinTv } from '#/hooks/tv/useRutinTv'
 import { useSnapshot } from '#/hooks/tv/useSnapshot'
 import { jamDiZona } from '#/lib/waktu/zona'
+import { TEMA } from '#/lib/tv/tema'
+import type { NamaTema } from '#/lib/tv/snapshot'
 
 const TUNDA_PETUNJUK_MS = 30_000
 const BATAS_BASI_MS = 15 * 60_000
@@ -15,13 +17,14 @@ const BATAS_BASI_MS = 15 * 60_000
 export const Route = createFileRoute('/tv')({
   validateSearch: (
     search: Record<string, unknown>,
-  ): { pratinjau?: string } => ({
+  ): { pratinjau?: string; tema?: string } => ({
     pratinjau:
       typeof search.pratinjau === 'string'
         ? search.pratinjau
         : search.pratinjau === true || typeof search.pratinjau === 'number'
           ? String(search.pratinjau)
           : undefined,
+    tema: typeof search.tema === 'string' ? search.tema : undefined,
   }),
   component: HalamanTv,
   errorComponent: HalamanTvGalat,
@@ -74,7 +77,15 @@ function HalamanTv() {
         }
       : null
 
-  return <LayarTv snapshot={snapshot} nowMs={nowMs} basi={basi} />
+  const temaPratinjau =
+    isPratinjau && search.tema && Object.hasOwn(TEMA, search.tema)
+      ? (search.tema as NamaTema)
+      : null
+  const snapshotTampil = temaPratinjau
+    ? { ...snapshot, masjid: { ...snapshot.masjid, tema: temaPratinjau } }
+    : snapshot
+
+  return <LayarTv snapshot={snapshotTampil} nowMs={nowMs} basi={basi} />
 }
 
 function HalamanTvGalat() {

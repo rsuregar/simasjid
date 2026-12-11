@@ -10,7 +10,6 @@ const statusSetup = createServerFn({ method: 'GET' }).handler(async () => {
 export const Route = createFileRoute('/')({
   beforeLoad: async () => {
     if (!(await statusSetup())) throw redirect({ to: '/setup' })
-    // Rute /admin menyusul; href dipakai agar tidak bergantung pada tipe rute.
-    throw redirect({ href: '/admin' })
+    throw redirect({ to: '/admin' })
   },
 })
