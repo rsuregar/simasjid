@@ -416,7 +416,9 @@ export function SiaranClient({
     const masukan = form.url.trim()
     if (!masukan) {
       setInfoYoutube(null)
-      setGalatCekYoutube('Masukkan tautan atau ID video YouTube terlebih dahulu')
+      setGalatCekYoutube(
+        'Masukkan tautan atau ID video YouTube terlebih dahulu',
+      )
       return
     }
 
@@ -428,8 +430,7 @@ export function SiaranClient({
         `/api/siaran/cek-youtube?url=${encodeURIComponent(masukan)}`,
       )
       const json = (await res.json()) as
-        | HasilCekOembedYoutube
-        | { error?: string }
+        HasilCekOembedYoutube | { error?: string }
 
       if (!res.ok) {
         setGalatCekYoutube(
@@ -494,8 +495,7 @@ export function SiaranClient({
         ...s,
         suratNomor: nomorStr,
         suratNama: namaSurat,
-        judul:
-          harusIsiJudul && namaSurat ? `Murottal ${namaSurat}` : s.judul,
+        judul: harusIsiJudul && namaSurat ? `Murottal ${namaSurat}` : s.judul,
       }
     })
     setGalatKolom((prev) => {

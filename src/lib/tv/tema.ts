@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react'
+
 export const NAMA_TEMA = [
   'zaitun',
   'kobalt',
@@ -23,6 +25,13 @@ export type TokenTema = {
   onFill: string
   track: string
   dim: string
+}
+
+/** Token tema sebagai CSS variable `--tv-*`, dibaca class Tailwind `*-(--tv-*)`. */
+export function varsTema(t: TokenTema): CSSProperties {
+  const vars: Record<string, string> = {}
+  for (const [k, v] of Object.entries(t)) vars[`--tv-${k}`] = v
+  return vars as CSSProperties
 }
 
 export const TEMA: Record<NamaTema, TokenTema> = {

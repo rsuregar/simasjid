@@ -1,4 +1,11 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LayarTv } from '#/components/tv/LayarTv'
 import { Menghubungkan } from '#/components/tv/Menghubungkan'
@@ -249,7 +256,7 @@ describe('LayarTv', () => {
     render(<LayarTv snapshot={snap} nowMs={nowMs} basi={null} />)
 
     const heading = screen.getByRole('heading', { name: namaPanjang })
-    expect(heading).toHaveStyle({ textOverflow: 'ellipsis' })
+    expect(heading).toHaveClass('text-ellipsis')
   })
 
   it('menerapkan semua tema dan fallback ke zaitun untuk nama tema tak dikenal', () => {
@@ -271,10 +278,8 @@ describe('LayarTv', () => {
         <LayarTv snapshot={snap} nowMs={nowMs} basi={null} />,
       )
       const kanvas = screen.getByTestId('tv-kanvas')
-      const referensi = document.createElement('div')
-      referensi.style.background = TEMA[nama].bg
-      expect(kanvas.style.background).not.toBe('')
-      expect(kanvas.style.background).toBe(referensi.style.background)
+      expect(kanvas.style.getPropertyValue('--tv-bg')).not.toBe('')
+      expect(kanvas.style.getPropertyValue('--tv-bg')).toBe(TEMA[nama].bg)
       unmount()
     }
 
@@ -293,11 +298,9 @@ describe('LayarTv', () => {
       },
     })
     render(<LayarTv snapshot={snapTakDikenal} nowMs={nowMs} basi={null} />)
-    const referensiZaitun = document.createElement('div')
-    referensiZaitun.style.background = TEMA.zaitun.bg
-    expect(screen.getByTestId('tv-kanvas').style.background).toBe(
-      referensiZaitun.style.background,
-    )
+    expect(
+      screen.getByTestId('tv-kanvas').style.getPropertyValue('--tv-bg'),
+    ).toBe(TEMA.zaitun.bg)
   })
 
   it('menampilkan sel Jumat dan Khutbah pada hari Jumat sebelum Dzuhur', () => {
@@ -442,7 +445,7 @@ describe('LayarTv M2', () => {
     // Slide 4 (+48s): QRIS
     rerender(<LayarTv snapshot={snap} nowMs={kelipatan + 48_000} basi={null} />)
     const imgQris = screen.getByAltText('Kode QRIS')
-    expect(imgQris).toHaveStyle({ objectFit: 'contain' })
+    expect(imgQris).toHaveClass('object-contain')
     expect(screen.getByText('INFAQ LEWAT QRIS')).toBeInTheDocument()
     expect(screen.getByText('DKM Masjid Al Akhyar')).toBeInTheDocument()
   })
@@ -510,7 +513,9 @@ describe('LayarTv M2', () => {
         },
       },
     })
-    rerender(<LayarTv snapshot={snapDuka} nowMs={awalDuka + 5_000} basi={null} />)
+    rerender(
+      <LayarTv snapshot={snapDuka} nowMs={awalDuka + 5_000} basi={null} />,
+    )
     expect(screen.getByTestId('layar-duka')).toBeInTheDocument()
     expect(screen.getByText('H. Sulaiman')).toBeInTheDocument()
 
@@ -730,7 +735,10 @@ describe('LayarTv M3', () => {
     const errAutoplay = new Error('Autoplay blocked')
     errAutoplay.name = 'NotAllowedError'
 
-    const playMock = vi.fn().mockRejectedValueOnce(errAutoplay).mockResolvedValue(undefined)
+    const playMock = vi
+      .fn()
+      .mockRejectedValueOnce(errAutoplay)
+      .mockResolvedValue(undefined)
     const pauseMock = vi.fn()
     class MockAudio {
       src: string
@@ -793,7 +801,12 @@ describe('LayarTv M3', () => {
     })
 
     rerender(
-      <LayarTv snapshot={snap} nowMs={nowMs + 1000} basi={null} sebagaiPratinjau />,
+      <LayarTv
+        snapshot={snap}
+        nowMs={nowMs + 1000}
+        basi={null}
+        sebagaiPratinjau
+      />,
     )
     expect(screen.queryByTestId('aktifkan-suara')).not.toBeInTheDocument()
     expect(screen.getByText('Audio: equran.id')).toBeInTheDocument()

@@ -1,7 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+
 import { useSuaraTv } from '#/hooks/tv/useSuaraTv'
+import { cn } from '#/lib/utils'
 import { hitungKeadaan } from '#/lib/tv/keadaan'
 import { hitungTampilanNormal } from '#/lib/tv/siklus'
 import type { TvSnapshot } from '#/lib/tv/snapshot'
@@ -86,7 +88,7 @@ export function LayarTv({
     !sebagaiPratinjau &&
     Boolean(
       tampilan?.mode === 'murottal' ||
-        (tampilan?.mode === 'posterSorotan' && tampilan.murottalAktif),
+      (tampilan?.mode === 'posterSorotan' && tampilan.murottalAktif),
     )
 
   useEffect(() => {
@@ -199,8 +201,7 @@ export function LayarTv({
   if (!hariIni || !besok || !keadaan) {
     return (
       <TvKanvas
-        bg={t.bg}
-        color={t.text}
+        tema={t}
         nowMs={nowMs}
         fotoLatarUrl={fotoLatarUrl}
         isFotoTema={isFotoTema}
@@ -212,16 +213,14 @@ export function LayarTv({
 
   return (
     <TvKanvas
-      bg={t.bg}
-      color={t.text}
+      tema={t}
       nowMs={nowMs}
       fotoLatarUrl={fotoLatarUrl}
       isFotoTema={isFotoTema}
     >
       <div
         key={kunciLayar ?? undefined}
-        className={pakaiTransisi ? 'tv-layar-transisi' : undefined}
-        style={{ height: '100%', width: '100%' }}
+        className={cn('h-full w-full', pakaiTransisi && 'tv-layar-transisi')}
       >
         {keadaan.jenis === 'normal' || keadaan.jenis === 'menjelang' ? (
           tampilan?.mode === 'darurat' ? (
@@ -319,21 +318,7 @@ export function LayarTv({
           type="button"
           data-testid="aktifkan-suara"
           onClick={aktifkanSuara}
-          style={{
-            position: 'absolute',
-            right: 32,
-            bottom: 24,
-            zIndex: 20,
-            padding: '12px 20px',
-            borderRadius: 999,
-            border: `1px solid ${t.border}`,
-            background: t.fill,
-            color: t.onFill,
-            fontSize: 18,
-            fontWeight: 700,
-            cursor: 'pointer',
-            boxShadow: '0 10px 30px rgba(0,0,0,0.35)',
-          }}
+          className="absolute right-8 bottom-6 z-20 py-3 px-5 rounded-full bg-tv-fill text-tv-on-fill text-lg font-bold cursor-pointer [box-shadow:0_10px_30px_rgba(0,0,0,0.35)] border border-tv-border"
         >
           Tekan OK untuk mengaktifkan suara
         </button>

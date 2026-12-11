@@ -28,14 +28,7 @@ function RangkaianButir({
   return (
     <>
       {daftar.map((butir, i) => (
-        <span
-          key={`${i}-${butir}`}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 36,
-          }}
-        >
+        <span key={`${i}-${butir}`} className="inline-flex items-center gap-9">
           <span>{butir}</span>
           <BintangPemisah color={color} />
         </span>
@@ -63,96 +56,38 @@ export function Ticker({
   const totalPanjang = daftarButir.join(' · ').length
   const faktor =
     kecepatan === 'lambat' ? 0.36 : kecepatan === 'cepat' ? 0.15 : 0.24
-  const minimum =
-    kecepatan === 'lambat' ? 26 : kecepatan === 'cepat' ? 12 : 18
+  const minimum = kecepatan === 'lambat' ? 26 : kecepatan === 'cepat' ? 12 : 18
   const durasiDetik = Math.max(minimum, Math.round(totalPanjang * faktor))
 
   return (
     <footer
       data-testid="tv-ticker"
-      style={{
-        height: 76,
-        flexShrink: 0,
-        boxSizing: 'border-box',
-        display: 'flex',
-        alignItems: 'center',
-        gap: 24,
-        padding: '0 28px 0 0',
-        borderRadius: 18,
-        background: t.panel,
-        border: `1px solid ${t.border}`,
-        overflow: 'hidden',
-      }}
+      className="h-19 shrink-0 box-border flex items-center gap-6 pt-0 pr-7 pb-0 pl-0 rounded-[18px] bg-tv-panel overflow-hidden border border-tv-border"
     >
       <TickerStyle />
-      <span
-        style={{
-          alignSelf: 'stretch',
-          display: 'flex',
-          alignItems: 'center',
-          padding: '0 26px',
-          flexShrink: 0,
-          fontSize: 22,
-          fontWeight: 800,
-          letterSpacing: '0.16em',
-          background: t.fill,
-          color: t.onFill,
-        }}
-      >
+      <span className="flex items-center py-0 px-6.5 shrink-0 self-stretch text-[22px] font-extrabold tracking-[0.16em] bg-tv-fill text-tv-on-fill">
         INFO
       </span>
-      <div
-        style={{
-          flex: 1,
-          minWidth: 0,
-          overflow: 'hidden',
-          display: 'flex',
-          alignItems: 'center',
-        }}
-      >
+      <div className="flex-1 min-w-0 overflow-hidden flex items-center">
         <div
           data-testid="tv-ticker-track"
+          className="grid grid-cols-2 items-center min-w-[200%] w-max whitespace-nowrap will-change-transform text-3xl font-medium"
           style={{
-            display: 'grid',
-            gridTemplateColumns: '1fr 1fr',
-            alignItems: 'center',
-            width: 'max-content',
-            minWidth: '200%',
-            whiteSpace: 'nowrap',
-            willChange: 'transform',
             animation: `simasjid-ticker-scroll ${durasiDetik}s linear infinite`,
-            fontSize: 30,
-            fontWeight: 500,
           }}
         >
-          <span
-            style={{
-              boxSizing: 'border-box',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'flex-start',
-              gap: 36,
-              paddingRight: 36,
-            }}
-          >
+          <span className="box-border inline-flex items-center justify-start gap-9 pr-9">
             <RangkaianButir daftar={daftarButir} color={t.accentSolid} />
           </span>
           <span
             aria-hidden="true"
-            style={{
-              boxSizing: 'border-box',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'flex-start',
-              gap: 36,
-              paddingRight: 36,
-            }}
+            className="box-border inline-flex items-center justify-start gap-9 pr-9"
           >
             <RangkaianButir daftar={daftarButir} color={t.accentSolid} />
           </span>
         </div>
       </div>
-      <StatusSinkron basi={basi} t={t} />
+      <StatusSinkron basi={basi} />
     </footer>
   )
 }
@@ -165,7 +100,7 @@ function BintangPemisah({ color }: { color: string }) {
       viewBox="0 0 24 24"
       fill={color}
       aria-hidden="true"
-      style={{ flexShrink: 0 }}
+      className="shrink-0"
     >
       <path d="M12 1.5l2.6 7.9 7.9 2.6-7.9 2.6L12 22.5l-2.6-7.9L1.5 12l7.9-2.6z" />
     </svg>

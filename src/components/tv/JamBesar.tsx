@@ -1,42 +1,17 @@
 'use client'
 
-import type { TokenTema } from '#/lib/tv/tema'
-
 export type JamBesarProps = {
   jam: string
   detik: string
-  t: TokenTema
 }
 
-export function JamBesar({ jam, detik, t }: JamBesarProps) {
+export function JamBesar({ jam, detik }: JamBesarProps) {
   return (
-    <p
-      style={{
-        margin: 0,
-        display: 'flex',
-        alignItems: 'baseline',
-        gap: 14,
-        lineHeight: 0.88,
-      }}
-    >
-      <span
-        style={{
-          fontSize: 300,
-          fontWeight: 800,
-          letterSpacing: '-0.04em',
-          color: t.clock,
-        }}
-      >
+    <p className="m-0 flex items-baseline gap-3.5 leading-[0.88]">
+      <span className="text-[300px] font-extrabold tracking-[-0.04em] text-tv-clock">
         {jam}
       </span>
-      <span
-        style={{
-          fontSize: 104,
-          fontWeight: 600,
-          letterSpacing: '-0.02em',
-          color: t.muted,
-        }}
-      >
+      <span className="text-[104px] font-semibold tracking-[-0.02em] text-tv-muted">
         {detik}
       </span>
     </p>

@@ -15,6 +15,7 @@ import { hariDiZona, jamDiZona, tanggalDiZona } from '#/lib/waktu/zona'
 import { BarisJadwal, bangunDaftarJadwal } from './BarisJadwal'
 import { BilahProgres } from './BilahProgres'
 import { StatusSinkron } from './StatusSinkron'
+import { cn } from '#/lib/utils'
 
 export type PosterSorotanProps = {
   snapshot: TvSnapshot
@@ -73,199 +74,86 @@ export function PosterSorotan({
       <div
         data-testid="layar-poster-sorotan"
         data-orientasi="potret"
-        style={{
-          position: 'relative',
-          height: '100%',
-          boxSizing: 'border-box',
-          padding: 64,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 48,
-        }}
+        className="relative h-full box-border p-16 flex items-center gap-12"
       >
         <section
-          style={{
-            flex: 1,
-            minWidth: 0,
-            height: 900,
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-          }}
+          className="flex-1 min-w-0 h-225 flex flex-col justify-between"
           aria-label="Jam dan hitung mundur"
         >
           <div>
-            <h1
-              style={{
-                margin: 0,
-                fontSize: 36,
-                lineHeight: 1.2,
-                fontWeight: 700,
-              }}
-            >
+            <h1 className="m-0 text-4xl leading-[1.2] font-bold">
               {snapshot.masjid.nama}
             </h1>
-            <p
-              style={{
-                margin: '10px 0 0',
-                fontSize: 28,
-                lineHeight: 1.3,
-                fontWeight: 600,
-              }}
-            >
+            <p className="mt-2.5 mx-0 mb-0 text-[28px] leading-[1.3] font-semibold">
               {formatTanggalPanjang(hariIni.tanggal)}
             </p>
             {hijri !== '' && (
-              <p
-                style={{
-                  margin: '4px 0 0',
-                  fontSize: 24,
-                  lineHeight: 1.3,
-                  fontWeight: 600,
-                  color: t.accent,
-                }}
-              >
+              <p className="mt-1 mx-0 mb-0 text-2xl leading-[1.3] font-semibold text-tv-accent">
                 {hijri}
               </p>
             )}
           </div>
 
           <div>
-            <p
-              style={{
-                margin: 0,
-                display: 'flex',
-                alignItems: 'baseline',
-                gap: 8,
-                lineHeight: 0.9,
-              }}
-            >
-              <span
-                style={{
-                  fontSize: 148,
-                  fontWeight: 800,
-                  letterSpacing: '-0.04em',
-                  color: t.clock,
-                }}
-              >
+            <p className="m-0 flex items-baseline gap-2 leading-[0.9]">
+              <span className="text-[148px] font-extrabold tracking-[-0.04em] text-tv-clock">
                 {jam}
               </span>
-              <span
-                style={{
-                  fontSize: 52,
-                  fontWeight: 600,
-                  color: t.muted,
-                }}
-              >
+              <span className="text-[52px] font-semibold text-tv-muted">
                 {detik}
               </span>
             </p>
-            <p
-              style={{
-                margin: '28px 0 0',
-                fontSize: 34,
-                fontWeight: 500,
-                color: t.muted,
-              }}
-            >
+            <p className="mt-7 mx-0 mb-0 text-[34px] font-medium text-tv-muted">
               Menuju {namaTarget}
             </p>
-            <p
-              style={{
-                margin: '4px 0 0',
-                fontSize: 84,
-                lineHeight: 1.05,
-                fontWeight: 800,
-                letterSpacing: '-0.03em',
-                color: t.accent,
-              }}
-            >
+            <p className="mt-1 mx-0 mb-0 text-[84px] leading-[1.05] font-extrabold tracking-[-0.03em] text-tv-accent">
               {hitungMundur}
             </p>
-            <div style={{ marginTop: 20 }}>
+            <div className="mt-5">
               <BilahProgres progres={progres} t={t} width="100%" height={10} />
             </div>
             {basi && (
-              <div style={{ marginTop: 14 }}>
-                <StatusSinkron basi={basi} t={t} />
+              <div className="mt-3.5">
+                <StatusSinkron basi={basi} />
               </div>
             )}
           </div>
         </section>
 
-        <div
-          style={{
-            position: 'relative',
-            width: 720,
-            height: 900,
-            flexShrink: 0,
-            borderRadius: 20,
-            overflow: 'hidden',
-            boxShadow: `0 30px 70px rgba(0,0,0,0.45), 0 0 0 1px ${t.border}`,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
+        <div className="relative w-180 h-225 shrink-0 rounded-[20px] overflow-hidden flex items-center justify-center shadow-[0_30px_70px_rgba(0,0,0,0.45),0_0_0_1px_var(--tv-border)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={poster.gambarUrl ?? ''}
             alt={poster.judul}
-            style={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'contain',
-            }}
+            className="w-full h-full object-contain"
           />
         </div>
 
         <section
           aria-label="Jadwal salat hari ini"
-          style={{
-            flex: 1,
-            minWidth: 0,
-            height: 900,
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'center',
-            gap: 10,
-          }}
+          className="flex-1 min-w-0 h-225 flex flex-col justify-center gap-2.5"
         >
           {daftarJadwal.map((item) => (
             <div
               key={item.waktu}
               data-testid={`sel-jadwal-${item.waktu}`}
               data-lewat={item.isPast ? 'true' : undefined}
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: 16,
-                padding: '14px 24px',
-                borderRadius: 18,
-                background: item.isNext ? t.fill : 'transparent',
-                color: item.isNext
-                  ? t.onFill
-                  : item.isPast
-                    ? t.past
-                    : t.muted,
-              }}
+              className={cn(
+                'flex justify-between items-center gap-4 py-3.5 px-6 rounded-[18px]',
+                item.isNext ? 'bg-tv-fill' : 'bg-transparent',
+                item.isNext
+                  ? `text-tv-on-fill`
+                  : `${item.isPast ? `text-tv-past` : `text-tv-muted`}`,
+              )}
             >
-              <span style={{ fontSize: 32, fontWeight: 600 }}>
-                {item.nama}
-              </span>
+              <span className="text-[32px] font-semibold">{item.nama}</span>
               <span
-                style={{
-                  fontSize: 58,
-                  lineHeight: 1.1,
-                  fontWeight: 800,
-                  letterSpacing: '-0.03em',
-                  color: item.isNext
-                    ? t.onFill
-                    : item.isPast
-                      ? t.past
-                      : t.text,
-                }}
+                className={cn(
+                  'text-[58px] leading-[1.1] font-extrabold tracking-[-0.03em]',
+                  item.isNext
+                    ? `text-tv-on-fill`
+                    : `${item.isPast ? `text-tv-past` : `text-tv-text`}`,
+                )}
               >
                 {item.jam}
               </span>
@@ -280,115 +168,43 @@ export function PosterSorotan({
     <div
       data-testid="layar-poster-sorotan"
       data-orientasi="lanskap"
-      style={{
-        position: 'relative',
-        height: '100%',
-        boxSizing: 'border-box',
-        padding: '44px 72px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 24,
-      }}
+      className="relative h-full box-border py-11 px-18 flex flex-col gap-6"
     >
-      <header
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: 32,
-        }}
-      >
-        <div style={{ minWidth: 0 }}>
-          <h1
-            style={{
-              margin: 0,
-              fontSize: 36,
-              lineHeight: 1.15,
-              fontWeight: 800,
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-            }}
-          >
+      <header className="flex justify-between items-center gap-8">
+        <div className="min-w-0">
+          <h1 className="m-0 text-4xl leading-[1.15] font-extrabold whitespace-nowrap overflow-hidden text-ellipsis">
             {snapshot.masjid.nama}
           </h1>
-          <p
-            style={{
-              margin: '4px 0 0',
-              fontSize: 22,
-              color: t.muted,
-            }}
-          >
+          <p className="mt-1 mx-0 mb-0 text-[22px] text-tv-muted">
             {formatTanggalPanjang(hariIni.tanggal)}
             {hijri !== '' ? ` · ${hijri}` : ''} · {poster.judul}
           </p>
         </div>
 
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'baseline',
-            gap: 28,
-            flexShrink: 0,
-          }}
-        >
-          <StatusSinkron basi={basi} t={t} />
-          <p style={{ margin: 0, fontSize: 28, fontWeight: 600, color: t.muted }}>
+        <div className="flex items-baseline gap-7 shrink-0">
+          <StatusSinkron basi={basi} />
+          <p className="m-0 text-[28px] font-semibold text-tv-muted">
             Menuju {namaTarget}{' '}
-            <span style={{ fontWeight: 800, color: t.accent }}>
+            <span className="font-extrabold text-tv-accent">
               {hitungMundur}
             </span>
           </p>
-          <p
-            style={{
-              margin: 0,
-              fontSize: 60,
-              fontWeight: 800,
-              letterSpacing: '-0.03em',
-              color: t.clock,
-            }}
-          >
+          <p className="m-0 text-6xl font-extrabold tracking-[-0.03em] text-tv-clock">
             {jam}
-            <span style={{ fontSize: 30, fontWeight: 600, color: t.muted }}>
+            <span className="text-3xl font-semibold text-tv-muted">
               :{detik}
             </span>
           </p>
         </div>
       </header>
 
-      <main
-        style={{
-          flex: 1,
-          minHeight: 0,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <div
-          style={{
-            width: '100%',
-            maxWidth: 1600,
-            height: 690,
-            maxHeight: '100%',
-            borderRadius: 24,
-            overflow: 'hidden',
-            background: 'rgba(0,0,0,0.22)',
-            border: `1px solid ${t.border}`,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
+      <main className="flex-1 min-h-0 flex items-center justify-center">
+        <div className="w-full max-w-400 h-172.5 max-h-full rounded-3xl overflow-hidden bg-black/22 flex items-center justify-center border border-tv-border">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={poster.gambarUrl ?? ''}
             alt={poster.judul}
-            style={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'contain',
-            }}
+            className="w-full h-full object-contain"
           />
         </div>
       </main>

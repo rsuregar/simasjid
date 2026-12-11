@@ -548,7 +548,9 @@ export function PengumumanClient({
                       const val = e.target.value
                       setDarurat((s) => ({ ...s, judul: val }))
                     }}
-                    onBlur={() => validasiKolomDarurat('darurat-judul', darurat)}
+                    onBlur={() =>
+                      validasiKolomDarurat('darurat-judul', darurat)
+                    }
                   />
                   {galatDaruratKolom['darurat-judul'] && (
                     <p
@@ -801,7 +803,9 @@ export function PengumumanClient({
       <Card>
         <CardHeader>
           <CardTitle>
-            <h2 className="text-base font-semibold">Sedang aktif dan riwayat</h2>
+            <h2 className="text-base font-semibold">
+              Sedang aktif dan riwayat
+            </h2>
           </CardTitle>
           <CardDescription>
             Hentikan pengumuman yang sedang berjalan kapan saja.
@@ -880,7 +884,10 @@ export function PengumumanClient({
               </p>
             ) : (
               daftarRiwayat.map((item) => (
-                <div key={item.id} className="grid gap-1.5 rounded-lg border p-4">
+                <div
+                  key={item.id}
+                  className="grid gap-1.5 rounded-lg border p-4"
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge variant="secondary">

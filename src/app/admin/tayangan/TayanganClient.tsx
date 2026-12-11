@@ -457,9 +457,7 @@ export function TayanganClient({
       setForm((s) => ({
         ...s,
         judul:
-          s.judul.trim() === '' || s.judul === s.rujukan
-            ? h.rujukan
-            : s.judul,
+          s.judul.trim() === '' || s.judul === s.rujukan ? h.rujukan : s.judul,
         teksArab: h.teksArab,
         terjemahan: h.terjemahan,
         rujukan: h.rujukan,
@@ -704,7 +702,9 @@ export function TayanganClient({
                 value={runningText}
                 aria-invalid={Boolean(galatRunningText)}
                 aria-describedby={
-                  galatRunningText ? 'running-text-galat' : 'running-text-bantuan'
+                  galatRunningText
+                    ? 'running-text-galat'
+                    : 'running-text-bantuan'
                 }
                 onChange={(e) => setRunningText(e.target.value)}
                 onBlur={() =>
@@ -847,7 +847,8 @@ export function TayanganClient({
                       Mengompresi dan mengunggah poster…
                     </p>
                   )}
-                  {(galatPosterUpload || galatKolom['tayangan-poster-file']) && (
+                  {(galatPosterUpload ||
+                    galatKolom['tayangan-poster-file']) && (
                     <p
                       id="tayangan-poster-galat"
                       className="text-xs text-destructive"
@@ -913,7 +914,10 @@ export function TayanganClient({
                       </Alert>
                     ) : (
                       <Select value={suratNomor} onValueChange={setSuratNomor}>
-                        <SelectTrigger id="ayat-surat" className="min-h-11 w-full">
+                        <SelectTrigger
+                          id="ayat-surat"
+                          className="min-h-11 w-full"
+                        >
                           <SelectValue placeholder="Pilih surat" />
                         </SelectTrigger>
                         <SelectContent>
@@ -1108,8 +1112,7 @@ export function TayanganClient({
                     <p
                       dir="rtl"
                       lang="ar"
-                      className="text-right text-2xl leading-loose text-foreground"
-                      style={{ fontFamily: "'Amiri', serif" }}
+                      className="font-arab text-right text-2xl leading-loose text-foreground"
                     >
                       {form.teksArab}
                     </p>
@@ -1132,8 +1135,7 @@ export function TayanganClient({
                     lang="ar"
                     rows={3}
                     maxLength={2000}
-                    className="text-right text-lg leading-loose"
-                    style={{ fontFamily: "'Amiri', serif" }}
+                    className="font-arab text-right text-lg leading-loose"
                     value={form.teksArab}
                     aria-invalid={Boolean(galatKolom['tayangan-arab'])}
                     aria-describedby={

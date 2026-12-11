@@ -9,7 +9,11 @@ import {
   hitungTampilanNormal,
   kumpulkanSlide,
 } from '#/lib/tv/siklus'
-import type { TvSiaranItem, TvSnapshot, TvTayanganItem } from '#/lib/tv/snapshot'
+import type {
+  TvSiaranItem,
+  TvSnapshot,
+  TvTayanganItem,
+} from '#/lib/tv/snapshot'
 import { keEpoch, type ZonaWaktu } from '#/lib/waktu/zona'
 
 const ZONA: ZonaWaktu = 'Asia/Makassar'
@@ -54,10 +58,7 @@ function buatSnapshot(tambahan: Partial<TvSnapshot> = {}): TvSnapshot {
       kecepatanTicker: 'sedang',
       ...tambahan.pengaturan,
     },
-    jadwal: tambahan.jadwal ?? [
-      buatHari('2026-12-10'),
-      buatHari('2026-12-11'),
-    ],
+    jadwal: tambahan.jadwal ?? [buatHari('2026-12-10'), buatHari('2026-12-11')],
     ramadan: tambahan.ramadan ?? null,
     petugasJumat: tambahan.petugasJumat ?? null,
     agenda: tambahan.agenda ?? [],
@@ -204,8 +205,11 @@ describe('siklus M3', () => {
       pengumuman: { darurat: null, duka: snapDarurat.pengumuman!.duka },
     })
     expect(
-      hitungTampilanNormal(snapDuka, KEADAAN_NORMAL, baseMs + DURASI_DUKA_MS - 1)
-        .mode,
+      hitungTampilanNormal(
+        snapDuka,
+        KEADAAN_NORMAL,
+        baseMs + DURASI_DUKA_MS - 1,
+      ).mode,
     ).toBe('duka')
 
     // 3. YouTube aktif tidak terpotong oleh posterSorotan

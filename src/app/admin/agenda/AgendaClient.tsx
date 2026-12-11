@@ -503,9 +503,7 @@ export function AgendaClient({
               </div>
 
               <div className="grid gap-1.5">
-                <Label htmlFor="agenda-selesai">
-                  Waktu selesai (opsional)
-                </Label>
+                <Label htmlFor="agenda-selesai">Waktu selesai (opsional)</Label>
                 <Input
                   id="agenda-selesai"
                   type="datetime-local"
@@ -785,12 +783,13 @@ export function AgendaClient({
                             {item.tempat ? `Tempat: ${item.tempat}` : ''}
                           </p>
                         )}
-                        {item.berulang === 'mingguan' && item.berulangSampai && (
-                          <p className="text-xs text-muted-foreground">
-                            Berulang sampai{' '}
-                            {formatTanggalPendek(item.berulangSampai)}
-                          </p>
-                        )}
+                        {item.berulang === 'mingguan' &&
+                          item.berulangSampai && (
+                            <p className="text-xs text-muted-foreground">
+                              Berulang sampai{' '}
+                              {formatTanggalPendek(item.berulangSampai)}
+                            </p>
+                          )}
                         {item.catatan && (
                           <p className="text-xs text-muted-foreground">
                             {item.catatan}

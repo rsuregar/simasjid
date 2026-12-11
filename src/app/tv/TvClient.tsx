@@ -54,7 +54,7 @@ export function TvClient({
   if (!snapshot) {
     const tPratinjau = temaPratinjau ? TEMA[temaPratinjau] : undefined
     return (
-      <TvKanvas bg={tPratinjau?.bg} color={tPratinjau?.text} nowMs={nowMs}>
+      <TvKanvas tema={tPratinjau} nowMs={nowMs}>
         <Menghubungkan tampilkanPetunjuk={tampilkanPetunjuk} url={url} />
       </TvKanvas>
     )

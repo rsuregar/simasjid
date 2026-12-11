@@ -16,6 +16,7 @@ import { bangunDaftarJadwal } from './BarisJadwal'
 import { BilahProgres } from './BilahProgres'
 import { StatusSinkron } from './StatusSinkron'
 import { Ticker } from './Ticker'
+import { cn } from '#/lib/utils'
 
 export type LayarYoutubeProps = {
   snapshot: TvSnapshot
@@ -103,132 +104,41 @@ export function LayarYoutube({
     : ''
 
   const punyaTicker =
-    Boolean(dukaTicker?.trim()) ||
-    snapshot.pengaturan.runningText.trim() !== ''
+    Boolean(dukaTicker?.trim()) || snapshot.pengaturan.runningText.trim() !== ''
 
   const TagJudul = sebagaiPratinjau ? 'p' : 'h1'
 
   return (
     <div
       data-testid="layar-youtube"
-      style={{
-        position: 'relative',
-        height: '100%',
-        boxSizing: 'border-box',
-        padding: '32px 48px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 18,
-      }}
+      className="relative h-full box-border py-8 px-12 flex flex-col gap-4.5"
     >
-      <header
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: 32,
-          flexShrink: 0,
-        }}
-      >
-        <TagJudul
-          style={{
-            margin: 0,
-            fontSize: 36,
-            lineHeight: 1.15,
-            fontWeight: 700,
-            letterSpacing: '-0.01em',
-            whiteSpace: 'nowrap',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            minWidth: 0,
-          }}
-        >
+      <header className="flex justify-between items-center gap-8 shrink-0">
+        <TagJudul className="m-0 text-4xl leading-[1.15] font-bold tracking-[-0.01em] whitespace-nowrap overflow-hidden text-ellipsis min-w-0">
           {snapshot.masjid.nama}
         </TagJudul>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'baseline',
-            gap: 20,
-            flexShrink: 0,
-          }}
-        >
-          <span style={{ fontSize: 28, fontWeight: 600 }}>
+        <div className="flex items-baseline gap-5 shrink-0">
+          <span className="text-[28px] font-semibold">
             {formatTanggalPanjang(hariIni.tanggal)}
           </span>
           {hijri !== '' && (
-            <span
-              style={{
-                fontSize: 24,
-                fontWeight: 600,
-                color: t.accent,
-              }}
-            >
+            <span className="text-2xl font-semibold text-tv-accent">
               {hijri}
             </span>
           )}
         </div>
       </header>
 
-      <main
-        style={{
-          flex: 1,
-          minHeight: 0,
-          display: 'flex',
-          gap: 36,
-          alignItems: 'stretch',
-        }}
-      >
-        <div
-          style={{
-            width: 1280,
-            flexShrink: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 12,
-          }}
-        >
-          <div
-            style={{
-              position: 'relative',
-              width: 1280,
-              height: 720,
-              flexShrink: 0,
-              borderRadius: 20,
-              overflow: 'hidden',
-              background: '#080A08',
-              border: `1px solid ${t.border}`,
-            }}
-          >
-            <span
-              style={{
-                position: 'absolute',
-                top: 18,
-                left: 18,
-                zIndex: 2,
-                pointerEvents: 'none',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                padding: '8px 14px',
-                borderRadius: 999,
-                background: 'rgba(10,12,10,0.85)',
-                color: '#FFFFFF',
-                fontSize: 15,
-                fontWeight: 800,
-                letterSpacing: '0.1em',
-              }}
-            >
+      <main className="flex-1 min-h-0 flex gap-9 items-stretch">
+        <div className="w-7xl shrink-0 flex flex-col gap-3">
+          <div className="relative w-7xl h-180 shrink-0 rounded-[20px] overflow-hidden bg-[#080A08] border border-tv-border">
+            <span className="absolute top-4.5 left-4.5 z-2 pointer-events-none inline-flex items-center gap-2 py-2 px-3.5 rounded-full bg-black/85 text-white text-[15px] font-extrabold tracking-widest">
               <span
                 aria-hidden="true"
-                style={{
-                  width: 10,
-                  height: 10,
-                  borderRadius: 999,
-                  background: siaran.isSiaranLangsung
-                    ? '#EF4444'
-                    : 'rgba(255,255,255,0.75)',
-                }}
+                className={cn(
+                  'size-2.5 rounded-full',
+                  siaran.isSiaranLangsung ? 'bg-red-500' : 'bg-white/75',
+                )}
               />
               {siaran.isSiaranLangsung ? 'SIARAN LANGSUNG' : 'REKAMAN'}
             </span>
@@ -238,216 +148,92 @@ export function LayarYoutube({
                 src={`https://www.youtube-nocookie.com/embed/${siaran.videoId}?autoplay=1&rel=0`}
                 title={siaran.judul}
                 allow="autoplay; encrypted-media; picture-in-picture"
-                style={{ width: '100%', height: '100%', border: 0 }}
+                className="w-full h-full border-0"
               />
             ) : (
               <div
                 data-testid="youtube-offline-fallback"
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 14,
-                  padding: 48,
-                  textAlign: 'center',
-                }}
+                className="w-full h-full flex flex-col items-center justify-center gap-3.5 p-12 text-center"
               >
-                <p
-                  style={{
-                    margin: 0,
-                    fontSize: 34,
-                    fontWeight: 700,
-                    color: '#FFFFFF',
-                  }}
-                >
+                <p className="m-0 text-[34px] font-bold text-white">
                   Video YouTube memerlukan koneksi internet
                 </p>
-                <p
-                  style={{
-                    margin: 0,
-                    fontSize: 24,
-                    color: 'rgba(255,255,255,0.72)',
-                  }}
-                >
-                  {siaran.judul}
-                </p>
+                <p className="m-0 text-2xl text-white/72">{siaran.judul}</p>
               </div>
             )}
           </div>
 
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'flex-start',
-              gap: 24,
-              padding: '4px 4px 0',
-            }}
-          >
-            <div style={{ minWidth: 0 }}>
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: 32,
-                  lineHeight: 1.2,
-                  fontWeight: 700,
-                  color: t.text,
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                }}
-              >
+          <div className="flex justify-between items-start gap-6 pt-1 px-1 pb-0">
+            <div className="min-w-0">
+              <p className="m-0 text-[32px] leading-[1.2] font-bold text-tv-text whitespace-nowrap overflow-hidden text-ellipsis">
                 {siaran.judul}
               </p>
               {siaran.pemateri && (
-                <p
-                  style={{
-                    margin: '4px 0 0',
-                    fontSize: 22,
-                    fontWeight: 500,
-                    color: t.muted,
-                  }}
-                >
+                <p className="mt-1 mx-0 mb-0 text-[22px] font-medium text-tv-muted">
                   {siaran.pemateri}
                 </p>
               )}
             </div>
-            {selesaiJam && (
-              <span
-                style={{
-                  fontSize: 22,
-                  fontWeight: 600,
-                  color: t.muted,
-                  flexShrink: 0,
-                  paddingTop: 8,
-                }}
-              >
-                Diputar sampai {selesaiJam}
-              </span>
-            )}
           </div>
         </div>
 
         <aside
           aria-label="Jam dan jadwal salat"
-          style={{
-            flex: 1,
-            minWidth: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            gap: 16,
-            padding: '0 8px',
-          }}
+          className="flex-1 min-w-0 flex flex-col justify-start gap-7 py-0 px-2"
         >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <p
-              style={{
-                margin: 0,
-                display: 'flex',
-                alignItems: 'baseline',
-                gap: 8,
-                lineHeight: 0.9,
-              }}
-            >
-              <span
-                style={{
-                  fontSize: 112,
-                  fontWeight: 800,
-                  letterSpacing: '-0.04em',
-                  color: t.clock,
-                }}
-              >
+          <div className="flex flex-col gap-2.5">
+            <p className="m-0 flex items-baseline gap-2 leading-[0.9]">
+              <span className="text-[112px] font-extrabold tracking-[-0.04em] text-tv-clock">
                 {jam}
               </span>
-              <span
-                style={{
-                  fontSize: 38,
-                  fontWeight: 600,
-                  color: t.muted,
-                }}
-              >
+              <span className="text-[38px] font-semibold text-tv-muted">
                 {detik}
               </span>
             </p>
-            <p
-              style={{
-                margin: '6px 0 0',
-                fontSize: 26,
-                fontWeight: 500,
-                color: t.muted,
-              }}
-            >
+            <p className="mt-1.5 mx-0 mb-0 text-[26px] font-medium text-tv-muted">
               {labelTarget}
             </p>
-            <p
-              style={{
-                margin: 0,
-                fontSize: 64,
-                lineHeight: 1.02,
-                fontWeight: 800,
-                letterSpacing: '-0.03em',
-                color: t.accent,
-              }}
-            >
+            <p className="m-0 text-[64px] leading-[1.02] font-extrabold tracking-[-0.03em] text-tv-accent">
               {hitungMundur}
             </p>
-            <div style={{ marginTop: 6 }}>
+            <div className="mt-1.5">
               <BilahProgres progres={progres} t={t} width="100%" height={10} />
             </div>
           </div>
 
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 6,
-            }}
-          >
+          <div className="flex flex-col gap-2">
             {daftarJadwal.map((item) => (
               <div
                 key={item.waktu}
                 data-testid={`sel-jadwal-${item.waktu}`}
                 data-lewat={item.isPast ? 'true' : undefined}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: 12,
-                  padding: '8px 16px',
-                  borderRadius: 14,
-                  background: item.isNext ? t.fill : 'transparent',
-                  color: item.isNext
-                    ? t.onFill
-                    : item.isPast
-                      ? t.past
-                      : t.muted,
-                }}
+                className={cn(
+                  'flex justify-between items-center gap-3 py-3 px-4 rounded-[14px]',
+                  item.isNext ? 'bg-tv-fill' : 'bg-transparent',
+                  item.isNext
+                    ? `text-tv-on-fill`
+                    : `${item.isPast ? `text-tv-past` : `text-tv-muted`}`,
+                )}
               >
-                <span style={{ fontSize: 22, fontWeight: 600 }}>
-                  {item.nama}
-                </span>
+                <span className="text-[22px] font-semibold">{item.nama}</span>
                 <span
-                  style={{
-                    fontSize: 32,
-                    lineHeight: 1.1,
-                    fontWeight: 800,
-                    letterSpacing: '-0.02em',
-                    color: item.isNext
-                      ? t.onFill
-                      : item.isPast
-                        ? t.past
-                        : t.text,
-                  }}
+                  className={cn(
+                    'text-[32px] leading-[1.1] font-extrabold tracking-[-0.02em]',
+                    item.isNext
+                      ? `text-tv-on-fill`
+                      : `${item.isPast ? `text-tv-past` : `text-tv-text`}`,
+                  )}
                 >
                   {item.jam}
                 </span>
               </div>
             ))}
           </div>
+          {selesaiJam && (
+            <p className="m-0 text-right text-[22px] font-semibold text-tv-muted">
+              Diputar sampai {selesaiJam}
+            </p>
+          )}
         </aside>
       </main>
 
@@ -461,8 +247,8 @@ export function LayarYoutube({
         />
       ) : (
         basi && (
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <StatusSinkron basi={basi} t={t} />
+          <div className="flex justify-end">
+            <StatusSinkron basi={basi} />
           </div>
         )
       )}

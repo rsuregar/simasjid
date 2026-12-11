@@ -43,10 +43,6 @@ export default async function SiaranAdminPage() {
   }))
 
   return (
-    <SiaranClient
-      daftarAwal={daftarAwal}
-      zona={zona}
-      nowMsAwal={nowMsAwal}
-    />
+    <SiaranClient daftarAwal={daftarAwal} zona={zona} nowMsAwal={nowMsAwal} />
   )
 }

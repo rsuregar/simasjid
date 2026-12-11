@@ -15,6 +15,7 @@ import type { TokenTema } from '#/lib/tv/tema'
 import { formatTanggalPanjang } from '#/lib/waktu/hijriah'
 import { hariDiZona, jamDiZona, tanggalDiZona } from '#/lib/waktu/zona'
 import type { ZonaWaktu } from '#/lib/waktu/zona'
+import { cn } from '#/lib/utils'
 
 const BULAN_PENDEK = [
   'Jan',
@@ -74,127 +75,46 @@ export type PanelInfoProps = {
   kontrolMurottal?: KontrolMurottalProps
 }
 
-function LabelBadge({ teks, t }: { teks: string; t: TokenTema }) {
+function LabelBadge({ teks }: { teks: string }) {
   return (
-    <span
-      style={{
-        display: 'inline-block',
-        alignSelf: 'flex-start',
-        fontSize: 16,
-        lineHeight: 1,
-        fontWeight: 800,
-        letterSpacing: '0.12em',
-        textTransform: 'uppercase',
-        padding: '8px 14px',
-        borderRadius: 999,
-        background: t.fill,
-        color: t.onFill,
-      }}
-    >
+    <span className="inline-block self-start text-base leading-none font-extrabold tracking-[0.12em] uppercase py-2 px-3.5 rounded-full bg-tv-fill text-tv-on-fill">
       {teks}
     </span>
   )
 }
 
-function SlideJumat({ data, t }: { data: TvPetugasJumat; t: TokenTema }) {
+function SlideJumat({ data }: { data: TvPetugasJumat }) {
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
-        gap: 18,
-        flex: 1,
-        minHeight: 0,
-      }}
-    >
-      <LabelBadge
-        teks={`Info Jumat · ${formatTanggalPendek(data.tanggal)}`}
-        t={t}
-      />
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '1fr 1fr',
-          gap: '16px 24px',
-        }}
-      >
+    <div className="flex flex-col justify-between gap-4.5 flex-1 min-h-0">
+      <LabelBadge teks={`Info Jumat · ${formatTanggalPendek(data.tanggal)}`} />
+      <div className="grid grid-cols-2 gap-x-6 gap-y-4">
         <div>
-          <p style={{ margin: 0, fontSize: 18, color: t.muted, fontWeight: 600 }}>
-            Khatib
-          </p>
-          <p
-            style={{
-              margin: '4px 0 0',
-              fontSize: 30,
-              lineHeight: 1.2,
-              fontWeight: 800,
-              color: t.text,
-            }}
-          >
+          <p className="m-0 text-lg text-tv-muted font-semibold">Khatib</p>
+          <p className="mt-1 mx-0 mb-0 text-3xl leading-[1.2] font-extrabold text-tv-text">
             {data.khatib}
           </p>
         </div>
         <div>
-          <p style={{ margin: 0, fontSize: 18, color: t.muted, fontWeight: 600 }}>
-            Imam
-          </p>
-          <p
-            style={{
-              margin: '4px 0 0',
-              fontSize: 30,
-              lineHeight: 1.2,
-              fontWeight: 700,
-              color: t.text,
-            }}
-          >
+          <p className="m-0 text-lg text-tv-muted font-semibold">Imam</p>
+          <p className="mt-1 mx-0 mb-0 text-3xl leading-[1.2] font-bold text-tv-text">
             {data.imam}
           </p>
         </div>
         {data.muadzin && (
           <div>
-            <p
-              style={{ margin: 0, fontSize: 18, color: t.muted, fontWeight: 600 }}
-            >
-              Muadzin
-            </p>
-            <p
-              style={{
-                margin: '4px 0 0',
-                fontSize: 24,
-                lineHeight: 1.25,
-                fontWeight: 600,
-                color: t.text,
-              }}
-            >
+            <p className="m-0 text-lg text-tv-muted font-semibold">Muadzin</p>
+            <p className="mt-1 mx-0 mb-0 text-2xl leading-tight font-semibold text-tv-text">
               {data.muadzin}
             </p>
           </div>
         )}
       </div>
       {data.tema && (
-        <div
-          style={{
-            paddingTop: 14,
-            borderTop: `1px solid ${t.border}`,
-          }}
-        >
-          <p style={{ margin: 0, fontSize: 17, color: t.muted, fontWeight: 600 }}>
+        <div className="pt-3.5 border-t border-tv-border">
+          <p className="m-0 text-[17px] text-tv-muted font-semibold">
             Tema Khutbah
           </p>
-          <p
-            style={{
-              margin: '4px 0 0',
-              fontSize: 24,
-              lineHeight: 1.3,
-              fontWeight: 700,
-              color: t.accent,
-              display: '-webkit-box',
-              WebkitLineClamp: 2,
-              WebkitBoxOrient: 'vertical',
-              overflow: 'hidden',
-            }}
-          >
+          <p className="mt-1 mx-0 mb-0 text-2xl leading-[1.3] font-bold text-tv-accent line-clamp-2">
             {data.tema}
           </p>
         </div>
@@ -203,42 +123,15 @@ function SlideJumat({ data, t }: { data: TvPetugasJumat; t: TokenTema }) {
   )
 }
 
-function SlideTeks({ data, t }: { data: TvTayanganItem; t: TokenTema }) {
+function SlideTeks({ data }: { data: TvTayanganItem }) {
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 16,
-        flex: 1,
-        minHeight: 0,
-      }}
-    >
-      <LabelBadge teks="Info Masjid" t={t} />
-      <h2
-        style={{
-          margin: 0,
-          fontSize: 34,
-          lineHeight: 1.2,
-          fontWeight: 800,
-          color: t.text,
-        }}
-      >
+    <div className="flex flex-col gap-4 flex-1 min-h-0">
+      <LabelBadge teks="Info Masjid" />
+      <h2 className="m-0 text-[34px] leading-[1.2] font-extrabold text-tv-text">
         {data.judul}
       </h2>
       {data.isi && (
-        <p
-          style={{
-            margin: 0,
-            fontSize: 24,
-            lineHeight: 1.45,
-            color: t.muted,
-            display: '-webkit-box',
-            WebkitLineClamp: 6,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden',
-          }}
-        >
+        <p className="m-0 text-2xl leading-[1.45] text-tv-muted line-clamp-6">
           {data.isi}
         </p>
       )}
@@ -252,92 +145,31 @@ function SlidePoster({ data, t }: { data: TvTayanganItem; t: TokenTema }) {
     : `Mulai ${formatTanggalPendek(data.mulaiTanggal)}`
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        gap: 24,
-        alignItems: 'center',
-        flex: 1,
-        minHeight: 0,
-      }}
-    >
+    <div className="flex gap-6 items-center flex-1 min-h-0">
       {data.gambarUrl && (
         <div
-          style={{
-            width: 260,
-            height: 325,
-            maxHeight: '100%',
-            flexShrink: 0,
-            borderRadius: 16,
-            overflow: 'hidden',
-            background: 'rgba(0,0,0,0.22)',
-            border: `1px solid ${t.border}`,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
+          className="w-65 h-81.25 max-h-full shrink-0 rounded-2xl overflow-hidden bg-black/22 flex items-center justify-center"
+          style={{ border: `1px solid ${t.border}` }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={data.gambarUrl}
             alt={data.judul}
-            style={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'contain',
-            }}
+            className="w-full h-full object-contain"
           />
         </div>
       )}
-      <div
-        style={{
-          flex: 1,
-          minWidth: 0,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 12,
-        }}
-      >
-        <LabelBadge teks="Poster Kegiatan" t={t} />
-        <h2
-          style={{
-            margin: 0,
-            fontSize: 28,
-            lineHeight: 1.2,
-            fontWeight: 800,
-            color: t.text,
-            display: '-webkit-box',
-            WebkitLineClamp: 3,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden',
-          }}
-        >
+      <div className="flex-1 min-w-0 flex flex-col gap-3">
+        <LabelBadge teks="Poster Kegiatan" />
+        <h2 className="m-0 text-[28px] leading-[1.2] font-extrabold text-tv-text line-clamp-3">
           {data.judul}
         </h2>
         {data.isi && (
-          <p
-            style={{
-              margin: 0,
-              fontSize: 20,
-              lineHeight: 1.4,
-              color: t.muted,
-              display: '-webkit-box',
-              WebkitLineClamp: 4,
-              WebkitBoxOrient: 'vertical',
-              overflow: 'hidden',
-            }}
-          >
+          <p className="m-0 text-xl leading-[1.4] text-tv-muted line-clamp-4">
             {data.isi}
           </p>
         )}
-        <p
-          style={{
-            margin: '4px 0 0',
-            fontSize: 18,
-            fontWeight: 600,
-            color: t.accent,
-          }}
-        >
+        <p className="mt-1 mx-0 mb-0 text-lg font-semibold text-tv-accent">
           {rentang}
         </p>
       </div>
@@ -345,72 +177,40 @@ function SlidePoster({ data, t }: { data: TvTayanganItem; t: TokenTema }) {
   )
 }
 
-function SlideAyatDoa({ data, t }: { data: TvTayanganItem; t: TokenTema }) {
+function SlideAyatDoa({ data }: { data: TvTayanganItem }) {
   const arabPanjang = (data.teksArab?.length ?? 0) > 150
   const terjemahPanjang = (data.terjemahan?.length ?? 0) > 180
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
-        gap: 10,
-        flex: 1,
-        minHeight: 0,
-      }}
-    >
+    <div className="flex flex-col justify-between gap-2.5 flex-1 min-h-0">
       <LabelBadge
         teks={data.jenis === 'ayat' ? 'Ayat Pilihan' : 'Doa Harian'}
-        t={t}
       />
       {data.teksArab && (
         <p
           lang="ar"
           dir="rtl"
-          style={{
-            margin: 0,
-            fontFamily: "'Amiri', serif",
-            fontSize: arabPanjang ? 25 : 31,
-            lineHeight: 1.55,
-            textAlign: 'right',
-            color: t.text,
-            display: '-webkit-box',
-            WebkitLineClamp: 3,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden',
-          }}
+          className={cn(
+            'm-0',
+            arabPanjang ? 'text-[25px]' : 'text-[31px]',
+            'leading-[1.55] text-right text-tv-text line-clamp-3 font-arab',
+          )}
         >
           {data.teksArab}
         </p>
       )}
       {data.terjemahan && (
         <p
-          style={{
-            margin: 0,
-            fontSize: terjemahPanjang ? 18 : 20,
-            lineHeight: 1.38,
-            color: t.muted,
-            display: '-webkit-box',
-            WebkitLineClamp: 3,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden',
-          }}
+          className={cn(
+            'm-0',
+            terjemahPanjang ? 'text-lg' : 'text-xl',
+            'leading-[1.38] text-tv-muted line-clamp-3',
+          )}
         >
           {data.terjemahan}
         </p>
       )}
-      <p
-        style={{
-          margin: 0,
-          fontSize: 19,
-          fontWeight: 700,
-          color: t.accent,
-          whiteSpace: 'nowrap',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-        }}
-      >
+      <p className="m-0 text-[19px] font-bold text-tv-accent whitespace-nowrap overflow-hidden text-ellipsis">
         {data.rujukan || data.judul}
       </p>
     </div>
@@ -429,17 +229,9 @@ function SlideAgenda({
   const daftar = items.slice(0, 4)
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 14,
-        flex: 1,
-        minHeight: 0,
-      }}
-    >
-      <LabelBadge teks="Agenda Masjid (7 Hari)" t={t} />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div className="flex flex-col gap-3.5 flex-1 min-h-0">
+      <LabelBadge teks="Agenda Masjid (7 Hari)" />
+      <div className="flex flex-col gap-3">
         {daftar.map((item) => {
           const detail = [item.pemateri, item.tempat]
             .filter(Boolean)
@@ -447,54 +239,19 @@ function SlideAgenda({
           return (
             <div
               key={`${item.id}-${item.mulai}`}
-              style={{
-                paddingBottom: 10,
-                borderBottom: `1px solid ${t.border}`,
-              }}
+              className="pb-2.5"
+              style={{ borderBottom: `1px solid ${t.border}` }}
             >
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'baseline',
-                  gap: 12,
-                }}
-              >
-                <p
-                  style={{
-                    margin: 0,
-                    fontSize: 22,
-                    fontWeight: 700,
-                    color: t.text,
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                  }}
-                >
+              <div className="flex justify-between items-baseline gap-3">
+                <p className="m-0 text-[22px] font-bold text-tv-text whitespace-nowrap overflow-hidden text-ellipsis">
                   {item.judul}
                 </p>
-                <span
-                  style={{
-                    fontSize: 17,
-                    fontWeight: 600,
-                    color: t.accent,
-                    flexShrink: 0,
-                  }}
-                >
+                <span className="text-[17px] font-semibold text-tv-accent shrink-0">
                   {formatWaktuAgenda(item.mulai, item.selesai, zona)}
                 </span>
               </div>
               {detail && (
-                <p
-                  style={{
-                    margin: '2px 0 0',
-                    fontSize: 17,
-                    color: t.muted,
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                  }}
-                >
+                <p className="mt-0.5 mx-0 mb-0 text-[17px] text-tv-muted whitespace-nowrap overflow-hidden text-ellipsis">
                   {detail}
                 </p>
               )}
@@ -506,76 +263,24 @@ function SlideAgenda({
   )
 }
 
-function SlideQris({ data, t }: { data: TvQris; t: TokenTema }) {
+function SlideQris({ data }: { data: TvQris }) {
   return (
-    <div
-      style={{
-        display: 'flex',
-        gap: 24,
-        alignItems: 'center',
-        flex: 1,
-        minHeight: 0,
-      }}
-    >
-      <div
-        style={{
-          width: 380,
-          height: 380,
-          flexShrink: 0,
-          padding: 16,
-          boxSizing: 'border-box',
-          borderRadius: 20,
-          background: '#FFFFFF',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
+    <div className="flex gap-6 items-center flex-1 min-h-0">
+      <div className="size-95 shrink-0 p-4 box-border rounded-[20px] bg-white flex items-center justify-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={data.url}
           alt="Kode QRIS"
-          style={{
-            width: '100%',
-            height: '100%',
-            objectFit: 'contain',
-          }}
+          className="w-full h-full object-contain"
         />
       </div>
-      <div
-        style={{
-          flex: 1,
-          minWidth: 0,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 12,
-        }}
-      >
-        <LabelBadge teks="INFAQ LEWAT QRIS" t={t} />
-        <p
-          style={{
-            margin: 0,
-            fontSize: 26,
-            lineHeight: 1.25,
-            fontWeight: 800,
-            color: t.text,
-          }}
-        >
+      <div className="flex-1 min-w-0 flex flex-col gap-3">
+        <LabelBadge teks="INFAQ LEWAT QRIS" />
+        <p className="m-0 text-[26px] leading-tight font-extrabold text-tv-text">
           {data.penerima}
         </p>
         {data.ajakan && (
-          <p
-            style={{
-              margin: 0,
-              fontSize: 20,
-              lineHeight: 1.4,
-              color: t.muted,
-              display: '-webkit-box',
-              WebkitLineClamp: 5,
-              WebkitBoxOrient: 'vertical',
-              overflow: 'hidden',
-            }}
-          >
+          <p className="m-0 text-xl leading-[1.4] text-tv-muted line-clamp-5">
             {data.ajakan}
           </p>
         )}
@@ -588,91 +293,36 @@ function SlideHariBesar({ data, t }: { data: TvHariBesar; t: TokenTema }) {
   return (
     <div
       data-testid="slide-hari-besar"
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
-        gap: 12,
-        flex: 1,
-        minHeight: 0,
-      }}
+      className="flex flex-col justify-between gap-3 flex-1 min-h-0"
     >
-      <LabelBadge teks="Hari Besar Islam" t={t} />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <LabelBadge teks="Hari Besar Islam" />
+      <div className="flex flex-col gap-1.5">
         <p
           lang="ar"
           dir="rtl"
-          style={{
-            margin: 0,
-            fontFamily: "'Amiri', serif",
-            fontSize: 34,
-            lineHeight: 1.45,
-            textAlign: 'right',
-            color: t.accent,
-          }}
+          className="font-arab m-0 text-[34px] leading-[1.45] text-right text-tv-accent"
         >
           {data.arab}
         </p>
-        <h2
-          style={{
-            margin: 0,
-            fontSize: 34,
-            lineHeight: 1.15,
-            fontWeight: 800,
-            color: t.text,
-          }}
-        >
+        <h2 className="m-0 text-[34px] leading-[1.15] font-extrabold text-tv-text">
           {data.nama}
         </h2>
-        <p
-          style={{
-            margin: 0,
-            fontSize: 20,
-            fontWeight: 600,
-            color: t.muted,
-          }}
-        >
+        <p className="m-0 text-xl font-semibold text-tv-muted">
           {data.tanggalHijriah} · {formatTanggalPanjang(data.tanggalMasehi)}
         </p>
       </div>
       <div
-        style={{
-          display: 'flex',
-          alignItems: 'baseline',
-          gap: 14,
-          paddingTop: 10,
-          borderTop: `1px solid ${t.border}`,
-        }}
+        className="flex items-baseline gap-3.5 pt-2.5"
+        style={{ borderTop: `1px solid ${t.border}` }}
       >
-        <span
-          style={{
-            fontSize: 64,
-            lineHeight: 1,
-            fontWeight: 800,
-            letterSpacing: '-0.03em',
-            color: t.accent,
-          }}
-        >
+        <span className="text-[64px] leading-none font-extrabold tracking-[-0.03em] text-tv-accent">
           {data.hariLagi}
         </span>
-        <span
-          style={{
-            fontSize: 26,
-            fontWeight: 600,
-            color: t.text,
-          }}
-        >
+        <span className="text-[26px] font-semibold text-tv-text">
           hari lagi
         </span>
       </div>
-      <p
-        style={{
-          margin: 0,
-          fontSize: 16,
-          lineHeight: 1.35,
-          color: t.muted,
-        }}
-      >
+      <p className="m-0 text-base leading-[1.35] text-tv-muted">
         Perkiraan. Tanggal pasti mengikuti ketetapan pemerintah.
       </p>
     </div>
@@ -709,39 +359,10 @@ function SlideMurottal({
   return (
     <div
       data-testid="slide-murottal"
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
-        gap: 14,
-        flex: 1,
-        minHeight: 0,
-      }}
+      className="flex flex-col justify-between gap-3.5 flex-1 min-h-0"
     >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 12,
-        }}
-      >
-        <span
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 8,
-            fontSize: 16,
-            lineHeight: 1,
-            fontWeight: 800,
-            letterSpacing: '0.12em',
-            textTransform: 'uppercase',
-            padding: '8px 14px',
-            borderRadius: 999,
-            background: t.fill,
-            color: t.onFill,
-          }}
-        >
+      <div className="flex items-center justify-between gap-3">
+        <span className="inline-flex items-center gap-2 text-base leading-none font-extrabold tracking-[0.12em] uppercase py-2 px-3.5 rounded-full bg-tv-fill text-tv-on-fill">
           <svg
             width="16"
             height="16"
@@ -756,92 +377,50 @@ function SlideMurottal({
           MUROTTAL
         </span>
         {selesaiJam && (
-          <span
-            style={{
-              fontSize: 18,
-              fontWeight: 600,
-              color: t.muted,
-            }}
-          >
+          <span className="text-lg font-semibold text-tv-muted">
             sampai {selesaiJam}
           </span>
         )}
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className="flex flex-col gap-2">
         {suratArab && (
           <p
             lang="ar"
             dir="rtl"
-            style={{
-              margin: 0,
-              fontFamily: "'Amiri', serif",
-              fontSize: 48,
-              lineHeight: 1.45,
-              textAlign: 'right',
-              color: t.accent,
-            }}
+            className="font-arab m-0 text-5xl leading-[1.45] text-right text-tv-accent"
           >
             {suratArab}
           </p>
         )}
-        <h2
-          style={{
-            margin: 0,
-            fontSize: 36,
-            lineHeight: 1.18,
-            fontWeight: 800,
-            color: t.text,
-          }}
-        >
+        <h2 className="m-0 text-4xl leading-[1.18] font-extrabold text-tv-text">
           {suratLatin}
         </h2>
         {qari && (
-          <p
-            style={{
-              margin: 0,
-              fontSize: 22,
-              fontWeight: 600,
-              color: t.muted,
-            }}
-          >
-            {qari}
-          </p>
+          <p className="m-0 text-[22px] font-semibold text-tv-muted">{qari}</p>
         )}
       </div>
 
       <div
-        style={{
-          paddingTop: 12,
-          borderTop: `1px solid ${t.border}`,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 12,
-        }}
+        className="pt-3 flex items-center justify-between gap-3"
+        style={{ borderTop: `1px solid ${t.border}` }}
       >
         {kontrol ? (
           <div
             data-testid="murottal-toolbar"
-            style={{ display: 'flex', alignItems: 'center', gap: 10 }}
+            className="flex items-center gap-2.5"
           >
             <button
               type="button"
               data-testid="tombol-murottal-putar"
               onClick={kontrol.onTogglePutar}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                padding: '8px 16px',
-                borderRadius: 999,
-                border: `1px solid ${t.border}`,
-                background: sedangPutar ? t.cell : t.fill,
-                color: sedangPutar ? t.text : t.onFill,
-                fontSize: 16,
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
+              className={cn(
+                'inline-flex items-center gap-2 py-2 px-4 rounded-full',
+                sedangPutar ? 'bg-tv-cell' : 'bg-tv-fill',
+                sedangPutar ? 'text-tv-text' : 'text-tv-on-fill',
+                'text-base font-bold cursor-pointer',
+              )}
+              style={{ border: `1px solid ${t.border}` }}
             >
               {sedangPutar ? (
                 <svg
@@ -871,40 +450,29 @@ function SlideMurottal({
               type="button"
               data-testid="tombol-murottal-bisu"
               onClick={kontrol.onToggleBisu}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '8px 14px',
-                borderRadius: 999,
-                border: `1px solid ${t.border}`,
-                background: kontrol.bisu ? t.fill : t.cell,
-                color: kontrol.bisu ? t.onFill : t.text,
-                fontSize: 16,
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
+              className={cn(
+                'inline-flex items-center gap-1.5 py-2 px-3.5 rounded-full',
+                kontrol.bisu ? 'bg-tv-fill' : 'bg-tv-cell',
+                kontrol.bisu ? 'text-tv-on-fill' : 'text-tv-text',
+                'text-base font-semibold cursor-pointer',
+              )}
+              style={{ border: `1px solid ${t.border}` }}
             >
               <span>{kontrol.bisu ? 'Suarakan' : 'Bisukan'}</span>
             </button>
           </div>
         ) : (
-          <span
-            style={{
-              fontSize: 17,
-              fontWeight: 600,
-              color: t.muted,
-            }}
-          >
+          <span className="text-[17px] font-semibold text-tv-muted">
             Audio: equran.id
           </span>
         )}
         <span
-          style={{
-            fontSize: 16,
-            fontWeight: 600,
-            color: kontrol?.status === 'terblokir' ? t.accent : t.muted,
-          }}
+          className={cn(
+            'text-base font-semibold',
+            kontrol?.status === 'terblokir'
+              ? 'text-tv-accent'
+              : 'text-tv-muted',
+          )}
         >
           {kontrol ? statusTeks : ''}
         </span>
@@ -926,101 +494,38 @@ export function PanelInfo({
     return (
       <aside
         data-testid="panel-info"
-        style={{
-          position: 'relative',
-          width: 700,
-          flexShrink: 0,
-          boxSizing: 'border-box',
-          borderRadius: 28,
-          background: t.panel,
-          border: `1px solid ${t.border}`,
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-        }}
+        className="relative w-175 shrink-0 box-border rounded-[28px] bg-tv-panel flex flex-col overflow-hidden"
+        style={{ border: `1px solid ${t.border}` }}
       >
-        <div
-          style={{
-            flex: 1,
-            boxSizing: 'border-box',
-            padding: '34px 40px',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            gap: 20,
-          }}
-        >
+        <div className="flex-1 box-border py-8.5 px-10 flex flex-col justify-between gap-5">
           <div
-            style={{
-              paddingBottom: 18,
-              borderBottom: `1px solid ${t.border}`,
-            }}
+            className="pb-4.5"
+            style={{ borderBottom: `1px solid ${t.border}` }}
           >
-            <p
-              style={{
-                margin: 0,
-                fontSize: 36,
-                lineHeight: 1.18,
-                fontWeight: 800,
-                letterSpacing: '-0.01em',
-              }}
-            >
+            <p className="m-0 text-4xl leading-[1.18] font-extrabold tracking-[-0.01em]">
               {nama}
             </p>
-            <p
-              style={{
-                margin: '6px 0 0',
-                fontSize: 22,
-                lineHeight: 1.35,
-                color: t.muted,
-              }}
-            >
+            <p className="mt-1.5 mx-0 mb-0 text-[22px] leading-[1.35] text-tv-muted">
               {alamat}
             </p>
           </div>
 
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 14,
-            }}
-          >
+          <div className="flex flex-col gap-3.5">
             <p
               lang="ar"
               dir="rtl"
-              style={{
-                margin: 0,
-                fontFamily: "'Amiri', serif",
-                fontSize: 36,
-                lineHeight: 1.65,
-                textAlign: 'right',
-              }}
+              className="font-arab m-0 text-4xl leading-[1.65] text-right"
             >
               يَا أَيُّهَا الَّذِينَ آمَنُوا إِذَا نُودِيَ لِلصَّلَاةِ مِنْ يَوْمِ الْجُمُعَةِ فَاسْعَوْا إِلَىٰ ذِكْرِ
               اللَّهِ وَذَرُوا الْبَيْعَ ۚ ذَٰلِكُمْ خَيْرٌ لَكُمْ إِنْ كُنْتُمْ تَعْلَمُونَ
             </p>
-            <p
-              style={{
-                margin: 0,
-                fontSize: 22,
-                lineHeight: 1.4,
-                color: t.muted,
-              }}
-            >
+            <p className="m-0 text-[22px] leading-[1.4] text-tv-muted">
               “Wahai orang-orang yang beriman, apabila (seruan) untuk
               melaksanakan salat pada hari Jumat telah dikumandangkan, segeralah
               mengingat Allah dan tinggalkanlah jual beli. Yang demikian itu
               lebih baik bagimu jika kamu mengetahui.”
             </p>
-            <p
-              style={{
-                margin: 0,
-                fontSize: 22,
-                fontWeight: 700,
-                color: t.accent,
-              }}
-            >
+            <p className="m-0 text-[22px] font-bold text-tv-accent">
               QS Al-Jumu&apos;ah 62:9
             </p>
           </div>
@@ -1035,54 +540,30 @@ export function PanelInfo({
   return (
     <aside
       data-testid="panel-info"
-      style={{
-        position: 'relative',
-        width: 700,
-        flexShrink: 0,
-        boxSizing: 'border-box',
-        borderRadius: 28,
-        background: t.panel,
-        border: `1px solid ${t.border}`,
-        display: 'flex',
-        flexDirection: 'column',
-        overflow: 'hidden',
-      }}
+      className="relative w-175 shrink-0 box-border rounded-[28px] bg-tv-panel flex flex-col overflow-hidden"
+      style={{ border: `1px solid ${t.border}` }}
     >
-      <div
-        style={{
-          flex: 1,
-          minHeight: 0,
-          boxSizing: 'border-box',
-          padding: '28px 36px 22px',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-          gap: 14,
-        }}
-      >
-        <div style={{ position: 'relative', flex: 1, minHeight: 0 }}>
+      <div className="flex-1 min-h-0 box-border pt-7 px-9 pb-5.5 flex flex-col justify-between gap-3.5">
+        <div className="relative flex-1 min-h-0">
           {slides.map((s, i) => {
             const aktif = i === indeksAktif
             return (
               <div
                 key={s.id}
                 aria-hidden={!aktif}
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  opacity: aktif ? 1 : 0,
-                  pointerEvents: aktif ? 'auto' : 'none',
-                  transition: 'opacity 600ms ease-in-out',
-                }}
+                className={cn(
+                  'absolute inset-0 flex flex-col',
+                  aktif ? 'opacity-100' : 'opacity-0',
+                  aktif ? 'pointer-events-auto' : 'pointer-events-none',
+                  'transition-opacity duration-600 ease-in-out',
+                )}
               >
                 {s.jenis === 'jumat' ? (
-                  <SlideJumat data={s.data} t={t} />
+                  <SlideJumat data={s.data} />
                 ) : s.jenis === 'agenda' ? (
                   <SlideAgenda items={s.items} zona={zonaWaktu} t={t} />
                 ) : s.jenis === 'qris' ? (
-                  <SlideQris data={s.data} t={t} />
+                  <SlideQris data={s.data} />
                 ) : s.jenis === 'haribesar' ? (
                   <SlideHariBesar data={s.data} t={t} />
                 ) : s.jenis === 'murottal' ? (
@@ -1095,9 +576,9 @@ export function PanelInfo({
                 ) : s.data.jenis === 'poster' ? (
                   <SlidePoster data={s.data} t={t} />
                 ) : s.data.jenis === 'ayat' || s.data.jenis === 'doa' ? (
-                  <SlideAyatDoa data={s.data} t={t} />
+                  <SlideAyatDoa data={s.data} />
                 ) : (
-                  <SlideTeks data={s.data} t={t} />
+                  <SlideTeks data={s.data} />
                 )}
               </div>
             )
@@ -1108,26 +589,19 @@ export function PanelInfo({
           <div
             data-testid="panel-info-dots"
             aria-hidden="true"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              flexShrink: 0,
-            }}
+            className="flex items-center gap-2 shrink-0"
           >
             {slides.map((s, i) => {
               const isActive = i === indeksAktif
               return (
                 <span
                   key={s.id}
-                  style={{
-                    width: isActive ? 44 : 10,
-                    height: 10,
-                    borderRadius: 999,
-                    background: isActive ? t.accentSolid : t.track,
-                    transition:
-                      'width 320ms ease, background-color 320ms ease',
-                  }}
+                  className={cn(
+                    isActive ? 'w-11' : 'w-2.5',
+                    'h-2.5 rounded-full',
+                    isActive ? 'bg-tv-accent-solid' : 'bg-tv-track',
+                    'transition-[width,background-color] duration-320 ease-[ease]',
+                  )}
                 />
               )
             })}

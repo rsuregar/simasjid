@@ -38,98 +38,41 @@ export function LayarIqamah({
   const namaWaktu = namaWaktuLabel(keadaan.waktu)
 
   return (
-    <div
-      style={{
-        position: 'relative',
-        height: '100%',
-        boxSizing: 'border-box',
-        padding: '64px 80px',
-        display: 'flex',
-        flexDirection: 'column',
-      }}
-    >
-      <header
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'baseline',
-          gap: 32,
-        }}
-      >
-        <p style={{ margin: 0, fontSize: 36, fontWeight: 700 }}>
-          {snapshot.masjid.nama}
-        </p>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 28 }}>
-          <StatusSinkron basi={basi} t={t} />
-          <p
-            style={{
-              margin: 0,
-              fontSize: 52,
-              fontWeight: 800,
-              letterSpacing: '-0.02em',
-            }}
-          >
+    <div className="relative h-full box-border py-16 px-20 flex flex-col">
+      <header className="flex justify-between items-baseline gap-8">
+        <p className="m-0 text-4xl font-bold">{snapshot.masjid.nama}</p>
+        <div className="flex items-baseline gap-7">
+          <StatusSinkron basi={basi} />
+          <p className="m-0 text-[52px] font-extrabold tracking-[-0.02em]">
             {jam}
-            <span style={{ fontSize: 30, fontWeight: 600, color: t.muted }}>
+            <span className="text-3xl font-semibold text-tv-muted">
               :{detik}
             </span>
           </p>
         </div>
       </header>
 
-      <main
-        style={{
-          flex: 1,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          textAlign: 'center',
-        }}
-      >
-        <p style={{ margin: 0, fontSize: 44, fontWeight: 500, color: t.muted }}>
+      <main className="flex-1 flex flex-col items-center justify-center text-center">
+        <p className="m-0 text-[44px] font-medium text-tv-muted">
           Adzan {namaWaktu} telah berkumandang
         </p>
-        <h2
-          style={{
-            margin: '28px 0 0',
-            fontSize: 64,
-            lineHeight: 1.1,
-            fontWeight: 800,
-            color: t.accent,
-          }}
-        >
+        <h2 className="mt-7 mx-0 mb-0 text-[64px] leading-[1.1] font-extrabold text-tv-accent">
           Iqamah dalam
         </h2>
         <p
           role="timer"
-          style={{
-            margin: '8px 0 0',
-            fontSize: 360,
-            lineHeight: 0.95,
-            fontWeight: 800,
-            letterSpacing: '-0.045em',
-            color: t.clock,
-          }}
+          className="mt-2 mx-0 mb-0 text-[360px] leading-[0.95] font-extrabold tracking-[-0.045em] text-tv-clock"
         >
           {hitung}
         </p>
-        <p style={{ margin: '40px 0 0', fontSize: 46, fontWeight: 600 }}>
+        <p className="mt-10 mx-0 mb-0 text-[46px] font-semibold">
           Luruskan dan rapatkan shaf
         </p>
       </main>
 
-      <footer style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <footer className="flex flex-col gap-4">
         <BilahProgres progres={progres} t={t} width="100%" height={14} />
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            fontSize: 30,
-            fontWeight: 600,
-            color: t.muted,
-          }}
-        >
+        <div className="flex justify-between text-3xl font-semibold text-tv-muted">
           <span>Adzan {adzanJam}</span>
           <span>Iqamah {iqamahJam}</span>
         </div>

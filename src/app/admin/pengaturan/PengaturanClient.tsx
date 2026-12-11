@@ -21,7 +21,7 @@ import type { JadwalHari } from '#/lib/jadwal/types'
 import { hitungKeadaan } from '#/lib/tv/keadaan'
 import type { KeadaanTv } from '#/lib/tv/keadaan'
 import type { NamaTema, TvSnapshot } from '#/lib/tv/snapshot'
-import { TEMA } from '#/lib/tv/tema'
+import { TEMA, varsTema } from '#/lib/tv/tema'
 import { kompresGambarKeWebp, unggahGambar } from '#/lib/upload/gambar-klien'
 import { tambahHari, tanggalDiZona, zonaDariProvinsi } from '#/lib/waktu/zona'
 import type { ZonaWaktu } from '#/lib/waktu/zona'
@@ -342,24 +342,13 @@ function TemaKartuPratinjau({
     <div
       ref={containerRef}
       aria-hidden="true"
-      className="pointer-events-none relative aspect-video w-full overflow-hidden rounded border select-none"
-      style={{ background: t.bg }}
+      className="pointer-events-none relative aspect-video w-full overflow-hidden rounded border select-none bg-tv-bg"
+      style={varsTema(t)}
     >
       {pratinjau && skala !== null && (
         <div
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            width: 1920,
-            height: 1080,
-            background: t.bg,
-            color: t.text,
-            fontFamily: "'Plus Jakarta Sans', sans-serif",
-            fontVariantNumeric: 'tabular-nums',
-            transform: `scale(${skala})`,
-            transformOrigin: 'top left',
-          }}
+          className="absolute top-0 left-0 w-480 h-270 bg-tv-bg text-tv-text font-tv tabular-nums origin-top-left"
+          style={{ transform: `scale(${skala})` }}
         >
           <LayarNormal
             snapshot={pratinjau.snapshot}
@@ -438,8 +427,9 @@ export function PengaturanClient({
   const [galatTicker, setGalatTicker] = useState<string | null>(null)
   const [menyimpanTicker, setMenyimpanTicker] = useState(false)
 
-  const [awalBunyiPengingat, setAwalBunyiPengingat] =
-    useState<BunyiPengingat>(awal.bunyiPengingat ?? 'mati')
+  const [awalBunyiPengingat, setAwalBunyiPengingat] = useState<BunyiPengingat>(
+    awal.bunyiPengingat ?? 'mati',
+  )
   const [bunyiPengingat, setBunyiPengingat] = useState<BunyiPengingat>(
     awal.bunyiPengingat ?? 'mati',
   )
@@ -476,8 +466,7 @@ export function PengaturanClient({
   const isDirtySuara =
     bunyiPengingat !== awalBunyiPengingat ||
     suaraPengumuman !== awalSuaraPengumuman
-  const isDirty =
-    isDirtyProfil || isDirtyTema || isDirtyTicker || isDirtySuara
+  const isDirty = isDirtyProfil || isDirtyTema || isDirtyTicker || isDirtySuara
 
   useDirtyGuard(
     isDirty,
@@ -518,7 +507,9 @@ export function PengaturanClient({
       audioPreviewRef.current = audio
       await audio.play()
     } catch {
-      setInfoPratinjauSuara('Audio pratinjau tidak dapat diputar di peramban ini')
+      setInfoPratinjauSuara(
+        'Audio pratinjau tidak dapat diputar di peramban ini',
+      )
     }
   }
 
@@ -1329,7 +1320,9 @@ export function PengaturanClient({
 
           <div className="grid gap-3 rounded-lg border p-4">
             <div className="grid gap-1">
-              <h3 className="text-sm font-semibold">Thumbnail pratinjau tema</h3>
+              <h3 className="text-sm font-semibold">
+                Thumbnail pratinjau tema
+              </h3>
               <p className="text-xs text-muted-foreground">
                 Unggah gambar thumbnail khusus untuk kartu pratinjau tema di
                 halaman pengaturan ini.
@@ -1428,7 +1421,11 @@ export function PengaturanClient({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={kirimKecepatanTicker} noValidate className="grid gap-4">
+          <form
+            onSubmit={kirimKecepatanTicker}
+            noValidate
+            className="grid gap-4"
+          >
             {galatTicker && (
               <Alert variant="destructive" role="alert">
                 <AlertDescription>{galatTicker}</AlertDescription>
@@ -1502,7 +1499,11 @@ export function PengaturanClient({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={kirimPengaturanSuara} noValidate className="grid gap-5">
+          <form
+            onSubmit={kirimPengaturanSuara}
+            noValidate
+            className="grid gap-5"
+          >
             {galatSuara && (
               <Alert variant="destructive" role="alert">
                 <AlertDescription>{galatSuara}</AlertDescription>
@@ -1567,8 +1568,8 @@ export function PengaturanClient({
               </Button>
               {bunyiPengingat === 'mati' && (
                 <span className="text-xs text-muted-foreground">
-                  Pilih Bip lembut atau Nada pengingat untuk mendengarkan
-                  contoh bunyi.
+                  Pilih Bip lembut atau Nada pengingat untuk mendengarkan contoh
+                  bunyi.
                 </span>
               )}
             </div>

@@ -19,6 +19,7 @@ import { PanelInfo } from './PanelInfo'
 import type { KontrolMurottalProps } from './PanelInfo'
 import { StatusSinkron } from './StatusSinkron'
 import { Ticker } from './Ticker'
+import { cn } from '#/lib/utils'
 
 export type LayarNormalProps = {
   snapshot: TvSnapshot
@@ -75,122 +76,53 @@ export function LayarNormal({
     nowMs,
   )
   const punyaTicker =
-    Boolean(dukaTicker?.trim()) ||
-    snapshot.pengaturan.runningText.trim() !== ''
+    Boolean(dukaTicker?.trim()) || snapshot.pengaturan.runningText.trim() !== ''
 
   const TagJudul = sebagaiPratinjau ? 'p' : 'h1'
 
   return (
-    <div
-      style={{
-        position: 'relative',
-        height: '100%',
-        boxSizing: 'border-box',
-        padding: '64px 80px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 36,
-      }}
-    >
-      <header
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          gap: 48,
-        }}
-      >
-        <div style={{ minWidth: 0 }}>
-          <TagJudul
-            style={{
-              margin: 0,
-              fontSize: 46,
-              lineHeight: 1.15,
-              fontWeight: 700,
-              letterSpacing: '-0.01em',
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-            }}
-          >
+    <div className="relative h-full box-border py-16 px-20 flex flex-col gap-9">
+      <header className="flex justify-between items-start gap-12">
+        <div className="min-w-0">
+          <TagJudul className="m-0 text-[46px] leading-[1.15] font-bold tracking-[-0.01em] whitespace-nowrap overflow-hidden text-ellipsis">
             {snapshot.masjid.nama}
           </TagJudul>
-          <p
-            style={{
-              margin: '6px 0 0',
-              fontSize: 24,
-              lineHeight: 1.35,
-              color: t.muted,
-            }}
-          >
+          <p className="mt-1.5 mx-0 mb-0 text-2xl leading-[1.35] text-tv-muted">
             {snapshot.masjid.alamat}
           </p>
         </div>
-        <div style={{ textAlign: 'right', flexShrink: 0 }}>
-          <p
-            style={{
-              margin: 0,
-              fontSize: 36,
-              lineHeight: 1.2,
-              fontWeight: 600,
-            }}
-          >
+        <div className="text-right shrink-0">
+          <p className="m-0 text-4xl leading-[1.2] font-semibold">
             {formatTanggalPanjang(hariIni.tanggal)}
           </p>
           {hijri !== '' && (
-            <p
-              style={{
-                margin: '6px 0 0',
-                fontSize: 26,
-                lineHeight: 1.35,
-                fontWeight: 600,
-                color: t.accent,
-              }}
-            >
+            <p className="mt-1.5 mx-0 mb-0 text-[26px] leading-[1.35] font-semibold text-tv-accent">
               {hijri}
             </p>
           )}
         </div>
       </header>
 
-      <main style={{ flex: 1, minHeight: 0, display: 'flex', gap: 56 }}>
+      <main className="flex-1 min-h-0 flex gap-14">
         <section
-          style={{
-            flex: 1,
-            minWidth: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'center',
-            gap: 26,
-          }}
+          className="flex-1 min-w-0 flex flex-col justify-center gap-6.5"
           aria-label="Jam dan hitung mundur"
         >
-          <JamBesar jam={jam} detik={detik} t={t} />
-          <p
-            style={{
-              margin: 0,
-              display: 'flex',
-              alignItems: 'baseline',
-              gap: 28,
-            }}
-          >
+          <JamBesar jam={jam} detik={detik} />
+          <p className="m-0 flex items-baseline gap-7">
             <span
-              style={{
-                fontSize: 44,
-                fontWeight: 500,
-                color: isMenjelang ? t.accent : t.muted,
-              }}
+              className={cn(
+                'text-[44px] font-medium',
+                isMenjelang ? 'text-tv-accent' : 'text-tv-muted',
+              )}
             >
               {labelTarget}
             </span>
             <span
-              style={{
-                fontSize: isMenjelang ? 120 : 92,
-                lineHeight: 1,
-                fontWeight: 800,
-                letterSpacing: '-0.03em',
-                color: t.accent,
-              }}
+              className={cn(
+                isMenjelang ? 'text-[120px]' : 'text-[92px]',
+                'leading-none font-extrabold tracking-[-0.03em] text-tv-accent',
+              )}
             >
               {hitungMundur}
             </span>
@@ -230,8 +162,8 @@ export function LayarNormal({
         />
       ) : (
         basi && (
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <StatusSinkron basi={basi} t={t} />
+          <div className="flex justify-end">
+            <StatusSinkron basi={basi} />
           </div>
         )
       )}

@@ -11,30 +11,19 @@ export type BilahProgresProps = {
 
 export function BilahProgres({
   progres,
-  t,
   width = 900,
   height = 12,
 }: BilahProgresProps) {
   const persen = `${Math.round(Math.min(1, Math.max(0, progres)) * 1000) / 10}%`
   return (
     <div
-      style={{
-        width,
-        maxWidth: '100%',
-        height,
-        borderRadius: 999,
-        background: t.track,
-        overflow: 'hidden',
-      }}
+      className="max-w-full rounded-full overflow-hidden bg-tv-track"
+      style={{ width, height }}
       aria-hidden="true"
     >
       <div
-        style={{
-          width: persen,
-          height: '100%',
-          borderRadius: 999,
-          background: t.fill,
-        }}
+        className="h-full rounded-full bg-tv-fill"
+        style={{ width: persen }}
       />
     </div>
   )

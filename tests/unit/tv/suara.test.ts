@@ -45,7 +45,14 @@ describe('tentukanAksiSuara', () => {
       pengingat: null,
       pengumuman: null,
     })
-    expect(tentukanAksiSuara(IQAMAH_MS ? iqamahPada(65_000) : null, SALAT, 'mati', false)).toEqual({
+    expect(
+      tentukanAksiSuara(
+        IQAMAH_MS ? iqamahPada(65_000) : null,
+        SALAT,
+        'mati',
+        false,
+      ),
+    ).toEqual({
       pengingat: null,
       pengumuman: null,
     })

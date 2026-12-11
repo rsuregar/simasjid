@@ -356,7 +356,10 @@ export function QrisClient({
                 onBlur={() => validasiKolom('qris-penerima', form)}
               />
               {galatKolom['qris-penerima'] && (
-                <p id="qris-penerima-galat" className="text-xs text-destructive">
+                <p
+                  id="qris-penerima-galat"
+                  className="text-xs text-destructive"
+                >
                   {galatKolom['qris-penerima']}
                 </p>
               )}
@@ -445,7 +448,9 @@ export function QrisClient({
                       <span className="text-sm font-medium text-foreground">
                         {item.qrisPenerima || 'Penerima belum diisi'}
                       </span>
-                      <Badge variant={item.qrisTampil ? 'default' : 'secondary'}>
+                      <Badge
+                        variant={item.qrisTampil ? 'default' : 'secondary'}
+                      >
                         {item.qrisTampil ? 'Ditampilkan' : 'Disembunyikan'}
                       </Badge>
                     </div>

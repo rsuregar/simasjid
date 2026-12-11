@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
-import { TEMA } from '#/lib/tv/tema'
+import { TEMA, varsTema } from '#/lib/tv/tema'
+import type { TokenTema } from '#/lib/tv/tema'
 
 const POSISI_GESER = [
   [0, 0],
@@ -14,8 +15,7 @@ const POSISI_GESER = [
 const INTERVAL_GESER_MS = 600_000
 
 export type TvKanvasProps = {
-  bg?: string
-  color?: string
+  tema?: TokenTema
   nowMs?: number
   fotoLatarUrl?: string | null
   isFotoTema?: boolean
@@ -38,8 +38,7 @@ function skalaServer(): number {
 }
 
 export function TvKanvas({
-  bg = TEMA.zaitun.bg,
-  color = TEMA.zaitun.text,
+  tema = TEMA.zaitun,
   nowMs,
   fotoLatarUrl,
   isFotoTema = false,
@@ -70,32 +69,13 @@ export function TvKanvas({
   const [dx, dy] = POSISI_GESER[indeksGeser]
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: '#000',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        overflow: 'hidden',
-        cursor: 'none',
-      }}
-    >
+    <div className="fixed inset-0 bg-black flex items-center justify-center overflow-hidden cursor-none">
       <div
         data-testid="tv-kanvas"
+        className="relative w-480 h-270 shrink-0 overflow-hidden bg-tv-bg text-tv-text font-tv tabular-nums origin-center"
         style={{
-          position: 'relative',
-          width: 1920,
-          height: 1080,
-          flexShrink: 0,
-          overflow: 'hidden',
-          background: bg,
-          color,
-          fontFamily: "'Plus Jakarta Sans', sans-serif",
-          fontVariantNumeric: 'tabular-nums',
+          ...varsTema(tema),
           transform: `translate(${dx}px, ${dy}px) scale(${skala})`,
-          transformOrigin: 'center center',
         }}
       >
         {isFotoTema && fotoLatarUrl && (
@@ -105,35 +85,15 @@ export function TvKanvas({
               src={fotoLatarUrl}
               alt=""
               data-testid="tv-foto-latar"
-              style={{
-                position: 'absolute',
-                inset: 0,
-                width: '100%',
-                height: '100%',
-                objectFit: 'cover',
-              }}
+              className="absolute inset-0 w-full h-full object-cover"
             />
             <div
               aria-hidden="true"
-              style={{
-                position: 'absolute',
-                inset: 0,
-                background:
-                  'linear-gradient(180deg, rgba(10,12,10,0.72) 0%, rgba(10,12,10,0.86) 100%)',
-              }}
+              className="absolute inset-0 [background:linear-gradient(180deg,_rgba(10,12,10,0.72)_0%,_rgba(10,12,10,0.86)_100%)]"
             />
           </>
         )}
-        <div
-          style={{
-            position: 'relative',
-            zIndex: 1,
-            width: '100%',
-            height: '100%',
-          }}
-        >
-          {children}
-        </div>
+        <div className="relative z-1 w-full h-full">{children}</div>
       </div>
     </div>
   )

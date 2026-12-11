@@ -10,6 +10,32 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Token tema layar TV: nilai diisi via CSS variable `--tv-*` (lihat varsTema). */
+@theme inline {
+  --color-tv-text: var(--tv-text);
+  --color-tv-muted: var(--tv-muted);
+  --color-tv-accent: var(--tv-accent);
+  --color-tv-accent-solid: var(--tv-accentSolid);
+  --color-tv-clock: var(--tv-clock);
+  --color-tv-panel: var(--tv-panel);
+  --color-tv-border: var(--tv-border);
+  --color-tv-cell: var(--tv-cell);
+  --color-tv-past: var(--tv-past);
+  --color-tv-on-fill: var(--tv-onFill);
+  --color-tv-track: var(--tv-track);
+  --color-tv-dim: var(--tv-dim);
+  --font-tv: 'Plus Jakarta Sans', sans-serif;
+  --font-arab: 'Amiri', serif;
+}
+
+/* bg dan fill bisa berupa gradien, jadi memakai `background`, bukan warna. */
+@utility bg-tv-bg {
+  background: var(--tv-bg);
+}
+@utility bg-tv-fill {
+  background: var(--tv-fill);
+}
+
 * {
   box-sizing: border-box;
 }

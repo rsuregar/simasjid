@@ -53,10 +53,7 @@ function buatSnapshot(tambahan: Partial<TvSnapshot> = {}): TvSnapshot {
       runningText: 'Jaga kebersihan masjid',
       ...tambahan.pengaturan,
     },
-    jadwal: tambahan.jadwal ?? [
-      buatHari('2026-12-10'),
-      buatHari('2026-12-11'),
-    ],
+    jadwal: tambahan.jadwal ?? [buatHari('2026-12-10'), buatHari('2026-12-11')],
     ramadan: tambahan.ramadan ?? null,
     petugasJumat: tambahan.petugasJumat ?? null,
     agenda: tambahan.agenda ?? [],
@@ -195,13 +192,15 @@ describe('hitungTampilanNormal', () => {
 
     expect(hitungTampilanNormal(snap, KEADAAN_NORMAL, 0).slideIndex).toBe(0)
     expect(
-      hitungTampilanNormal(snap, KEADAAN_NORMAL, DURASI_SLIDE_MS - 1).slideIndex,
+      hitungTampilanNormal(snap, KEADAAN_NORMAL, DURASI_SLIDE_MS - 1)
+        .slideIndex,
     ).toBe(0)
     expect(
       hitungTampilanNormal(snap, KEADAAN_NORMAL, DURASI_SLIDE_MS).slideIndex,
     ).toBe(1)
     expect(
-      hitungTampilanNormal(snap, KEADAAN_NORMAL, DURASI_SLIDE_MS * 2).slideIndex,
+      hitungTampilanNormal(snap, KEADAAN_NORMAL, DURASI_SLIDE_MS * 2)
+        .slideIndex,
     ).toBe(0)
   })
 

@@ -1,36 +1,15 @@
 'use client'
 
-import type { TokenTema } from '#/lib/tv/tema'
-
 export type StatusSinkronProps = {
   basi: { sejak: string } | null
-  t: TokenTema
 }
 
-export function StatusSinkron({ basi, t }: StatusSinkronProps) {
+export function StatusSinkron({ basi }: StatusSinkronProps) {
   if (!basi) return null
 
   return (
-    <span
-      style={{
-        flexShrink: 0,
-        display: 'flex',
-        alignItems: 'center',
-        gap: 10,
-        fontSize: 22,
-        fontWeight: 600,
-        color: t.muted,
-      }}
-    >
-      <span
-        style={{
-          width: 14,
-          height: 14,
-          borderRadius: 999,
-          background: '#F5A623',
-        }}
-        aria-hidden="true"
-      />
+    <span className="shrink-0 flex items-center gap-2.5 text-[22px] font-semibold text-tv-muted">
+      <span className="size-3.5 rounded-full bg-[#F5A623]" aria-hidden="true" />
       Offline · data per {basi.sejak}
     </span>
   )

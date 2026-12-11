@@ -21,7 +21,6 @@ export function LayarRedup({
   keadaan,
   nowMs,
   basi,
-  t,
 }: LayarRedupProps) {
   const zona = snapshot.masjid.zonaWaktu
   const jam = jamDiZona(nowMs, zona).slice(0, 5)
@@ -35,81 +34,29 @@ export function LayarRedup({
     : 'Mohon matikan atau senyapkan HP'
 
   return (
-    <div
-      style={{
-        position: 'absolute',
-        inset: 0,
-        boxSizing: 'border-box',
-        padding: '64px 80px',
-        display: 'flex',
-        flexDirection: 'column',
-        background: t.dim,
-        color: '#8E9A9C',
-      }}
-    >
-      <main
-        style={{
-          flex: 1,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 22,
-          textAlign: 'center',
-        }}
-      >
+    <div className="absolute inset-0 box-border py-16 px-20 flex flex-col bg-tv-dim text-[#8E9A9C]">
+      <main className="flex-1 flex flex-col items-center justify-center gap-5.5 text-center">
         {isJumat && (
-          <p
-            style={{
-              margin: 0,
-              fontSize: 30,
-              fontWeight: 700,
-              letterSpacing: '0.12em',
-              textTransform: 'uppercase',
-            }}
-          >
+          <p className="m-0 text-3xl font-bold tracking-[0.12em] uppercase">
             {formatTanggalPanjang(tanggal)}
           </p>
         )}
-        <h1
-          style={{
-            margin: 0,
-            fontSize: 60,
-            lineHeight: 1.15,
-            fontWeight: 700,
-            color: '#C3CCCE',
-          }}
-        >
+        <h1 className="m-0 text-6xl leading-[1.15] font-bold text-[#C3CCCE]">
           {judul}
         </h1>
-        <p style={{ margin: 0, fontSize: 40, lineHeight: 1.3 }}>{pesan}</p>
+        <p className="m-0 text-[40px] leading-[1.3]">{pesan}</p>
         {isJumat && snapshot.petugasJumat?.khatib && (
-          <p
-            style={{
-              margin: '8px 0 0',
-              fontSize: 34,
-              lineHeight: 1.3,
-              fontWeight: 600,
-              color: '#C3CCCE',
-            }}
-          >
+          <p className="mt-2 mx-0 mb-0 text-[34px] leading-[1.3] font-semibold text-[#C3CCCE]">
             Khatib: {snapshot.petugasJumat.khatib}
           </p>
         )}
       </main>
 
-      <footer
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'baseline',
-          fontSize: 28,
-        }}
-      >
+      <footer className="flex justify-between items-baseline text-[28px]">
         <span>{snapshot.masjid.nama}</span>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 24 }}>
-          <StatusSinkron basi={basi} t={t} />
-          <span style={{ fontSize: 40, fontWeight: 700 }}>{jam}</span>
+        <div className="flex items-baseline gap-6">
+          <StatusSinkron basi={basi} />
+          <span className="text-[40px] font-bold">{jam}</span>
         </div>
       </footer>
     </div>

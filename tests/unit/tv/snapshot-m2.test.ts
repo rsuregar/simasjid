@@ -1,11 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { buatDbUji } from '../db/helper'
-import {
-  agenda,
-  pengumuman,
-  petugasJumat,
-  tayangan,
-} from '#/lib/db/schema'
+import { agenda, pengumuman, petugasJumat, tayangan } from '#/lib/db/schema'
 import { simpanMasjid } from '#/lib/masjid/repo'
 import { buatSnapshot } from '#/lib/tv/snapshot'
 

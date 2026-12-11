@@ -1,9 +1,4 @@
-import {
-  jamDiZona,
-  keEpoch,
-  tambahHari,
-  tanggalDiZona,
-} from '#/lib/waktu/zona'
+import { jamDiZona, keEpoch, tambahHari, tanggalDiZona } from '#/lib/waktu/zona'
 import type { ZonaWaktu } from '#/lib/waktu/zona'
 
 export function zonaAtauBawaan(zona?: string | null): ZonaWaktu {
@@ -49,10 +44,7 @@ export function formatTanggalPanjang(tanggal: string): string {
   }).format(d)
 }
 
-export function formatWaktuZona(
-  nilai: Date | string,
-  zona: ZonaWaktu,
-): string {
+export function formatWaktuZona(nilai: Date | string, zona: ZonaWaktu): string {
   const d = nilai instanceof Date ? nilai : new Date(nilai)
   if (Number.isNaN(d.getTime())) return '-'
   const teks = new Intl.DateTimeFormat('id-ID', {
@@ -97,10 +89,7 @@ export function dariDatetimeLocal(
   return new Date(ms).toISOString()
 }
 
-export function empatJumatBerikutnya(
-  nowMs: number,
-  zona: ZonaWaktu,
-): string[] {
+export function empatJumatBerikutnya(nowMs: number, zona: ZonaWaktu): string[] {
   const hariIni = tanggalDiZona(nowMs, zona)
   const hasil: string[] = []
   for (let i = 0; i < 28 && hasil.length < 4; i++) {

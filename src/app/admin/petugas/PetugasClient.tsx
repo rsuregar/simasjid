@@ -325,8 +325,8 @@ export function PetugasClient({
             </h2>
           </CardTitle>
           <CardDescription>
-            Pilih salah satu dari 4 Jumat berikutnya atau masukkan tanggal
-            Jumat secara manual.
+            Pilih salah satu dari 4 Jumat berikutnya atau masukkan tanggal Jumat
+            secara manual.
           </CardDescription>
         </CardHeader>
         <CardContent>

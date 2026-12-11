@@ -25,7 +25,6 @@ export function LayarDuka({
   keadaan,
   nowMs,
   basi,
-  t,
 }: LayarDukaProps) {
   const zona = snapshot.masjid.zonaWaktu
   const jam = jamDiZona(nowMs, zona).slice(0, 5)
@@ -40,126 +39,46 @@ export function LayarDuka({
   return (
     <div
       data-testid="layar-duka"
-      style={{
-        position: 'absolute',
-        inset: 0,
-        boxSizing: 'border-box',
-        padding: '64px 80px',
-        background: '#0F1211',
-        color: '#EEF2F0',
-        display: 'flex',
-        flexDirection: 'column',
-      }}
+      className="absolute inset-0 box-border py-16 px-20 bg-[#0F1211] text-[#EEF2F0] flex flex-col"
     >
-      <main
-        style={{
-          flex: 1,
-          minHeight: 0,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          textAlign: 'center',
-          gap: 20,
-        }}
-      >
+      <main className="flex-1 min-h-0 flex flex-col items-center justify-center text-center gap-5">
         <p
           lang="ar"
           dir="rtl"
-          style={{
-            margin: 0,
-            fontFamily: "'Amiri', serif",
-            fontSize: 60,
-            lineHeight: 1.5,
-            color: '#D8C7A0',
-          }}
+          className="m-0 text-6xl leading-normal text-[#D8C7A0] font-arab"
         >
           إِنَّا لِلَّٰهِ وَإِنَّا إِلَيْهِ رَاجِعُونَ
         </p>
-        <p
-          style={{
-            margin: 0,
-            fontSize: 32,
-            fontWeight: 600,
-            color: '#A6B2AD',
-          }}
-        >
+        <p className="m-0 text-[32px] font-semibold text-[#A6B2AD]">
           Innalillahi wa inna ilaihi raji&apos;un
         </p>
-        <p
-          style={{
-            margin: '16px 0 0',
-            fontSize: 34,
-            fontWeight: 500,
-            color: '#A6B2AD',
-          }}
-        >
+        <p className="mt-4 mx-0 mb-0 text-[34px] font-medium text-[#A6B2AD]">
           Telah berpulang ke rahmatullah
         </p>
-        <h1
-          style={{
-            margin: 0,
-            fontSize: 74,
-            lineHeight: 1.15,
-            fontWeight: 800,
-            color: '#FFFFFF',
-            letterSpacing: '-0.02em',
-          }}
-        >
+        <h1 className="m-0 text-[74px] leading-[1.15] font-extrabold text-white tracking-[-0.02em]">
           {duka.namaAlmarhum}
         </h1>
         {duka.keteranganDuka && (
-          <p
-            style={{
-              margin: 0,
-              fontSize: 34,
-              fontWeight: 600,
-              color: '#D4DCD9',
-            }}
-          >
+          <p className="m-0 text-[34px] font-semibold text-[#D4DCD9]">
             {duka.keteranganDuka}
           </p>
         )}
-        <p
-          style={{
-            margin: '8px 0 0',
-            fontSize: 36,
-            lineHeight: 1.45,
-            color: '#C5CECA',
-            maxWidth: 1400,
-          }}
-        >
+        <p className="mt-2 mx-0 mb-0 text-4xl leading-[1.45] text-[#C5CECA] max-w-350">
           {duka.isi}
         </p>
       </main>
 
-      <footer
-        style={{
-          paddingTop: 28,
-          borderTop: '1px solid rgba(238,242,240,0.14)',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'baseline',
-          gap: 32,
-        }}
-      >
-        <span style={{ fontSize: 28, color: '#9BA8A3', fontWeight: 500 }}>
+      <footer className="pt-7 border-t border-t-[rgba(238,242,240,0.14)] flex justify-between items-baseline gap-8">
+        <span className="text-[28px] text-[#9BA8A3] font-medium">
           Kabar duka · {snapshot.masjid.nama}
         </span>
 
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 36 }}>
-          <StatusSinkron basi={basi} t={t} />
-          <span style={{ fontSize: 30, fontWeight: 600, color: '#D8C7A0' }}>
+        <div className="flex items-baseline gap-9">
+          <StatusSinkron basi={basi} />
+          <span className="text-3xl font-semibold text-[#D8C7A0]">
             Menuju {namaTarget} · {hitungMundur}
           </span>
-          <span
-            style={{
-              fontSize: 56,
-              fontWeight: 800,
-              color: '#FFFFFF',
-              letterSpacing: '-0.02em',
-            }}
-          >
+          <span className="text-[56px] font-extrabold text-white tracking-[-0.02em]">
             {jam}
           </span>
         </div>
