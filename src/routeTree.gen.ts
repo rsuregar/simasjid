@@ -12,9 +12,11 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as MasukRouteImport } from './routes/masuk'
 import { Route as PemulihanRouteImport } from './routes/pemulihan'
+import { Route as SetupRouteImport } from './routes/setup'
 import { Route as ApiTvRouteImport } from './routes/api/tv'
 import { Route as ApiWaktuRouteImport } from './routes/api/waktu'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiCronHarianRouteImport } from './routes/api/cron/harian'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -29,6 +31,11 @@ const MasukRoute = MasukRouteImport.update({
 const PemulihanRoute = PemulihanRouteImport.update({
   id: '/pemulihan',
   path: '/pemulihan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SetupRoute = SetupRouteImport.update({
+  id: '/setup',
+  path: '/setup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiTvRoute = ApiTvRouteImport.update({
@@ -46,55 +53,85 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCronHarianRoute = ApiCronHarianRouteImport.update({
+  id: '/api/cron/harian',
+  path: '/api/cron/harian',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/masuk': typeof MasukRoute
   '/pemulihan': typeof PemulihanRoute
+  '/setup': typeof SetupRoute
   '/api/tv': typeof ApiTvRoute
   '/api/waktu': typeof ApiWaktuRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/cron/harian': typeof ApiCronHarianRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/masuk': typeof MasukRoute
   '/pemulihan': typeof PemulihanRoute
+  '/setup': typeof SetupRoute
   '/api/tv': typeof ApiTvRoute
   '/api/waktu': typeof ApiWaktuRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/cron/harian': typeof ApiCronHarianRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/masuk': typeof MasukRoute
   '/pemulihan': typeof PemulihanRoute
+  '/setup': typeof SetupRoute
   '/api/tv': typeof ApiTvRoute
   '/api/waktu': typeof ApiWaktuRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/cron/harian': typeof ApiCronHarianRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/masuk' | '/pemulihan' | '/api/tv' | '/api/waktu' | '/api/auth/$'
+    | '/'
+    | '/masuk'
+    | '/pemulihan'
+    | '/setup'
+    | '/api/tv'
+    | '/api/waktu'
+    | '/api/auth/$'
+    | '/api/cron/harian'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/masuk' | '/pemulihan' | '/api/tv' | '/api/waktu' | '/api/auth/$'
+  to:
+    | '/'
+    | '/masuk'
+    | '/pemulihan'
+    | '/setup'
+    | '/api/tv'
+    | '/api/waktu'
+    | '/api/auth/$'
+    | '/api/cron/harian'
   id:
     | '__root__'
     | '/'
     | '/masuk'
     | '/pemulihan'
+    | '/setup'
     | '/api/tv'
     | '/api/waktu'
     | '/api/auth/$'
+    | '/api/cron/harian'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   MasukRoute: typeof MasukRoute
   PemulihanRoute: typeof PemulihanRoute
+  SetupRoute: typeof SetupRoute
   ApiTvRoute: typeof ApiTvRoute
   ApiWaktuRoute: typeof ApiWaktuRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiCronHarianRoute: typeof ApiCronHarianRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -120,6 +157,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PemulihanRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/setup': {
+      id: '/setup'
+      path: '/setup'
+      fullPath: '/setup'
+      preLoaderRoute: typeof SetupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/tv': {
       id: '/api/tv'
       path: '/api/tv'
@@ -141,6 +185,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/cron/harian': {
+      id: '/api/cron/harian'
+      path: '/api/cron/harian'
+      fullPath: '/api/cron/harian'
+      preLoaderRoute: typeof ApiCronHarianRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -148,9 +199,11 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   MasukRoute: MasukRoute,
   PemulihanRoute: PemulihanRoute,
+  SetupRoute: SetupRoute,
   ApiTvRoute: ApiTvRoute,
   ApiWaktuRoute: ApiWaktuRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiCronHarianRoute: ApiCronHarianRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
