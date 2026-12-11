@@ -16,7 +16,9 @@ export async function simpanMasjid(
   const { id: _id, ...ubah } = patch
   // Insert dulu akan gagal di kolom NOT NULL walau baris sudah ada, jadi
   // perbarui dahulu dan buat baru hanya bila belum ada.
-  if (await bacaMasjid(db)) {
+  const ada = await bacaMasjid(db)
+  if (ada) {
+    if (Object.keys(ubah).length === 0) return ada
     const [baris] = await db
       .update(masjid)
       .set(ubah)

@@ -1,4 +1,4 @@
-import { between } from 'drizzle-orm'
+import { between, gte } from 'drizzle-orm'
 import type { Db } from '#/lib/db/types'
 import { jadwalSalat, ramadan } from '#/lib/db/schema'
 import * as equran from '#/lib/equran/client'
@@ -49,7 +49,8 @@ async function sinkronBulan(
         bulan,
         tahun,
       )
-    } catch {
+    } catch (err) {
+      console.warn('[sinkron] jadwal bulan gagal diambil', err)
       dariKemenag = [] // gagal apa pun: data lama tidak disentuh
     }
   }
@@ -88,10 +89,20 @@ async function jalankan(
   nowMs: number,
   client: EquranClient,
   paksa: boolean,
+  lokasiBerubah: boolean,
 ): Promise<HasilSinkron> {
   const m = await bacaMasjid(db)
   if (!m) throw new Error('Masjid belum diatur')
   const now = new Date(nowMs)
+
+  if (lokasiBerubah) {
+    // Jadwal kota lama tidak boleh bertahan; baris sebelum hari ini dipertahankan.
+    await db
+      .delete(jadwalSalat)
+      .where(
+        gte(jadwalSalat.tanggal, tanggalDiZona(nowMs, m.zonaWaktu as never)),
+      )
+  }
 
   const [tahun0, bulan0] = tanggalDiZona(nowMs, m.zonaWaktu as never)
     .split('-')
@@ -112,18 +123,20 @@ async function jalankan(
 
   let hasilRamadan: HasilSinkron['ramadan'] = 'tidak-ada'
   if (m.provinsi && m.kabkota) {
+    let r: Awaited<ReturnType<EquranClient['ambilImsakiyah']>> | undefined
     try {
-      const r = await client.ambilImsakiyah(m.provinsi, m.kabkota)
-      if (r) {
-        const baris = { ...r, diambilPada: now }
-        await db
-          .insert(ramadan)
-          .values(baris)
-          .onConflictDoUpdate({ target: ramadan.tahunHijriah, set: baris })
-        hasilRamadan = 'diperbarui'
-      }
-    } catch {
+      r = await client.ambilImsakiyah(m.provinsi, m.kabkota)
+    } catch (err) {
+      console.warn('[sinkron] imsakiyah gagal diambil', err)
       hasilRamadan = 'gagal'
+    }
+    if (r) {
+      const baris = { ...r, diambilPada: now }
+      await db
+        .insert(ramadan)
+        .values(baris)
+        .onConflictDoUpdate({ target: ramadan.tahunHijriah, set: baris })
+      hasilRamadan = 'diperbarui'
     }
   }
 
@@ -142,14 +155,19 @@ export function sinkronJadwal(
   nowMs: number,
   client: EquranClient = equran,
 ): Promise<HasilSinkron> {
-  return jalankan(db, nowMs, client, false)
+  return jalankan(db, nowMs, client, false, false)
 }
 
-/** Seperti `sinkronJadwal` tetapi tidak melewati bulan yang sudah lengkap. */
+/**
+ * Seperti `sinkronJadwal` tetapi tidak melewati bulan yang sudah lengkap.
+ * `lokasiBerubah` menghapus jadwal mulai hari ini lebih dulu agar tidak ada
+ * waktu kota lama tersisa bila pengambilan gagal.
+ */
 export function ambilUlang(
   db: Db,
   nowMs: number,
   client: EquranClient = equran,
+  opsi: { lokasiBerubah?: boolean } = {},
 ): Promise<HasilSinkron> {
-  return jalankan(db, nowMs, client, true)
+  return jalankan(db, nowMs, client, true, opsi.lokasiBerubah ?? false)
 }

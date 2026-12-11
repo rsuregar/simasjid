@@ -4,7 +4,7 @@ import { buatDbUji } from '../db/helper'
 import { jadwalSalat, ramadan } from '#/lib/db/schema'
 import { EquranGagal } from '#/lib/equran/client'
 import { hitungJadwal } from '#/lib/jadwal/hitung'
-import { sinkronJadwal } from '#/lib/jadwal/sinkron'
+import { ambilUlang, sinkronJadwal } from '#/lib/jadwal/sinkron'
 import type { EquranClient } from '#/lib/jadwal/sinkron'
 import type { JadwalHari } from '#/lib/jadwal/types'
 import { bacaMasjid, simpanMasjid } from '#/lib/masjid/repo'
@@ -28,7 +28,11 @@ function bulanKemenag(tahun: number, bulan: number, n: number): JadwalHari[] {
 function klienOk(): EquranClient {
   return {
     ambilJadwalBulan: vi.fn(async (_p, _k, bulan, tahun) =>
-      bulanKemenag(tahun, bulan, new Date(Date.UTC(tahun, bulan, 0)).getUTCDate()),
+      bulanKemenag(
+        tahun,
+        bulan,
+        new Date(Date.UTC(tahun, bulan, 0)).getUTCDate(),
+      ),
     ),
     ambilImsakiyah: vi.fn(async () => ({
       tahunHijriah: 1448,
@@ -154,8 +158,68 @@ describe('sinkronJadwal', () => {
     expect(client.ambilJadwalBulan).not.toHaveBeenCalled()
   })
 
-  it('Desember → bulan depan Januari tahun berikutnya', async () => {
-    const r = await sinkronJadwal(t.db, SEKARANG, klienOk())
-    expect(r.bulan[1]).toMatchObject({ tahun: 2027, bulan: 1 })
+  describe('ambilUlang', () => {
+    it('bulan lengkap kemenag tetap diambil ulang dan baris diganti', async () => {
+      await sinkronJadwal(t.db, SEKARANG, klienOk())
+      const client = klienOk()
+      client.ambilJadwalBulan = vi.fn(async (_p, _k, bulan, tahun) =>
+        bulanKemenag(
+          tahun,
+          bulan,
+          new Date(Date.UTC(tahun, bulan, 0)).getUTCDate(),
+        ).map((j) => ({ ...j, subuh: '04:30' })),
+      )
+      const r = await ambilUlang(t.db, SEKARANG, client)
+      expect(client.ambilJadwalBulan).toHaveBeenCalledTimes(2)
+      expect(r.bulan.map((b) => b.hasil)).toEqual(['kemenag', 'kemenag'])
+      expect((await semua()).every((b) => b.subuh === '04:30')).toBe(true)
+    })
+
+    async function isiKotaLama() {
+      await sinkronJadwal(t.db, SEKARANG, klienOk())
+      await simpanMasjid(t.db, { lat: -7.8, lng: 110.4 })
+    }
+
+    it('lokasiBerubah + gagal → baris hitung dari koordinat baru, lampau utuh', async () => {
+      await isiKotaLama()
+      await ambilUlang(t.db, SEKARANG, klienGagal(), { lokasiBerubah: true })
+      const baris = await semua()
+      expect(baris).toHaveLength(62)
+      const lampau = baris.filter((b) => b.tanggal < '2026-12-11')
+      expect(lampau).toHaveLength(10)
+      expect(lampau.every((b) => b.sumber === 'kemenag')).toBe(true)
+      const mulaiHariIni = baris.filter((b) => b.tanggal >= '2026-12-11')
+      expect(mulaiHariIni.every((b) => b.sumber === 'hitung')).toBe(true)
+      const b = mulaiHariIni.find((x) => x.tanggal === '2026-12-20')
+      const harapan = hitungJadwal('2026-12-20', -7.8, 110.4, 'Asia/Jakarta')
+      expect(b?.subuh).toBe(harapan.subuh)
+      expect(b?.maghrib).toBe(harapan.maghrib)
+    })
+
+    it('lokasiBerubah + sukses → baris kemenag baru', async () => {
+      await isiKotaLama()
+      const client = klienOk()
+      client.ambilJadwalBulan = vi.fn(async (_p, _k, bulan, tahun) =>
+        bulanKemenag(
+          tahun,
+          bulan,
+          new Date(Date.UTC(tahun, bulan, 0)).getUTCDate(),
+        ).map((j) => ({ ...j, subuh: '04:45' })),
+      )
+      await ambilUlang(t.db, SEKARANG, client, { lokasiBerubah: true })
+      const baris = await semua()
+      expect(baris).toHaveLength(62)
+      expect(baris.every((b) => b.sumber === 'kemenag')).toBe(true)
+      expect(
+        baris
+          .filter((b) => b.tanggal >= '2026-12-11')
+          .every((b) => b.subuh === '04:45'),
+      ).toBe(true)
+    })
+  })
+
+  it('simpanMasjid dengan patch kosong mengembalikan baris saat ini', async () => {
+    const m = await simpanMasjid(t.db, {})
+    expect(m.nama).toBe('Al Akhyar')
   })
 })
