@@ -11,7 +11,10 @@ export function geserJam(jam: string, menit: number): string {
   return `${hh}:${mm}`
 }
 
-/** `dhuha` ikut koreksi `terbit`; `imsak` ikut `subuh` kecuali dikoreksi sendiri. */
+/**
+ * `dhuha` ikut koreksi `terbit`; `imsak` ikut `subuh` kecuali dikoreksi sendiri.
+ * Koreksi imsak 0 dianggap tidak dikoreksi, karena form menyimpan semua isian.
+ */
 export function terapkanKoreksi(
   hari: JadwalHari,
   koreksi: KoreksiMenit,
@@ -28,6 +31,6 @@ export function terapkanKoreksi(
   geser('ashar', 'ashar')
   geser('maghrib', 'maghrib')
   geser('isya', 'isya')
-  geser('imsak', koreksi.imsak === undefined ? 'subuh' : 'imsak')
+  geser('imsak', koreksi.imsak ? 'imsak' : 'subuh')
   return hasil
 }

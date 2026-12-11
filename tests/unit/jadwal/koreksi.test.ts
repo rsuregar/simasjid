@@ -40,6 +40,7 @@ describe('terapkanKoreksi', () => {
   it('imsak ikut subuh, kecuali dikoreksi sendiri', () => {
     expect(terapkanKoreksi(hari, { subuh: 2 }).imsak).toBe('04:10')
     expect(terapkanKoreksi(hari, { subuh: 2, imsak: -1 }).imsak).toBe('04:07')
+    expect(terapkanKoreksi(hari, { subuh: 2, imsak: 0 }).imsak).toBe('04:10')
   })
   it('tanpa koreksi hasilnya sama', () => {
     expect(terapkanKoreksi(hari, {})).toEqual(hari)
