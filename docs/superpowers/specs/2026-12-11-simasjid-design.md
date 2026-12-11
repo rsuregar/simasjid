@@ -1,6 +1,6 @@
 # SiMasjid — PRD dan desain
 
-Tanggal: 11 Desember 2026 · Status: siap disetujui
+Tanggal: 11 Desember 2026 · Diperbarui: 12 Desember 2026 (playlist siaran, kontrol murottal, status implementasi) · Status: siap disetujui
 
 Aplikasi manajemen masjid open source dengan layar informasi untuk TV. Satu masjid men-deploy satu
 salinan sendiri di Vercel Hobby dengan database Neon gratis, tanpa biaya bulanan.
@@ -168,7 +168,7 @@ Akibat untuk desain:
 | `/admin/agenda` | Admin, Editor | Agenda/kajian |
 | `/admin/tayangan` | Admin, Editor | Teks, poster, ayat, doa, running text |
 | `/admin/qris` | Admin, Bendahara | Gambar QRIS infaq dan sakelar tampil di TV (§8.5) |
-| `/admin/siaran` | Admin, Editor | Jadwal kajian YouTube dan murottal (§8.10) |
+| `/admin/siaran` | Admin, Editor | Jadwal dan playlist kajian YouTube dan murottal (§8.10) |
 | `/admin/pengumuman` | Admin, Editor | Pengumuman darurat dan kabar duka layar penuh (§8.11) |
 | `/admin/kas` | Admin, Bendahara | Transaksi, kategori, laporan, ekspor CSV |
 | `/admin/pengaturan` | Admin | Profil masjid, lokasi, pengguna |
@@ -205,12 +205,15 @@ TV ──► hitung status (normal/adzan/iqamah/salat) dari snapshot + jam lokal
   - agenda 30 hari ke depan;
   - semua tayangan aktif beserta tanggal mulai/selesai (TV menyaring sendiri berdasarkan tanggal);
   - ringkasan kas;
-  - siaran aktif (definisi hari/jam; TV menghitung jendelanya sendiri) beserta URL audio murottal;
+  - siaran aktif: kejadian untuk hari ini dan besok (server menghitung jadwal dan perulangannya),
+    beserta daftar putar (video atau surat) dan URL audio tiap surat murottal. TV yang offline
+    lebih dari sehari tidak mendapat kejadian siaran baru, jadi layarnya kembali normal;
   - pengumuman darurat/duka yang `selesai`-nya belum lewat;
   - profil masjid (termasuk `bunyi_pengingat` dan `suara_pengumuman`);
   - `generatedAt`.
 - Field baru hanya ditambahkan, tidak diubah maknanya; TV memperlakukan field yang tidak ada sebagai
-  kosong, jadi `versi` snapshot tetap 1 selama penambahan itu.
+  kosong, jadi `versi` snapshot tetap 1 selama penambahan itu. Contoh: `siaran[].daftar` (playlist);
+  snapshot lama tanpa field itu dibaca sebagai siaran satu item.
 - **Jam TV.** Jam STB sering salah.
   - TV memanggil `/api/waktu` (tanpa cache, tanpa DB) saat mulai dan tiap 30 menit, lalu menyimpan
     selisihnya.
@@ -274,7 +277,7 @@ Tabel Better Auth (`user`, `session`, `account`, `verification`) dibuat sesuai d
 | `petugas_jumat` | tanggal (unik, harus Jumat), khatib, imam, muadzin, tema | |
 | `agenda` | judul, mulai (timestamptz), selesai, pemateri, tempat, catatan, tayang_di_tv, berulang (`tidak`\|`mingguan`), berulang_sampai (opsional), dihapus_pada | Kajian rutin pekanan cukup diisi sekali; kemunculan dihitung saat membuat snapshot |
 | `tayangan` | jenis (`teks`\|`poster`\|`ayat`\|`doa`), judul, isi, gambar_url, lebar, tinggi, sorot, teks_arab, terjemahan, rujukan, mulai_tanggal, selesai_tanggal (opsional), urutan, aktif, dihapus_pada | Ayat/doa **disalin** dari equran.id saat disimpan |
-| `siaran` | jenis (`youtube`\|`murottal`), judul, youtube_url, youtube_id, youtube_live (bool), qari (`01`–`06`), surat (int[] berurutan), hari (int[] 0–6, kosong = sekali), tanggal (untuk sekali), jam_mulai, jam_selesai (waktu masjid), aktif, dihapus_pada | Jendela tayang tidak boleh tumpang tindih (dicek saat simpan) |
+| `siaran` | jenis (`youtube`\|`murottal`), judul, pemateri (opsional), video_id, url, is_siaran_langsung (bool), qari (`01`–`06`), qari_nama, surat_nomor, surat_nama, **daftar** (jsonb, daftar putar maksimal 30 item: `{videoId, judul}` atau `{suratNomor, suratNama}`), mulai (timestamptz), selesai (timestamptz), berulang (`tidak`\|`harian`\|`mingguan`), berulang_sampai (tanggal, opsional), aktif, dihapus_pada, dibuat_pada | Jendela tayang tidak boleh tumpang tindih, termasuk perulangan (dicek saat simpan). Item pertama `daftar` disalin ke kolom tunggal (video_id, surat_nomor, surat_nama); `daftar` kosong = siaran tunggal, dibaca sebagai playlist satu item |
 | `pengumuman` | jenis (`darurat`\|`duka`), judul, isi, nama_almarhum, keterangan_duka, mulai (timestamptz), selesai (timestamptz), dibuat_oleh, dihentikan_pada | Hanya satu `darurat` aktif pada satu waktu |
 | `kas_pos` | nama, saldo_awal (bigint), saldo_awal_tanggal, urutan, aktif | Seed: "Kas umum". Contoh lain: "Dana pembangunan", "Rekening bank" [Pemilik: beberapa pos] |
 | `kas_kategori` | nama, jenis (`masuk`\|`keluar`), aktif | Seed: Infaq Jumat, Kotak amal, Donatur, Listrik & air, Kebersihan, Honor petugas, Kegiatan, Lain-lain |
@@ -483,20 +486,48 @@ kosong.
 
 ### 8.10 Siaran: kajian YouTube dan murottal (`/admin/siaran`)
 
-Satu daftar jadwal siaran. Setiap siaran punya hari (Senin–Ahad, boleh beberapa) **atau** satu
-tanggal, jam mulai, dan jam selesai. Jendela tidak boleh melewati tengah malam (jam selesai harus
-setelah jam mulai di hari yang sama).
+Satu daftar jadwal siaran. Setiap siaran punya judul, **waktu mulai** dan **waktu selesai** (tanggal
+dan jam waktu masjid; satu sesi paling lama 12 jam dan boleh melewati tengah malam), serta
+perulangan: tidak berulang, harian, atau mingguan (pada hari yang sama dengan waktu mulai) dengan
+batas "berulang sampai" yang opsional. Siaran bisa dinonaktifkan tanpa dihapus. Form punya dua tab:
+YouTube Kajian dan Murottal Al-Quran.
 - **Kajian YouTube**: tempel tautan YouTube berisi ID video (`watch?v=…`, `youtu.be/…`, atau
   `/live/…`). Tautan `/live/…` menandai `youtube_live`. Tautan live channel tanpa ID video (misalnya
   `/@nama/live`) belum didukung di v1; form menjelaskan cara mengambil tautan siaran yang spesifik.
   Server memeriksa tautan lewat oEmbed YouTube (tanpa API key) dan mengisi judul otomatis.
   Video yang pemiliknya melarang embed ditolak dengan pesan "Video ini tidak boleh diputar di luar
   YouTube. Pilih video lain".
-- **Murottal**: pilih qari (6 qari dari equran.id) dan satu atau beberapa surat berurutan (misalnya
-  Al-Kahfi). Bila surat habis sebelum jam selesai, daftar diulang dari awal.
+- **Murottal**: pilih qari (6 qari dari equran.id) dan satu atau beberapa surat (misalnya Al-Kahfi)
+  dari daftar 114 surat lengkap dengan jumlah ayatnya. Form menyediakan pratinjau audio surat yang
+  dipilih.
 - Teks bantuan di form: "Siaran berhenti otomatis 10 menit sebelum adzan dan baru boleh lanjut
   setelah salat selesai." dan untuk YouTube: "Video dari channel yang dimonetisasi bisa menampilkan
   iklan."
+
+**Playlist.** Satu siaran boleh memuat beberapa video YouTube atau beberapa surat murottal yang
+diputar berurutan; setelah item terakhir, daftar diulang dari awal sampai jam selesai (§9.2c,
+§9.2d). **[Pemilik]**
+- Pengurus menyusun daftar dengan tombol "Tambah ke playlist". YouTube: tempel tautan, tekan "Cek
+  video", lalu tambahkan (ID dan judul video diambil dari YouTube). Murottal: pilih surat, lalu
+  tambahkan.
+- Daftar menampilkan nomor urut, gambar mini video (YouTube) atau jumlah ayat (murottal), dan tombol
+  Naikkan, Turunkan, serta Hapus di tiap baris (target sentuh ≥ 44 px). Setelah tiap aksi, fokus
+  papan tombol tetap di baris yang sama (atau pindah ke tombol sebaliknya bila tombolnya menjadi
+  nonaktif, atau ke kolom tambah bila daftar kosong), dan perubahannya diumumkan ke pembaca layar.
+- Maksimal 30 item per siaran. Item ganda ditolak ("Item ini sudah ada di playlist"; video dikenali
+  dari ID videonya, surat dari nomornya), begitu pula penambahan pada daftar penuh ("Playlist sudah
+  penuh (maksimal 30 item)"). Siaran langsung tidak bisa masuk playlist; saklar "Siaran langsung"
+  terkunci selama daftar berisi.
+- Satu qari berlaku untuk semua surat dalam satu siaran murottal.
+- Pada siaran berplaylist, tautan atau surat yang masih terisi di pemilih tetapi belum ditambahkan
+  tidak ikut tersimpan. Karena itu "Simpan siaran" ditolak dengan pesan yang menyebut isian itu
+  (contoh: `Surat "Yasin" belum ditambahkan ke playlist. Klik "Tambah ke playlist" untuk
+  memasukkannya.`) dan isian tidak hilang.
+- Berpindah antara tab YouTube dan Murottal tidak menghapus daftar yang sedang disusun; hanya daftar
+  tab yang aktif yang disimpan.
+- Item pertama daftar disalin ke kolom tunggal siaran (video atau surat) supaya pembaca lama tetap
+  bisa membacanya. Siaran lama tanpa daftar dibaca sebagai playlist satu item. Judul siaran menjadi
+  judul kartu playlist di TV; pada murottal, judul terisi otomatis dari surat pertama.
 
 1. Diberikan siaran murottal Kamis 19:45–21:00 dan Isya 19:27 (iqamah 10, salat 10), maka murottal
    mulai 19:47 (setelah `salat` selesai), bukan 19:45.
@@ -504,8 +535,20 @@ setelah jam mulai di hari yang sama).
    lanjut setelah salat karena jam selesai sudah lewat.
 3. Diberikan pengurus menyimpan siaran yang jamnya bertabrakan dengan siaran lain di hari yang
    sama, maka form menolak dengan pesan yang menyebut siaran yang bertabrakan, dan isian tidak hilang.
-4. Diberikan TV offline, maka kajian YouTube dilewati (layar normal) dan murottal tetap diputar bila
-   audionya sudah tersimpan di TV.
+4. Diberikan TV offline, maka area video kajian YouTube menampilkan "Video YouTube memerlukan koneksi
+   internet" (jam dan jadwal tetap tampil), dan murottal tetap diputar bila audionya sudah tersimpan
+   di TV.
+5. Diberikan playlist murottal berisi Al-Kahfi, lalu pengurus memilih Yasin di pemilih surat tetapi
+   tidak menekan "Tambah ke playlist" dan menekan "Simpan siaran", maka form menolak dengan pesan
+   yang menyebut Yasin, isian tetap ada, dan fokus pindah ke ringkasan galat.
+6. Diberikan playlist berisi 2 item, ketika pengurus berpindah ke tab lain lalu kembali, maka kedua
+   item masih ada.
+7. Diberikan playlist [A, B], ketika B dinaikkan lalu siaran disimpan, maka urutan [B, A] tersimpan
+   dan snapshot `/api/tv` memuat urutan yang sama.
+8. Diberikan playlist 30 item, maka penambahan item ke-31 ditolak dengan "Playlist sudah penuh
+   (maksimal 30 item)" dan daftar tidak berubah.
+9. Diberikan pengurus memakai papan tombol saja, ketika menekan "Turunkan [A]" hingga A sampai di
+   dasar daftar, maka fokus pindah ke tombol "Naikkan [A]", bukan hilang.
 
 ### 8.11 Pengumuman darurat dan kabar duka (`/admin/pengumuman`)
 
@@ -628,33 +671,100 @@ Rasio dan ukuran gambar disimpan saat upload, di kolom `tayangan.lebar` dan `tay
 
 ### 9.2c Siaran kajian YouTube
 
-Selama jendela siaran YouTube aktif dan keadaan `normal`, layar memakai **tata letak video**:
-- video 16:9 1280×720 px di kiri, memakai pemutar resmi YouTube (`youtube-nocookie.com`, IFrame
-  Player API, `autoplay=1`, `controls=0`, `rel=0`, `playsinline=1`);
-- kolom kanan: jam, "Menuju [waktu]" + hitung mundur, dan 6 waktu salat vertikal;
-- judul kajian di bawah video; ticker tetap di bawah.
+Selama jendela siaran YouTube aktif dan keadaan `normal`, layar memakai **tata letak video**. Video
+diputar lewat pemain resmi YouTube (`youtube-nocookie.com`, IFrame Player API, `autoplay=1`,
+`controls=0`, `rel=0`, `playsinline=1`). Ada dua varian, dipilih dari jumlah video dalam siaran.
 
-Aturan:
+**Satu video**
+- video 16:9 1280×720 px di kiri, dengan lencana "SIARAN LANGSUNG" atau "REKAMAN" di pojok kiri atas;
+- kolom kanan: jam, "Menuju [waktu]" + hitung mundur, dan 6 waktu salat vertikal;
+- judul kajian (dan pemateri) di bawah video; ticker tetap di bawah.
+
+**Playlist (dua video atau lebih)** **[Pemilik]** (kanvas desain, artboard 9b)
+- video 16:9 1280×720 px di kiri. Di atasnya: lencana "PLAYLIST · 2 / 5" (kiri) dan label suara
+  diblokir (kanan, bila ada). Di tepi bawah: judul video yang sedang diputar, baris "[pemateri] ·
+  bagian 2 dari 5", bilah progres, dan "mm:ss / mm:ss";
+- kolom kanan: jam, "Menuju [waktu]" + hitung mundur dengan bilah progres, lalu **kartu daftar
+  putar**: judul siaran, "N video · sampai HH:MM", dan baris video. Tiap baris memuat nomor, gambar
+  mini, judul, dan keterangan: "Sedang diputar · mm:ss" (aktif), "Berikutnya · mm:ss" (satu video
+  sesudahnya; item pertama bila yang aktif item terakhir), "Selesai" (sudah lewat), atau durasi dan
+  pemateri (masih antre). Kartu memuat paling banyak 5 baris; pada daftar yang lebih panjang,
+  jendela baris mengikuti video aktif dengan satu video selesai terlihat di atasnya;
+- waktu salat tampil sebagai satu baris sel di bawah video dan kartu (seperti tata letak normal);
+  ticker tetap di bawah.
+
+Aturan pemutaran (kedua varian):
+- Video diputar berurutan. Setelah video terakhir, daftar diulang dari awal sampai jam selesai
+  siaran; satu video diulang sampai jam selesai.
 - 10 menit sebelum adzan (`menjelang`), pemutar dihentikan dan dilepas dari halaman (bukan hanya
   dijeda), lalu layar kembali normal. Siaran boleh lanjut setelah `salat` selesai bila jendelanya
-  belum habis; video rekaman lanjut dari detik terakhir, siaran langsung lanjut dari live.
-- Bila video gagal dimuat, error, atau TV offline, layar kembali normal dan dicoba lagi tiap 5 menit.
+  belum habis. Video rekaman lanjut dari video dan detik terakhir (posisi disimpan di
+  `sessionStorage`, berlaku paling lama 90 menit, dan hilang bila halaman dimuat ulang); siaran
+  langsung lanjut dari live dan tidak pernah memakai posisi tersimpan.
+- Video yang tidak bisa diputar (error, dilarang embed, dihapus) dilewati ke video berikutnya. Bila
+  semua video gagal, atau TV offline, area video menampilkan kartu "Video YouTube belum bisa diputar"
+  atau "Video YouTube memerlukan koneksi internet" beserta judul siaran, sementara jam dan jadwal
+  tetap tampil. Pemutar dicoba lagi tiap 5 menit (dan langsung saat TV kembali online).
 - Bila browser menolak autoplay bersuara, video tetap diputar tanpa suara dan label kecil "Suara
-  diblokir browser TV, lihat panduan pemasangan" tampil di pojok.
+  diblokir browser TV · Tekan OK di remote untuk mengaktifkan" tampil di pojok video. Satu tombol
+  apa pun di remote membuka suaranya.
 
 ### 9.2d Murottal
 
 Selama jendela murottal aktif dan keadaan `normal`, tata letak tetap normal. Audio diputar dari
-`audioFull` equran.id (`cdn.equran.id`) untuk qari dan surat yang dipilih, dan panel kanan berhenti
-bergilir di kartu "Murottal: [nama surat] · [qari]" dengan nama surat berikutnya.
-- Berhenti dan dilanjutkan dengan aturan yang sama seperti siaran YouTube (§9.2c); surat yang
-  terpotong diulang dari awal.
+`audioFull` equran.id (`cdn.equran.id`) untuk qari dan surat yang dipilih. Siaran murottal berisi satu
+surat (diulang terus) atau playlist beberapa surat (§8.10) yang diputar berurutan dan berulang dari
+surat pertama sampai jam selesai.
+
+**Panel kanan** **[Pemilik]** (kanvas desain, artboard 10a). Panel berhenti bergilir
+dan menampilkan kartu "Murottal": nama surat (Latin dan Arab), "Surat ke-18 · 110 ayat", nama qari,
+"Berikutnya: [surat]" bila playlist lebih dari satu surat, "sampai [jam selesai]", dan sumber
+"Audio: equran.id". Penanda "Dijeda" tampil saat dijeda dan "Dibisukan" saat dibisukan. Siaran tanpa
+surat atau tanpa audio menampilkan "Playlist murottal belum diatur". Nama surat di panel mengikuti
+audio yang benar-benar sedang diputar.
+
+**Pemutaran**
+- Berhenti dan dilanjutkan dengan aturan yang sama seperti siaran YouTube (§9.2c): murottal berhenti
+  saat `menjelang` dan lanjut setelah `salat` selesai bila jendelanya belum habis. Surat yang
+  terpotong diulang dari awal; antreannya tetap di surat itu.
+- Surat yang audionya gagal dimuat dilewati ke surat berikutnya. Bila semua surat gagal (atau
+  satu-satunya surat gagal), audio diam dan dicoba lagi tiap 5 menit.
 - Service worker menyimpan audio untuk jadwal murottal 7 hari ke depan, maksimal 300 MB, dan audio
   yang tidak dijadwalkan lagi dihapus. **Syarat**: `cdn.equran.id` mengirim header CORS (per 11
   Desember 2026 belum). Tanpa CORS, murottal hanya diputar saat online, dan tetap tanpa iklan.
   Audio tidak diproksi lewat Vercel dan tidak diunggah ulang ke Blob; bila equran.id menolak
   hotlink, murottal beralih ke YouTube (§5.6 b).
-- Sumber audio ditulis di kartu: "Audio: equran.id".
+
+**Kontrol dari remote TV** **[Pemilik]** (kanvas desain, artboard 10b). Tombol remote
+(D-pad, OK, Back, dan tombol media) mengendalikan murottal tanpa ke HP:
+- **Overlay kontrol** muncul di bagian bawah layar: kepala "MUROTTAL · 2 dari 3" (bagian "dari"
+  hanya bila lebih dari satu surat), nama surat (Latin dan Arab), "[qari] · Surat ke-N · M ayat",
+  "Berikutnya [surat]", bilah posisi dengan "mm:ss" dan durasi, serta empat tombol: Sebelumnya,
+  Jeda/Putar, Berikutnya, Daftar surat. Pada satu surat, hanya Jeda/Putar yang bisa difokus.
+- **OK** (juga Enter dan Spasi) saat overlay tertutup hanya membuka overlay dengan fokus di
+  Jeda/Putar, tanpa mengubah pemutaran; tombol panah juga membuka overlay. Pada overlay,
+  **Kiri/Kanan** menggeser fokus antar tombol, **OK** menekan tombol yang berfokus, dan **Back**
+  menutup.
+- **Daftar surat** membuka daftar playlist dengan sorotan di surat yang diputar (paling banyak 5
+  baris di sekitar sorotan). **Atas/Bawah** memindah sorotan, **OK** memutar surat yang disorot dari
+  awal lalu kembali ke kontrol, **Back** atau **Kiri** kembali ke kontrol tanpa menutup overlay.
+- **Tombol media** bekerja kapan pun dan memunculkan overlay supaya hasilnya terlihat: Play/Pause
+  (juga `p`), Next/Previous track (juga PageDown/PageUp). Berikutnya dan Sebelumnya berputar
+  (surat terakhir → pertama dan sebaliknya) dan langsung memutar surat itu, juga saat sedang dijeda.
+  **Bisu** (`m` atau Volume Mute) bekerja tanpa membuka overlay; penandanya "Dibisukan" tampil di
+  panel.
+- Overlay menutup sendiri 5 detik setelah tombol terakhir (15 detik saat daftar surat terbuka); tiap
+  tombol memperpanjang waktunya. Overlay juga hilang saat siaran murottal berakhir atau murottal
+  berhenti oleh aturan jadwal.
+- Tombol Back dikenali dari `Escape`, `Backspace`, `BrowserBack`, `GoBack`, `XF86Back`, serta kode
+  10009 (Tizen) dan 461 (webOS). Back saat overlay tertutup tidak ditangani (diteruskan ke
+  peramban). Tombol dengan Ctrl, Meta, atau Alt tidak dipakai, dan menahan OK tidak membolak-balik
+  putar/jeda.
+- Jeda dari remote berlaku sampai murottal berhenti oleh jadwal; murottal berikutnya main seperti
+  biasa. Bisu bertahan selama halaman terbuka.
+- Saat suara masih terkunci (§9.2f), tekanan pertama pada tombol pembuka kunci hanya membuka kunci
+  dan tidak membuka overlay.
+- Overlay tidak aktif pada pratinjau TV di panel admin.
 
 ### 9.2e Ramadan dan hari besar Islam
 
@@ -675,7 +785,10 @@ Murottal, kajian, bunyi pengingat, dan pengumuman suara butuh izin memutar suara
 - **Cadangan**: bila suara diblokir, TV menampilkan label kecil "Tekan OK di remote untuk
   mengaktifkan suara". Satu tekan tombol apa pun (keydown/klik) membuka kunci suara sampai halaman
   dimuat ulang. Selama terkunci, murottal, bunyi pengingat, dan pengumuman suara tidak diputar; kajian YouTube
-  diputar tanpa suara.
+  diputar tanpa suara dengan labelnya sendiri (§9.2c).
+- Tombol remote pembuka kunci (OK/Enter, Spasi, Play/Pause, dan tombol panah) hanya membuka kunci pada
+  tekanan pertama; fungsi lain tombol itu, seperti membuka kontrol murottal (§9.2d), baru berlaku pada
+  tekanan berikutnya.
 
 ### 9.2g Bunyi pengingat
 
@@ -738,8 +851,9 @@ salat W, dengan T = jam W, I = iqamah_menit[W], S = durasi_salat_menit:
 - Selama siaran YouTube berjalan: poster sorotan tidak tampil, dan kabar duka tampil sebagai pita di
   bawah video (bukan kartu layar penuh) supaya kajian tidak terputus. Pengumuman darurat
   menghentikan dan melepas pemutar, sama seperti `menjelang`.
-- Selama murottal berjalan: kartu kabar duka dan poster sorotan tetap tampil dan audio tetap jalan.
-  Pengumuman darurat menjeda audio sampai pengumuman selesai.
+- Selama murottal berjalan: kartu kabar duka dan poster sorotan tetap tampil dan audio tetap jalan,
+  begitu pula kontrol remote murottal (§9.2d). Pengumuman darurat menjeda audio sampai pengumuman
+  selesai.
 - Transisi antar-keadaan memakai fade 400 ms. Tidak ada animasi lain kecuali running text dan
   pergantian slide.
 
@@ -785,6 +899,25 @@ salat W, dengan T = jam W, I = iqamah_menit[W], S = durasi_salat_menit:
 11. Diberikan pengumuman suara aktif, Maghrib 18:12, dan iqamah 7 menit, maka `menjelang.mp3`
     diputar sekali pukul 18:02, `iqamah-1-menit.mp3` sekali pukul 18:18, dan `salat-dimulai.mp3`
     sekali pukul 18:19. Antara 18:12 dan 18:14 tidak ada kalimat yang diputar.
+12. Diberikan siaran YouTube berisi 5 video pada jendela 16:00–17:30, ketika video ke-1 selesai,
+    maka video ke-2 diputar, lencana menjadi "PLAYLIST · 2 / 5", dan baris ke-1 berstatus "Selesai".
+    Setelah video ke-5 selesai, video ke-1 diputar lagi.
+13. Diberikan video ke-3 sedang diputar di detik 754 saat `menjelang` dimulai, ketika `salat` selesai
+    dan jendela siaran belum habis, maka pemutar dibuat ulang pada video ke-3 dari detik 754 (siaran
+    langsung dari live). Bila halaman dimuat ulang atau posisi tersimpan lebih tua dari 90 menit,
+    pemutaran mulai dari video pertama.
+14. Diberikan satu video playlist tidak bisa diputar, maka video itu dilewati. Bila semua video
+    gagal, area video menampilkan "Video YouTube belum bisa diputar" dan pemutar dicoba lagi setelah
+    5 menit.
+15. Diberikan siaran murottal berisi 3 surat, ketika surat ke-1 selesai, maka surat ke-2 diputar dan
+    panel menampilkan "Berikutnya: [surat ke-3]". Setelah surat ke-3 selesai, surat ke-1 diputar lagi.
+16. Diberikan murottal berjalan dan overlay tertutup, ketika OK ditekan, maka overlay terbuka dengan
+    fokus di Jeda tanpa mengubah audio; setelah 5 detik tanpa tombol, overlay menutup sendiri.
+17. Diberikan murottal 3 surat, ketika pengguna membuka "Daftar surat", memindah sorotan ke surat
+    ke-3, dan menekan OK, maka surat ke-3 diputar dari awal, daftar tertutup, dan overlay kembali ke
+    kontrol.
+18. Diberikan satu surat gagal dimuat pada playlist 3 surat, maka surat itu dilewati; bila ketiganya
+    gagal, audio diam dan dicoba lagi setelah 5 menit.
 
 ## 10. Panel pengurus: aturan UI umum
 
@@ -863,9 +996,25 @@ Pembaruan versi: masjid menekan "Sync fork" di GitHub, dan Vercel otomatis deplo
 |---|---|---|
 | M1 | Setup, auth, peran, jadwal + sinkron Kemenag + cadangan, `/api/tv`, layar TV semua keadaan dengan 5 tema (tanpa foto), offline | Kriteria §9.5 no. 1–8 lulus di 1 TV nyata selama 7 hari, dan pemakaian Neon minggu itu ≤ 6 CU-jam |
 | M2 | Petugas Jumat, agenda, tayangan (teks, poster, ayat, doa, QRIS), running text, pengumuman darurat dan duka, tema foto sendiri, beranda admin | Kriteria §8.3–8.5 dan §8.11 lulus |
-| M3 | Siaran kajian YouTube, murottal, Ramadan dan hari besar, bunyi pengingat, pengumuman suara | Kriteria §8.10 dan §9.5 no. 9–11 lulus di 1 TV nyata |
+| M3 | Siaran kajian YouTube (satu video dan playlist), murottal (satu surat dan playlist) dengan kontrol remote TV, Ramadan dan hari besar, bunyi pengingat, pengumuman suara | Kriteria §8.10 dan §9.5 no. 9–18 lulus di 1 TV nyata |
 | M4 | Kas + ekspor CSV, halaman publik | Kriteria §8.6, §8.8 lulus |
 | M5 | README deploy, dokumentasi bantuan, uji aksesibilitas, uji di 2 masjid | Orang yang belum pernah melihat proyek berhasil deploy ≤ 30 menit hanya dengan README |
+
+### Status implementasi (12 Desember 2026)
+
+- **M1 sampai M3**: rute dan modulnya sudah ada di cabang `m1` beserta tes unit dan e2e, termasuk
+  siaran YouTube (satu video dan playlist), murottal (satu surat dan playlist) dengan overlay kontrol
+  remote TV, Ramadan dan hari besar, bunyi pengingat, dan pengumuman suara. Uji di TV nyata (§9.5;
+  7 hari pada M1) belum tercatat di dokumen ini.
+- **Belum dikerjakan di M3**: penyimpanan audio murottal 7 hari oleh service worker (§9.2d), yang
+  menunggu `cdn.equran.id` mengirim header CORS. Selama itu service worker hanya menyimpan respons
+  audio yang kebetulan dimuat utuh.
+- **M4** (kas, ekspor CSV, halaman publik) dan **M5** (README deploy final, dokumentasi bantuan, uji
+  aksesibilitas menyeluruh, uji di 2 masjid): belum dimulai.
+- **Perbedaan dari rancangan awal** (dicatat agar pemilik bisa menolaknya): jadwal siaran memakai
+  waktu mulai dan selesai dengan perulangan harian/mingguan (bukan pilihan hari majemuk), dan
+  kegagalan pemutar YouTube ditampilkan sebagai kartu di area video (bukan kembali ke tata letak
+  normal). §7, §8.10, dan §9.2c sudah disesuaikan.
 
 ### Catatan fitur lanjutan (pasca-M1 / multi-masjid)
 
@@ -876,6 +1025,15 @@ Pembaruan versi: masjid menekan "Sync fork" di GitHub, dan Vercel otomatis deplo
 - **Dampak arsitektur yang perlu disiapkan saat fase ini dimulai** (mengubah asumsi awal §5.1 dan §7 yang masih mengasumsikan `masjid` satu baris `id=1`):
   - Tambah peran `owner` dan tabel/relasi keanggotaan `pengguna_masjid` (atau `masjid_id` per peran/pengguna) beserta batas maksimal 3 masjid per `owner` yang ditegakkan di server.
   - Tambah kolom `masjid_id` pada tabel terkait (`jadwal_salat`, `ramadan`, petugas, agenda, tayangan, kas, dll.), rute/slug atau pemilih masjid untuk TV (`/tv` / `/api/tv`), serta tag invalidasi cache CDN per masjid (mis. `tv:<masjidId>`).
+- **[Pemilik] Remote murottal dari HP** (mockup "Remote HP" di kanvas desain, artboard 74445a777d2e):
+  pengurus yang sedang masuk mengendalikan murottal di TV dari HP, yaitu putar/jeda, surat sebelumnya
+  dan berikutnya, memilih surat dari playlist, dan bisu. **Ditunda ke aplikasi mobile versi
+  berikutnya; tidak dibangun di v1.** Aturan yang sudah diputuskan: hanya pengguna yang masuk dengan
+  peran Admin atau Editor yang boleh mengirim perintah (bukan tautan terbuka atau PIN). Kontrol lewat
+  remote TV (§9.2d) sudah ada dan tidak bergantung pada fitur ini. Catatan desain, belum diputuskan:
+  TV hanya melakukan polling `/api/tv` yang di-cache CDN, jadi perintah yang terasa langsung butuh
+  jalur terpisah tanpa cache (misalnya polling ringan atau server-sent events) beserta batas laju dan
+  catatan siapa mengirim perintah.
 
 ## 15. Risiko, asumsi, dan cara mengujinya
 
@@ -891,6 +1049,8 @@ Pembaruan versi: masjid menekan "Sync fork" di GitHub, dan Vercel otomatis deplo
 | Hotlink audio `cdn.equran.id` tidak diizinkan atau berubah | Murottal tidak jalan | Tanyakan sekalian ke tim equran.id; audio disimpan di TV; sumber audio dibungkus satu modul |
 | Lisensi rekaman ElevenLabs tidak cocok untuk repo MIT (paket gratis ElevenLabs mewajibkan atribusi dan melarang pemakaian komersial) | File suara tidak boleh dibagikan bebas | Pemilik memastikan paket akun saat file dibuat mengizinkan pemakaian komersial dan distribusi, sebelum file di-commit. Bila tidak: pakai `bip` saja, atau rekam suara pengurus sendiri dengan nama file yang sama |
 | Iklan di video YouTube | Iklan muncul di masjid | Teks bantuan di form; murottal tidak lewat YouTube |
+| Pemain YouTube (IFrame API) tidak termuat, diblokir jaringan masjid, atau satu video playlist dihapus pemiliknya | Kajian tidak tampil atau terhenti di satu video | Video bermasalah dilewati; bila semua gagal, TV menampilkan kartu penjelasan dan mencoba lagi tiap 5 menit; jam dan jadwal tetap tampil |
+| Berkas audio satu surat dalam playlist murottal rusak atau hilang dari `cdn.equran.id` | Murottal terhenti | Surat itu dilewati; bila semua gagal, audio dicoba lagi tiap 5 menit |
 | Lisensi MIT memungkinkan pihak lain menjual ulang sebagai SaaS tertutup | Bukan masalah teknis | Keputusan pemilik: MIT (adopsi maksimal) atau AGPL-3.0 (fork wajib tetap terbuka) |
 
 ## 16. Diserahkan ke pembangun [Builder]
