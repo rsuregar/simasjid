@@ -282,25 +282,17 @@ export function LayarYoutube({
             style={{
               display: 'flex',
               justifyContent: 'space-between',
-              alignItems: 'center',
+              alignItems: 'flex-start',
               gap: 24,
-              padding: '10px 18px',
-              borderRadius: 16,
-              background: t.panel,
-              border: `1px solid ${t.border}`,
+              padding: '4px 4px 0',
             }}
           >
-            <div
-              style={{
-                minWidth: 0,
-                display: 'flex',
-                alignItems: 'baseline',
-                gap: 14,
-              }}
-            >
-              <span
+            <div style={{ minWidth: 0 }}>
+              <p
                 style={{
-                  fontSize: 24,
+                  margin: 0,
+                  fontSize: 32,
+                  lineHeight: 1.2,
                   fontWeight: 700,
                   color: t.text,
                   whiteSpace: 'nowrap',
@@ -309,27 +301,28 @@ export function LayarYoutube({
                 }}
               >
                 {siaran.judul}
-              </span>
+              </p>
               {siaran.pemateri && (
-                <span
+                <p
                   style={{
-                    fontSize: 20,
+                    margin: '4px 0 0',
+                    fontSize: 22,
                     fontWeight: 500,
                     color: t.muted,
-                    flexShrink: 0,
                   }}
                 >
-                  · {siaran.pemateri}
-                </span>
+                  {siaran.pemateri}
+                </p>
               )}
             </div>
             {selesaiJam && (
               <span
                 style={{
-                  fontSize: 20,
+                  fontSize: 22,
                   fontWeight: 600,
-                  color: t.accent,
+                  color: t.muted,
                   flexShrink: 0,
+                  paddingTop: 8,
                 }}
               >
                 Diputar sampai {selesaiJam}
@@ -347,10 +340,7 @@ export function LayarYoutube({
             flexDirection: 'column',
             justifyContent: 'space-between',
             gap: 16,
-            padding: '24px 28px',
-            borderRadius: 24,
-            background: t.panel,
-            border: `1px solid ${t.border}`,
+            padding: '0 8px',
           }}
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
