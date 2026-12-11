@@ -46,15 +46,11 @@ function kunciBulan(y: number, m: number): string {
 }
 
 export function daftarBulan(dari: string, sampai: string): string[] {
+  const [y0, m0] = dari.split('-').map(Number)
+  const [y1, m1] = sampai.split('-').map(Number)
   const hasil: string[] = []
-  let [y, m] = dari.split('-').map(Number)
-  while (kunciBulan(y, m) <= sampai) {
-    hasil.push(kunciBulan(y, m))
-    m += 1
-    if (m > 12) {
-      m = 1
-      y += 1
-    }
+  for (let i = y0 * 12 + (m0 - 1); i <= y1 * 12 + (m1 - 1); i++) {
+    hasil.push(kunciBulan(Math.floor(i / 12), (i % 12) + 1))
   }
   return hasil
 }

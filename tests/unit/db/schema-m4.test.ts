@@ -100,8 +100,10 @@ describe('skema database M4', () => {
     expect(await sisip({ id: U1, dibatalkanPada: new Date() })).toMatch(
       /kas_transaksi_batal_check/,
     )
-    expect(await sisip({ id: U1, jenis: 'lain' })).toMatch(
-      /kas_transaksi_(bentuk|jenis)_check/,
+    // jenis tak dikenal juga melanggar bentuk; Postgres memeriksa bentuk lebih dulu
+    expect(await sisip({ id: U1, jenis: 'lain' })).toMatch(bentuk)
+    expect(await sisip({ id: U1, alasanBatal: 'salah input' })).toMatch(
+      /kas_transaksi_batal_check/,
     )
     expect(await sisip({ id: U1, posId: 999 })).toMatch(
       /kas_transaksi_pos_id_kas_pos_id_fk/,

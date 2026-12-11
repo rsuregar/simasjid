@@ -4,13 +4,21 @@ function kelompok(digit: string): string {
   return digit.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
 }
 
+function ambilDigit(teks: string): string {
+  return teks.replace(/\D/g, '')
+}
+
 /**
- * Rupiah itu bulat: bagian desimal setelah koma (format id-ID, mis. tempelan
- * mutasi bank "1.500.000,00") dibuang, supaya tidak menjadi 100 kali lipat.
+ * Koma (format id-ID) memisahkan pecahan: "1.500.000,00". Digit sebelum koma
+ * pertama adalah bagian bulat; digit sesudahnya adalah pecahan.
  */
-function digitBulat(teks: string): string {
+function pecah(teks: string): { bulat: string; pecahan: string | null } {
   const koma = teks.indexOf(',')
-  return (koma === -1 ? teks : teks.slice(0, koma)).replace(/\D/g, '')
+  if (koma === -1) return { bulat: ambilDigit(teks), pecahan: null }
+  return {
+    bulat: ambilDigit(teks.slice(0, koma)),
+    pecahan: ambilDigit(teks.slice(koma + 1)),
+  }
 }
 
 export function formatRupiah(n: number): string {
@@ -18,13 +26,25 @@ export function formatRupiah(n: number): string {
   return `${n < 0 ? '-' : ''}Rp ${kelompok(String(mutlak))}`
 }
 
+/**
+ * Untuk kolom jumlah yang diformat saat mengetik. Pecahan sengaja tidak dibuang:
+ * ketikan "1500,50" tampil apa adanya dan ditolak `parseJumlah`, bukan diam-diam
+ * menjadi 150.050.
+ */
 export function formatRibuan(teks: string): string {
-  return kelompok(digitBulat(teks).replace(/^0+(?=\d)/, ''))
+  const { bulat, pecahan } = pecah(teks)
+  const hasil = kelompok(bulat.replace(/^0+(?=\d)/, ''))
+  return pecahan === null ? hasil : `${hasil},${pecahan}`
 }
 
+/**
+ * Rupiah itu bulat: pecahan nol ("1.500.000,00", hasil tempelan mutasi bank)
+ * diterima, pecahan bukan nol atau format Inggris ("1,500,000.00") ditolak.
+ */
 export function parseJumlah(teks: string): number | null {
-  const digit = digitBulat(teks)
-  if (digit.length === 0) return null
-  const n = Number(digit)
+  const { bulat, pecahan } = pecah(teks)
+  if (bulat.length === 0) return null
+  if (pecahan !== null && /[1-9]/.test(pecahan)) return null
+  const n = Number(bulat)
   return n > JUMLAH_MAKS ? null : n
 }

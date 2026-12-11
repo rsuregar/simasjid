@@ -20,10 +20,22 @@ describe('format kas', () => {
     expect(parseJumlah('9.999.999.999.999')).toBe(9_999_999_999_999)
     expect(parseJumlah('10.000.000.000.000')).toBeNull()
   })
-  it('bagian desimal setelah koma diabaikan (tempelan mutasi bank)', () => {
-    expect(formatRibuan('1.500.000,00')).toBe('1.500.000')
+  it('tempelan mutasi bank "1.500.000,00" diterima sebagai bilangan bulat', () => {
+    expect(formatRibuan('1.500.000,00')).toBe('1.500.000,00')
     expect(parseJumlah('1.500.000,00')).toBe(1500000)
-    expect(parseJumlah('Rp 2.500,75')).toBe(2500)
+    expect(parseJumlah('1.500.000,')).toBe(1500000)
+  })
+  it('pecahan bukan nol tampil apa adanya dan ditolak, bukan menjadi 100 kali lipat', () => {
+    // diketik satu per satu seperti pada input terkendali
+    let v = ''
+    for (const ch of '1500,50') v = formatRibuan(v + ch)
+    expect(v).toBe('1.500,50')
+    expect(parseJumlah(v)).toBeNull()
+    expect(parseJumlah('Rp 2.500,75')).toBeNull()
     expect(parseJumlah(',50')).toBeNull()
+  })
+  it('format Inggris ditolak, bukan dibaca keliru', () => {
+    expect(parseJumlah('1,500,000.00')).toBeNull()
+    expect(parseJumlah('1,5')).toBeNull()
   })
 })

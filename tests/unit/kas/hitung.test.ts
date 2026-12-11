@@ -282,6 +282,7 @@ describe('bulan', () => {
     ])
     expect(daftarBulan('2026-12', '2026-12')).toEqual(['2026-12'])
     expect(daftarBulan('2027-01', '2026-12')).toEqual([])
+    expect(daftarBulan('9999-12', '9999-12')).toEqual(['9999-12'])
   })
   it('daftarBulan mengisi tahun dengan nol di depan agar urutan teks benar', () => {
     expect(daftarBulan('0202-12', '0203-02')).toEqual([
