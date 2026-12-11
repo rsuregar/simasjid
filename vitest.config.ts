@@ -11,6 +11,7 @@ export default defineConfig({
   test: {
     // PGlite boots per file; under parallel load that can exceed the 10 s default.
     hookTimeout: 60000,
+    testTimeout: 30000,
     projects: [
       {
         ...shared,

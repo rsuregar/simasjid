@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { hitungKeadaan } from '#/lib/tv/keadaan'
+import type { KeadaanTv } from '#/lib/tv/keadaan'
 import type { TvSnapshot } from '#/lib/tv/snapshot'
 import { temaAtauBawaan } from '#/lib/tv/tema'
 import { tambahHari, tanggalDiZona } from '#/lib/waktu/zona'
@@ -50,11 +52,20 @@ export function LayarTv({ snapshot, nowMs, basi }: LayarTvProps) {
     ramadan: ramadanAktif,
   })
 
+  const [jenisSebelumnya, setJenisSebelumnya] = useState<KeadaanTv['jenis']>(
+    keadaan.jenis,
+  )
+  const [pakaiTransisi, setPakaiTransisi] = useState(false)
+  if (keadaan.jenis !== jenisSebelumnya) {
+    setJenisSebelumnya(keadaan.jenis)
+    setPakaiTransisi(true)
+  }
+
   return (
     <TvKanvas bg={t.bg} color={t.text} nowMs={nowMs}>
       <div
         key={keadaan.jenis}
-        className="tv-layar-transisi"
+        className={pakaiTransisi ? 'tv-layar-transisi' : undefined}
         style={{ height: '100%', width: '100%' }}
       >
         {keadaan.jenis === 'normal' || keadaan.jenis === 'menjelang' ? (

@@ -126,6 +126,12 @@ test.describe('Panel Admin (/admin)', () => {
     for (const rute of ['/admin', '/admin/jadwal', '/admin/pengaturan']) {
       await page.goto(rute)
       await expect(page.locator('h1')).toBeVisible()
+      const jumlahIframe = await page.locator('iframe').count()
+      for (let i = 0; i < jumlahIframe; i++) {
+        await expect(
+          page.frameLocator('iframe').nth(i).getByTestId('tv-kanvas'),
+        ).toBeVisible()
+      }
       const hasil = await new AxeBuilder({ page }).analyze()
       const serius = hasil.violations.filter(
         (v) => v.impact === 'serious' || v.impact === 'critical',
