@@ -39,22 +39,37 @@ const pemformat = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
   timeZone: 'UTC',
 })
 
+// Browser TV lama bisa tidak punya kalender umalqura; Intl lalu diam-diam
+// memakai Gregorian. Lebih baik baris Hijriah disembunyikan daripada salah.
+const kalenderDidukung =
+  pemformat.resolvedOptions().calendar === 'islamic-umalqura'
+
 function hijriah(tanggal: string, koreksi: number) {
+  if (!kalenderDidukung) return null
   // Tengah hari UTC + timeZone UTC: zona host tidak menggeser tanggal.
   const ms = Date.parse(`${tambahHari(tanggal, koreksi)}T12:00:00Z`)
   const bagian = pemformat.formatToParts(ms)
   const ambil = (tipe: string) =>
     Number(bagian.find((b) => b.type === tipe)?.value)
-  return { hari: ambil('day'), bulan: ambil('month'), tahun: ambil('year') }
+  const hasil = {
+    hari: ambil('day'),
+    bulan: ambil('month'),
+    tahun: ambil('year'),
+  }
+  if (Number.isNaN(hasil.hari + hasil.bulan + hasil.tahun)) return null
+  return hasil
 }
 
+/** 1–12, atau 0 bila kalender Hijriah tidak tersedia di peramban ini. */
 export function bulanHijriah(tanggal: string, koreksi: number): number {
-  return hijriah(tanggal, koreksi).bulan
+  return hijriah(tanggal, koreksi)?.bulan ?? 0
 }
 
+/** `''` bila kalender Hijriah tidak tersedia; UI lalu menyembunyikan barisnya. */
 export function formatHijriah(tanggal: string, koreksi: number): string {
-  const { hari, bulan, tahun } = hijriah(tanggal, koreksi)
-  return `${hari} ${BULAN_HIJRIAH[bulan - 1]} ${tahun} H`
+  const h = hijriah(tanggal, koreksi)
+  if (!h) return ''
+  return `${h.hari} ${BULAN_HIJRIAH[h.bulan - 1]} ${h.tahun} H`
 }
 
 export function formatTanggalPanjang(tanggal: string): string {

@@ -7,8 +7,8 @@ const OFFSET_JAM: Record<ZonaWaktu, number> = {
   'Asia/Jayapura': 9,
 }
 
-const MS_JAM = 3_600_000
-const MS_HARI = 86_400_000
+const MS_JAM = 3600000
+const MS_HARI = 86400000
 
 export function zonaDariProvinsi(provinsi: string): ZonaWaktu {
   const p = provinsi.toLowerCase()
