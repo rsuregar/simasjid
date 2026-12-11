@@ -2,7 +2,11 @@ import { defineConfig } from 'vitest/config'
 
 const shared = { resolve: { tsconfigPaths: true } }
 
-// Node by default; component tests (.tsx) run in jsdom.
+// Node by default; component tests (.tsx) run in jsdom. A .test.ts file may opt
+// into jsdom with a `// @vitest-environment jsdom` docblock; both projects load
+// the DOM setup so such files still get jest-dom matchers and cleanup.
+const setupFiles = ['tests/setup-dom.ts']
+const exclude = ['tests/e2e/**', 'node_modules/**']
 export default defineConfig({
   test: {
     projects: [
@@ -12,6 +16,8 @@ export default defineConfig({
           name: 'node',
           environment: 'node',
           include: ['tests/**/*.test.ts', 'src/**/*.test.ts'],
+          exclude,
+          setupFiles,
         },
       },
       {
@@ -20,7 +26,8 @@ export default defineConfig({
           name: 'jsdom',
           environment: 'jsdom',
           include: ['tests/**/*.test.tsx', 'src/**/*.test.tsx'],
-          setupFiles: ['tests/setup-dom.ts'],
+          exclude,
+          setupFiles,
         },
       },
     ],
