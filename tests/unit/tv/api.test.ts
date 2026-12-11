@@ -49,6 +49,28 @@ describe('tanganiTv', () => {
     expect(await r2.text()).toBe('')
   })
 
+  it('304 juga untuk validator lemah dan daftar ETag', async () => {
+    const etag = (await tanganiTv(uji.db, req(), NOW)).headers.get('ETag')!
+    const lemah = await tanganiTv(
+      uji.db,
+      req({ 'If-None-Match': `W/${etag}` }),
+      NOW,
+    )
+    expect(lemah.status).toBe(304)
+    const daftar = await tanganiTv(
+      uji.db,
+      req({ 'If-None-Match': `"lain", ${etag}` }),
+      NOW,
+    )
+    expect(daftar.status).toBe(304)
+    const beda = await tanganiTv(
+      uji.db,
+      req({ 'If-None-Match': '"lain"' }),
+      NOW,
+    )
+    expect(beda.status).toBe(200)
+  })
+
   it('ETag berubah bila data berubah', async () => {
     const a = (await tanganiTv(uji.db, req(), NOW)).headers.get('ETag')
     await simpanMasjid(uji.db, { runningText: 'baru' })
@@ -103,4 +125,18 @@ describe('segarkanTv di Vercel', () => {
     expect(log).toHaveBeenCalledWith('[segarkanTv]', expect.any(Error))
     log.mockRestore()
   })
+})
+
+it('galat DB → 500 no-store, tanpa tag cache', async () => {
+  const galat = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const dbRusak = {
+    select: () => {
+      throw new Error('db mati')
+    },
+  } as unknown as Parameters<typeof tanganiTv>[0]
+  const r = await tanganiTv(dbRusak, req(), NOW)
+  expect(r.status).toBe(500)
+  expect(r.headers.get('Cache-Control')).toBe('no-store')
+  expect(r.headers.get('Vercel-Cache-Tag')).toBeNull()
+  galat.mockRestore()
 })
