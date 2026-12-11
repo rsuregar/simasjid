@@ -1,0 +1,296 @@
+{
+  "id": "e73b5461-da70-4610-bffb-7de17ee9d675",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.jadwal_salat": {
+      "name": "jadwal_salat",
+      "schema": "",
+      "columns": {
+        "tanggal": {
+          "name": "tanggal",
+          "type": "date",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "imsak": {
+          "name": "imsak",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "subuh": {
+          "name": "subuh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "terbit": {
+          "name": "terbit",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dhuha": {
+          "name": "dhuha",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dzuhur": {
+          "name": "dzuhur",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ashar": {
+          "name": "ashar",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "maghrib": {
+          "name": "maghrib",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "isya": {
+          "name": "isya",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sumber": {
+          "name": "sumber",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "diambil_pada": {
+          "name": "diambil_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "jadwal_salat_sumber": {
+          "name": "jadwal_salat_sumber",
+          "value": "\"jadwal_salat\".\"sumber\" in ('kemenag', 'hitung')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.masjid": {
+      "name": "masjid",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "default": 1
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "alamat": {
+          "name": "alamat",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provinsi": {
+          "name": "provinsi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kabkota": {
+          "name": "kabkota",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lat": {
+          "name": "lat",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lng": {
+          "name": "lng",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "zona_waktu": {
+          "name": "zona_waktu",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "koreksi_hijriah": {
+          "name": "koreksi_hijriah",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "koreksi_menit": {
+          "name": "koreksi_menit",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "iqamah_menit": {
+          "name": "iqamah_menit",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{\"subuh\":10,\"dzuhur\":10,\"ashar\":10,\"maghrib\":7,\"isya\":10}'::jsonb"
+        },
+        "durasi_salat_menit": {
+          "name": "durasi_salat_menit",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 10
+        },
+        "durasi_jumat_menit": {
+          "name": "durasi_jumat_menit",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 45
+        },
+        "running_text": {
+          "name": "running_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "tampilkan_kas_publik": {
+          "name": "tampilkan_kas_publik",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "tema": {
+          "name": "tema",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'zaitun'"
+        },
+        "foto_latar_url": {
+          "name": "foto_latar_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sinkron_berhasil_pada": {
+          "name": "sinkron_berhasil_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sinkron_gagal_sejak": {
+          "name": "sinkron_gagal_sejak",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "masjid_satu_baris": {
+          "name": "masjid_satu_baris",
+          "value": "\"masjid\".\"id\" = 1"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.ramadan": {
+      "name": "ramadan",
+      "schema": "",
+      "columns": {
+        "tahun_hijriah": {
+          "name": "tahun_hijriah",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "mulai": {
+          "name": "mulai",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "selesai": {
+          "name": "selesai",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "perkiraan": {
+          "name": "perkiraan",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "diambil_pada": {
+          "name": "diambil_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}
