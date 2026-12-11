@@ -1,12 +1,21 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { CheckCircle2, Radio, Video } from 'lucide-react'
+import { CheckCircle2, ListPlus, Radio, Video } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useDirtyGuard } from '#/hooks/useDirtyGuard'
+import {
+  hapusItem,
+  namaItemPlaylist,
+  pilihanBelumDitambahkan,
+  pindahItem,
+  tambahItem,
+} from '#/lib/admin/playlist-form'
 import { SkemaSiaran } from '#/lib/admin/skema-m3'
 import type { HasilInfoMurottal, KodeQari } from '#/lib/equran/ayat-doa'
+import { MAKS_ITEM_PLAYLIST } from '#/lib/siaran/playlist'
+import type { ItemPlaylist } from '#/lib/siaran/playlist'
 import { ekstrakIdYoutube } from '#/lib/siaran/youtube'
 import type { HasilCekOembedYoutube } from '#/lib/siaran/youtube'
 import type { ZonaWaktu } from '#/lib/waktu/zona'
@@ -51,6 +60,7 @@ import {
   keNilaiDatetimeLocal,
   singkatanZona,
 } from '../format'
+import { DaftarPlaylist } from './DaftarPlaylist'
 
 export type JenisSiaran = 'youtube' | 'murottal'
 export type BerulangSiaran = 'tidak' | 'harian' | 'mingguan'
@@ -67,6 +77,7 @@ export type SiaranItem = {
   qariNama: string | null
   suratNomor: number | null
   suratNama: string | null
+  daftar: ItemPlaylist[]
   mulaiIso: string
   selesaiIso: string
   berulang: BerulangSiaran
@@ -86,6 +97,7 @@ type FormSiaranState = {
   qariNama: string
   suratNomor: string
   suratNama: string
+  daftar: ItemPlaylist[]
   mulai: string
   selesai: string
   berulang: BerulangSiaran
@@ -119,6 +131,7 @@ function buatFormKosong(jenis: JenisSiaran = 'youtube'): FormSiaranState {
     qariNama: 'Misyari Rasyid Al-Afasi',
     suratNomor: '',
     suratNama: '',
+    daftar: [],
     mulai: '',
     selesai: '',
     berulang: 'tidak',
@@ -128,18 +141,22 @@ function buatFormKosong(jenis: JenisSiaran = 'youtube'): FormSiaranState {
 }
 
 function buatFormDariItem(item: SiaranItem, zona: ZonaWaktu): FormSiaranState {
+  // Pada playlist, kolom tunggal hanya salinan item pertama; pemilih dikosongkan.
+  const adaPlaylist = item.daftar.length > 0
   return {
     id: item.id,
     jenis: item.jenis,
     judul: item.judul,
     pemateri: item.pemateri ?? '',
-    url: item.url ?? item.videoId ?? '',
-    videoId: item.videoId ?? '',
-    isSiaranLangsung: item.isSiaranLangsung,
+    url: adaPlaylist ? '' : (item.url ?? item.videoId ?? ''),
+    videoId: adaPlaylist ? '' : (item.videoId ?? ''),
+    isSiaranLangsung: adaPlaylist ? false : item.isSiaranLangsung,
     qari: (item.qari as KodeQari | null) ?? '05',
     qariNama: item.qariNama ?? 'Misyari Rasyid Al-Afasi',
-    suratNomor: item.suratNomor !== null ? String(item.suratNomor) : '',
-    suratNama: item.suratNama ?? '',
+    suratNomor:
+      item.suratNomor !== null && !adaPlaylist ? String(item.suratNomor) : '',
+    suratNama: adaPlaylist ? '' : (item.suratNama ?? ''),
+    daftar: item.daftar,
     mulai: keNilaiDatetimeLocal(item.mulaiIso, zona),
     selesai: keNilaiDatetimeLocal(item.selesaiIso, zona),
     berulang: item.berulang,
@@ -154,24 +171,33 @@ function kePayloadSiaran(
   audioMurottalUrl: string | null = null,
 ) {
   const isYoutube = f.jenis === 'youtube'
-  const urlBersih = f.url.trim()
-  const videoIdYoutube = isYoutube
-    ? ekstrakIdYoutube(urlBersih) || f.videoId.trim() || null
-    : null
+  const adaPlaylist = f.daftar.length > 0
+  const urlBersih = adaPlaylist ? '' : f.url.trim()
+  const videoIdYoutube =
+    isYoutube && !adaPlaylist
+      ? ekstrakIdYoutube(urlBersih) || f.videoId.trim() || null
+      : null
 
   return {
     id: f.id,
     jenis: f.jenis,
     judul: f.judul,
     pemateri: isYoutube ? f.pemateri || null : null,
-    url: isYoutube ? urlBersih || null : audioMurottalUrl || null,
+    url: isYoutube
+      ? urlBersih || null
+      : adaPlaylist
+        ? null
+        : audioMurottalUrl || null,
     videoId: videoIdYoutube,
-    isSiaranLangsung: isYoutube ? f.isSiaranLangsung : false,
+    isSiaranLangsung: isYoutube && !adaPlaylist ? f.isSiaranLangsung : false,
     qari: isYoutube ? null : f.qari,
     qariNama: isYoutube ? null : f.qariNama || null,
     suratNomor:
-      isYoutube || f.suratNomor.trim() === '' ? null : Number(f.suratNomor),
-    suratNama: isYoutube ? null : f.suratNama || null,
+      isYoutube || adaPlaylist || f.suratNomor.trim() === ''
+        ? null
+        : Number(f.suratNomor),
+    suratNama: isYoutube || adaPlaylist ? null : f.suratNama || null,
+    daftar: f.daftar,
     mulai: dariDatetimeLocal(f.mulai, zona) ?? '',
     selesai: dariDatetimeLocal(f.selesai, zona) ?? '',
     berulang: f.berulang,
@@ -183,6 +209,7 @@ function kePayloadSiaran(
 
 function idKolomSiaran(path: PropertyKey[]): string {
   const k = path[0]
+  if (k === 'daftar') return 'siaran-daftar'
   if (k === 'url' || k === 'videoId') return 'siaran-url'
   if (k === 'judul') return 'siaran-judul'
   if (k === 'pemateri') return 'siaran-pemateri'
@@ -227,6 +254,7 @@ function keSiaranItem(baris: {
   qariNama: string | null
   suratNomor: number | null
   suratNama: string | null
+  daftar: ItemPlaylist[]
   mulai: Date | string
   selesai: Date | string
   berulang: string
@@ -250,6 +278,7 @@ function keSiaranItem(baris: {
     qariNama: baris.qariNama,
     suratNomor: baris.suratNomor,
     suratNama: baris.suratNama,
+    daftar: baris.daftar,
     mulaiIso: mulaiDate.toISOString(),
     selesaiIso: selesaiDate.toISOString(),
     berulang:
@@ -294,6 +323,8 @@ export function SiaranClient({
   const [infoYoutube, setInfoYoutube] =
     useState<InfoYoutubeTerverifikasi | null>(null)
   const [galatCekYoutube, setGalatCekYoutube] = useState<string | null>(null)
+  const [pesanPlaylist, setPesanPlaylist] = useState<string | null>(null)
+  const [pengumumanPlaylist, setPengumumanPlaylist] = useState('')
 
   const [galatKolom, setGalatKolom] = useState<Record<string, string>>({})
   const [ringkasanGalat, setRingkasanGalat] = useState<GalatRingkasan[]>([])
@@ -310,6 +341,9 @@ export function SiaranClient({
 
   const ringkasanRef = useRef<HTMLDivElement>(null)
   const urlInputRef = useRef<HTMLInputElement>(null)
+  const suratTriggerRef = useRef<HTMLButtonElement>(null)
+  // Playlist milik tab yang sedang tidak aktif: berpindah tab tidak boleh menghapus daftar yang sudah disusun.
+  const daftarTabLain = useRef<Partial<Record<JenisSiaran, ItemPlaylist[]>>>({})
   const judulInputRef = useRef<HTMLInputElement>(null)
 
   const murottalQuery = useQuery({
@@ -368,22 +402,30 @@ export function SiaranClient({
 
   function gantiTabJenis(jenisBaru: JenisSiaran) {
     if (jenisBaru === form.jenis) return
+    daftarTabLain.current[form.jenis] = form.daftar
+    const dipulihkan = daftarTabLain.current[jenisBaru] ?? []
     setForm((s) => ({
       ...s,
       jenis: jenisBaru,
+      daftar: dipulihkan,
     }))
+    setPengumumanPlaylist('')
     setGalatKolom({})
     setRingkasanGalat([])
     setGalatCekYoutube(null)
+    setPesanPlaylist(null)
   }
 
   function resetForm(jenis: JenisSiaran = form.jenis) {
     const kosong = buatFormKosong(jenis)
     setForm(kosong)
     setAwalForm(kosong)
+    daftarTabLain.current = {}
+    setPengumumanPlaylist('')
     setJudulTersentuh(false)
     setInfoYoutube(null)
     setGalatCekYoutube(null)
+    setPesanPlaylist(null)
     setGalatKolom({})
     setRingkasanGalat([])
   }
@@ -392,9 +434,12 @@ export function SiaranClient({
     const terisi = buatFormDariItem(item, zona)
     setForm(terisi)
     setAwalForm(terisi)
+    daftarTabLain.current = {}
+    setPengumumanPlaylist('')
     setJudulTersentuh(true)
     setInfoYoutube(null)
     setGalatCekYoutube(null)
+    setPesanPlaylist(null)
     setGalatKolom({})
     setRingkasanGalat([])
     setStatusUmum('')
@@ -490,7 +535,9 @@ export function SiaranClient({
     const surat = daftarSurat.find((s) => s.nomor === nomor)
     const namaSurat = surat?.namaLatin ?? ''
     setForm((s) => {
-      const harusIsiJudul = !judulTersentuh || s.judul.trim() === ''
+      // Pada playlist judul mengikuti surat pertama; pilihan berikutnya tidak mengubahnya.
+      const harusIsiJudul =
+        s.judul.trim() === '' || (!judulTersentuh && s.daftar.length === 0)
       return {
         ...s,
         suratNomor: nomorStr,
@@ -504,6 +551,139 @@ export function SiaranClient({
       if (namaSurat) delete salinan['siaran-judul']
       return salinan
     })
+  }
+
+  function ubahDaftar(daftarBaru: ItemPlaylist[]) {
+    setForm((s) => ({ ...s, daftar: daftarBaru }))
+    setPesanPlaylist(null)
+    setGalatKolom((prev) => {
+      const salinan = { ...prev }
+      delete salinan['siaran-daftar']
+      return salinan
+    })
+  }
+
+  function fokusKePemilih() {
+    if (form.jenis === 'youtube') urlInputRef.current?.focus()
+    else suratTriggerRef.current?.focus()
+  }
+
+  function pindahItemPlaylist(indeks: number, arah: -1 | 1) {
+    const item = form.daftar[indeks]
+    if (!item) return
+    ubahDaftar(pindahItem(form.daftar, indeks, arah))
+    setPengumumanPlaylist(
+      `${namaItemPlaylist(item, form.jenis)} dipindah ke posisi ${indeks + arah + 1} dari ${form.daftar.length}`,
+    )
+  }
+
+  function hapusItemPlaylist(indeks: number) {
+    const item = form.daftar[indeks]
+    if (!item) return
+    const sisa = hapusItem(form.daftar, indeks)
+    ubahDaftar(sisa)
+    setPengumumanPlaylist(
+      `${namaItemPlaylist(item, form.jenis)} dihapus dari playlist. Sisa ${sisa.length} item`,
+    )
+    // Daftar kosong menghilang bersama tombol yang berfokus; arahkan ke tempat menambah item.
+    if (sisa.length === 0) fokusKePemilih()
+  }
+
+  function blokPlaylist(jenis: JenisSiaran) {
+    const tersedia = form.daftar.length
+    const penuh = tersedia >= MAKS_ITEM_PLAYLIST
+    return (
+      <div className="grid gap-2">
+        {tersedia > 0 && (
+          <>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-medium">
+                Playlist ({tersedia}/{MAKS_ITEM_PLAYLIST})
+              </span>
+            </div>
+            <DaftarPlaylist
+              id="siaran-daftar"
+              items={form.daftar}
+              jenis={jenis}
+              jumlahAyat={(nomor) =>
+                daftarSurat.find((s) => s.nomor === nomor)?.jumlahAyat
+              }
+              onPindah={pindahItemPlaylist}
+              onHapus={hapusItemPlaylist}
+            />
+          </>
+        )}
+        {penuh && (
+          <p className="text-xs text-muted-foreground">
+            Playlist sudah penuh (maksimal {MAKS_ITEM_PLAYLIST} item).
+          </p>
+        )}
+        {pesanPlaylist && (
+          <p role="alert" className="text-xs text-destructive">
+            {pesanPlaylist}
+          </p>
+        )}
+        {galatKolom['siaran-daftar'] && (
+          <p role="alert" className="text-xs text-destructive">
+            {galatKolom['siaran-daftar']}
+          </p>
+        )}
+        {tersedia > 0 && (
+          <p className="text-xs text-muted-foreground">
+            {jenis === 'youtube'
+              ? 'Video diputar berurutan; setelah video terakhir, daftar diulang dari awal sampai jam selesai.'
+              : 'Surat diputar berurutan. Setelah surat terakhir, daftar diulang dari awal sampai jam selesai.'}
+          </p>
+        )}
+      </div>
+    )
+  }
+
+  function tambahVideoKePlaylist() {
+    if (!infoYoutube) return
+    if (form.isSiaranLangsung) {
+      setPesanPlaylist('Siaran langsung tidak bisa dimasukkan ke playlist')
+      return
+    }
+    const hasil = tambahItem(
+      form.daftar,
+      { videoId: infoYoutube.videoId, judul: infoYoutube.title },
+      { kunci: (it) => it.videoId },
+    )
+    if (!hasil.ok) {
+      setPesanPlaylist(hasil.pesan)
+      return
+    }
+    ubahDaftar(hasil.daftar)
+    setForm((s) => ({ ...s, url: '', videoId: '' }))
+    setInfoYoutube(null)
+    setPengumumanPlaylist(
+      `${infoYoutube.title} ditambahkan ke playlist. Total ${hasil.daftar.length} item`,
+    )
+    // Kotak info (dan tombolnya) menghilang; fokus ke kolom tautan untuk video berikutnya.
+    urlInputRef.current?.focus()
+  }
+
+  function tambahSuratKePlaylist() {
+    if (!suratTerpilih) {
+      setPesanPlaylist('Pilih surat terlebih dahulu')
+      return
+    }
+    const hasil = tambahItem(
+      form.daftar,
+      { suratNomor: suratTerpilih.nomor, suratNama: suratTerpilih.namaLatin },
+      { kunci: (it) => it.suratNomor },
+    )
+    if (!hasil.ok) {
+      setPesanPlaylist(hasil.pesan)
+      return
+    }
+    ubahDaftar(hasil.daftar)
+    setForm((s) => ({ ...s, suratNomor: '', suratNama: '' }))
+    setPengumumanPlaylist(
+      `${suratTerpilih.namaLatin} ditambahkan ke playlist. Total ${hasil.daftar.length} item`,
+    )
+    suratTriggerRef.current?.focus()
   }
 
   async function kirimForm(e: React.FormEvent) {
@@ -521,6 +701,11 @@ export function SiaranClient({
         : form
 
     const { kolom, ringkasan } = periksaFormSiaran(formSiap, zona)
+    const tertunda = pilihanBelumDitambahkan(formSiap)
+    if (tertunda && !kolom[tertunda.id]) {
+      kolom[tertunda.id] = tertunda.pesan
+      ringkasan.push({ id: tertunda.id, pesan: tertunda.pesan })
+    }
     if (ringkasan.length > 0) {
       setGalatKolom(kolom)
       setRingkasanGalat(ringkasan)
@@ -696,6 +881,10 @@ export function SiaranClient({
               </Alert>
             )}
 
+            <p role="status" aria-live="polite" className="sr-only">
+              {pengumumanPlaylist}
+            </p>
+
             <Tabs
               value={form.jenis}
               onValueChange={(v) => gantiTabJenis(v as JenisSiaran)}
@@ -778,9 +967,21 @@ export function SiaranClient({
                       <p className="text-sm font-medium text-foreground">
                         {infoYoutube.title}
                       </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="mt-1 min-h-11 w-full sm:w-fit"
+                        disabled={form.daftar.length >= MAKS_ITEM_PLAYLIST}
+                        onClick={tambahVideoKePlaylist}
+                      >
+                        <ListPlus aria-hidden="true" />
+                        Tambah ke playlist
+                      </Button>
                     </div>
                   )}
                 </div>
+
+                {blokPlaylist('youtube')}
 
                 <div className="grid gap-1.5">
                   <Label htmlFor="siaran-pemateri">Pemateri (opsional)</Label>
@@ -816,12 +1017,15 @@ export function SiaranClient({
                   <div className="grid gap-0.5">
                     <Label htmlFor="siaran-live">Siaran langsung</Label>
                     <span className="text-xs text-muted-foreground">
-                      Tandai bila tautan berasal dari YouTube Live streaming.
+                      {form.daftar.length > 0
+                        ? 'Siaran langsung tidak bisa digabung dalam playlist.'
+                        : 'Tandai bila tautan berasal dari YouTube Live streaming.'}
                     </span>
                   </div>
                   <Switch
                     id="siaran-live"
                     checked={form.isSiaranLangsung}
+                    disabled={form.daftar.length > 0}
                     onCheckedChange={(checked) =>
                       setForm((s) => ({ ...s, isSiaranLangsung: checked }))
                     }
@@ -902,6 +1106,7 @@ export function SiaranClient({
                       }
                     >
                       <SelectTrigger
+                        ref={suratTriggerRef}
                         id="siaran-surat"
                         className="min-h-11 w-full"
                         aria-invalid={Boolean(galatKolom['siaran-surat'])}
@@ -928,6 +1133,20 @@ export function SiaranClient({
                       </p>
                     )}
                   </div>
+                </div>
+
+                <div className="grid gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-11 w-full sm:w-fit"
+                    disabled={form.daftar.length >= MAKS_ITEM_PLAYLIST}
+                    onClick={tambahSuratKePlaylist}
+                  >
+                    <ListPlus aria-hidden="true" />
+                    Tambah ke playlist
+                  </Button>
+                  {blokPlaylist('murottal')}
                 </div>
 
                 {audioUrl && (
@@ -1205,6 +1424,12 @@ export function SiaranClient({
                                 Siaran langsung
                               </Badge>
                             )}
+                          {item.daftar.length > 1 && (
+                            <Badge variant="outline">
+                              Playlist · {item.daftar.length}{' '}
+                              {item.jenis === 'youtube' ? 'video' : 'surat'}
+                            </Badge>
+                          )}
                           {item.berulang !== 'tidak' && (
                             <Badge variant="outline">
                               {LABEL_BERULANG[item.berulang]}

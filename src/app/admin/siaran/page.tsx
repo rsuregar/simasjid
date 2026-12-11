@@ -32,6 +32,7 @@ export default async function SiaranAdminPage() {
     qariNama: item.qariNama,
     suratNomor: item.suratNomor,
     suratNama: item.suratNama,
+    daftar: item.daftar ?? [],
     mulaiIso: item.mulai.toISOString(),
     selesaiIso: item.selesai.toISOString(),
     berulang:
