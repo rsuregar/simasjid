@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useWilayahQuery } from '#/hooks/useWilayahQuery'
 import { SkemaSetup } from '#/lib/setup/skema'
 import { zonaDariProvinsi } from '#/lib/waktu/zona'
 import type { ZonaWaktu } from '#/lib/waktu/zona'
@@ -57,10 +58,17 @@ export function SetupClient() {
   const ubah = (k: keyof typeof f) => (e: { target: { value: string } }) =>
     setF((s) => ({ ...s, [k]: e.target.value }))
 
-  const [provinsi, setProvinsi] = useState<string[] | null>(null) // null = memuat
-  const [provinsiGagal, setProvinsiGagal] = useState(false)
-  const [kabkota, setKabkota] = useState<string[]>([])
-  const [kabkotaGagal, setKabkotaGagal] = useState(false)
+  const {
+    provinsiDaftar: provinsi,
+    provinsiGagal,
+    kabkotaDaftar: kabkota,
+    kabkotaGagal,
+  } = useWilayahQuery({
+    aktif: langkah === 2,
+    provinsiTerpilih: f.provinsi,
+    ambilProvinsi: ambilDaftarProvinsiSetup,
+    ambilKabkota: ambilDaftarKabkotaSetup,
+  })
   const [infoLokasi, setInfoLokasi] = useState<string | null>(null)
 
   const judul = useRef<HTMLHeadingElement>(null)
@@ -80,32 +88,13 @@ export function SetupClient() {
     if (galat) pesan.current?.focus()
   }, [galat])
 
-  useEffect(() => {
-    if (langkah !== 2 || provinsi !== null) return
-    let aktif = true
-    void ambilDaftarProvinsiSetup().then((r) => {
-      if (!aktif) return
-      setProvinsi(r.daftar)
-      setProvinsiGagal(!r.ok)
-    })
-    return () => {
-      aktif = false
-    }
-  }, [langkah, provinsi])
-
-  async function pilihProvinsi(nilai: string) {
+  function pilihProvinsi(nilai: string) {
     setF((s) => ({
       ...s,
       provinsi: nilai,
       kabkota: '',
       zonaWaktu: nilai ? zonaDariProvinsi(nilai) : s.zonaWaktu,
     }))
-    setKabkota([])
-    setKabkotaGagal(false)
-    if (!nilai || provinsiGagal) return
-    const r = await ambilDaftarKabkotaSetup(nilai)
-    setKabkota(r.daftar)
-    setKabkotaGagal(!r.ok)
   }
 
   function pakaiLokasi() {
@@ -286,7 +275,7 @@ export function SetupClient() {
                     <Input
                       id="provinsi"
                       value={f.provinsi}
-                      onChange={(e) => void pilihProvinsi(e.target.value)}
+                      onChange={(e) => pilihProvinsi(e.target.value)}
                     />
                   ) : (
                     <select
@@ -294,7 +283,7 @@ export function SetupClient() {
                       className={kelasSelect}
                       disabled={provinsi === null}
                       value={f.provinsi}
-                      onChange={(e) => void pilihProvinsi(e.target.value)}
+                      onChange={(e) => pilihProvinsi(e.target.value)}
                     >
                       <option value="">
                         {provinsi === null

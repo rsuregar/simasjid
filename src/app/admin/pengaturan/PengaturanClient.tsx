@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LayarNormal } from '#/components/tv/LayarNormal'
 import { useDirtyGuard } from '#/hooks/useDirtyGuard'
+import { useWilayahQuery } from '#/hooks/useWilayahQuery'
 import {
   DAFTAR_TEMA,
   SkemaProfilMasjid,
@@ -285,10 +286,13 @@ export function PengaturanClient({
   const [profilFailTick, setProfilFailTick] = useState(0)
   const [menyimpanProfil, setMenyimpanProfil] = useState(false)
 
-  const [provinsiDaftar, setProvinsiDaftar] = useState<string[] | null>(null)
-  const [provinsiGagal, setProvinsiGagal] = useState(false)
-  const [kabkotaDaftar, setKabkotaDaftar] = useState<string[]>([])
-  const [kabkotaGagal, setKabkotaGagal] = useState(false)
+  const { provinsiDaftar, provinsiGagal, kabkotaDaftar, kabkotaGagal } =
+    useWilayahQuery({
+      aktif: true,
+      provinsiTerpilih: profil.provinsi,
+      ambilProvinsi: ambilDaftarProvinsiAction,
+      ambilKabkota: ambilDaftarKabkotaAction,
+    })
   const [infoLokasi, setInfoLokasi] = useState<string | null>(null)
 
   const [awalTema, setAwalTema] = useState<NamaTema>(awal.tema)
@@ -327,38 +331,13 @@ export function PengaturanClient({
     if (temaFailTick > 0) ringkasanTemaRef.current?.focus()
   }, [temaFailTick])
 
-  useEffect(() => {
-    let aktif = true
-    void ambilDaftarProvinsiAction().then((r) => {
-      if (!aktif) return
-      setProvinsiDaftar(r.daftar)
-      setProvinsiGagal(!r.ok)
-      if (r.ok && awal.provinsi) {
-        void ambilDaftarKabkotaAction(awal.provinsi).then((rk) => {
-          if (!aktif) return
-          setKabkotaDaftar(rk.daftar)
-          setKabkotaGagal(!rk.ok)
-        })
-      }
-    })
-    return () => {
-      aktif = false
-    }
-  }, [awal.provinsi])
-
-  async function pilihProvinsi(nilai: string) {
+  function pilihProvinsi(nilai: string) {
     setProfil((s) => ({
       ...s,
       provinsi: nilai,
       kabkota: '',
       zonaWaktu: nilai ? zonaDariProvinsi(nilai) : s.zonaWaktu,
     }))
-    setKabkotaDaftar([])
-    setKabkotaGagal(false)
-    if (!nilai || provinsiGagal) return
-    const r = await ambilDaftarKabkotaAction(nilai)
-    setKabkotaDaftar(r.daftar)
-    setKabkotaGagal(!r.ok)
   }
 
   function pakaiLokasi() {
@@ -593,7 +572,7 @@ export function PengaturanClient({
                   <Input
                     id="profil-provinsi"
                     value={profil.provinsi}
-                    onChange={(e) => void pilihProvinsi(e.target.value)}
+                    onChange={(e) => pilihProvinsi(e.target.value)}
                   />
                 ) : (
                   <select
@@ -601,7 +580,7 @@ export function PengaturanClient({
                     className={kelasSelect}
                     disabled={provinsiDaftar === null}
                     value={profil.provinsi}
-                    onChange={(e) => void pilihProvinsi(e.target.value)}
+                    onChange={(e) => pilihProvinsi(e.target.value)}
                   >
                     <option value="">
                       {provinsiDaftar === null

@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import type { ReactNode } from 'react'
+import { QueryProvider } from '#/components/QueryProvider'
 import { ambilSesi } from '#/lib/auth/sesi'
 import { AdminShell } from './AdminShell'
 
@@ -14,15 +15,17 @@ export default async function AdminLayout({
   if (!sesi || sesi.user.nonaktifPada) redirect('/masuk')
 
   return (
-    <AdminShell
-      sesi={{
-        id: sesi.user.id,
-        nama: sesi.user.name,
-        email: sesi.user.email,
-        peran: sesi.user.peran ?? [],
-      }}
-    >
-      {children}
-    </AdminShell>
+    <QueryProvider>
+      <AdminShell
+        sesi={{
+          id: sesi.user.id,
+          nama: sesi.user.name,
+          email: sesi.user.email,
+          peran: sesi.user.peran ?? [],
+        }}
+      >
+        {children}
+      </AdminShell>
+    </QueryProvider>
   )
 }

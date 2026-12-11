@@ -89,8 +89,20 @@ it('503 no-store saat belum setup', async () => {
 })
 
 describe('segarkanTv', () => {
+  const vercelAsli = process.env.VERCEL
+
+  beforeEach(() => {
+    delete process.env.VERCEL
+  })
+
   afterEach(() => {
+    if (vercelAsli === undefined) {
+      delete process.env.VERCEL
+    } else {
+      process.env.VERCEL = vercelAsli
+    }
     vi.doUnmock('next/cache')
+    vi.doUnmock('@vercel/functions')
     vi.resetModules()
   })
 
@@ -101,12 +113,27 @@ describe('segarkanTv', () => {
     log.mockRestore()
   })
 
-  it('memanggil revalidateTag("tv", { expire: 0 })', async () => {
+  it('memanggil revalidateTag("tv", { expire: 0 }) tanpa invalidateByTag saat bukan di Vercel', async () => {
     const revalidateTag = vi.fn()
+    const invalidateByTag = vi.fn()
     vi.doMock('next/cache', () => ({ revalidateTag }))
+    vi.doMock('@vercel/functions', () => ({ invalidateByTag }))
     const { segarkanTv: s } = await import('#/lib/tv/segarkan')
     await s()
     expect(revalidateTag).toHaveBeenCalledWith('tv', { expire: 0 })
+    expect(invalidateByTag).not.toHaveBeenCalled()
+  })
+
+  it('memanggil revalidateTag dan invalidateByTag("tv") saat VERCEL aktif', async () => {
+    process.env.VERCEL = '1'
+    const revalidateTag = vi.fn()
+    const invalidateByTag = vi.fn().mockResolvedValue(undefined)
+    vi.doMock('next/cache', () => ({ revalidateTag }))
+    vi.doMock('@vercel/functions', () => ({ invalidateByTag }))
+    const { segarkanTv: s } = await import('#/lib/tv/segarkan')
+    await s()
+    expect(revalidateTag).toHaveBeenCalledWith('tv', { expire: 0 })
+    expect(invalidateByTag).toHaveBeenCalledWith('tv')
   })
 
   it('error tak terduga ditelan dan di-log', async () => {
@@ -119,6 +146,19 @@ describe('segarkanTv', () => {
     const { segarkanTv: s } = await import('#/lib/tv/segarkan')
     await expect(s()).resolves.toBeUndefined()
     expect(log).toHaveBeenCalledWith('[segarkanTv]', expect.any(Error))
+    log.mockRestore()
+  })
+
+  it('error invalidateByTag di Vercel ditelan dan di-log', async () => {
+    process.env.VERCEL = '1'
+    vi.doMock('next/cache', () => ({ revalidateTag: vi.fn() }))
+    vi.doMock('@vercel/functions', () => ({
+      invalidateByTag: () => Promise.reject(new Error('purge gagal')),
+    }))
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { segarkanTv: s } = await import('#/lib/tv/segarkan')
+    await expect(s()).resolves.toBeUndefined()
+    expect(log).toHaveBeenCalledWith('[segarkanTv:vercel]', expect.any(Error))
     log.mockRestore()
   })
 })
