@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as MasukRouteImport } from './routes/masuk'
 import { Route as PemulihanRouteImport } from './routes/pemulihan'
+import { Route as ApiTvRouteImport } from './routes/api/tv'
+import { Route as ApiWaktuRouteImport } from './routes/api/waktu'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -29,6 +31,16 @@ const PemulihanRoute = PemulihanRouteImport.update({
   path: '/pemulihan',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiTvRoute = ApiTvRouteImport.update({
+  id: '/api/tv',
+  path: '/api/tv',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWaktuRoute = ApiWaktuRouteImport.update({
+  id: '/api/waktu',
+  path: '/api/waktu',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -39,12 +51,16 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/masuk': typeof MasukRoute
   '/pemulihan': typeof PemulihanRoute
+  '/api/tv': typeof ApiTvRoute
+  '/api/waktu': typeof ApiWaktuRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/masuk': typeof MasukRoute
   '/pemulihan': typeof PemulihanRoute
+  '/api/tv': typeof ApiTvRoute
+  '/api/waktu': typeof ApiWaktuRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesById {
@@ -52,20 +68,32 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/masuk': typeof MasukRoute
   '/pemulihan': typeof PemulihanRoute
+  '/api/tv': typeof ApiTvRoute
+  '/api/waktu': typeof ApiWaktuRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/masuk' | '/pemulihan' | '/api/auth/$'
+  fullPaths:
+    '/' | '/masuk' | '/pemulihan' | '/api/tv' | '/api/waktu' | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/masuk' | '/pemulihan' | '/api/auth/$'
-  id: '__root__' | '/' | '/masuk' | '/pemulihan' | '/api/auth/$'
+  to: '/' | '/masuk' | '/pemulihan' | '/api/tv' | '/api/waktu' | '/api/auth/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/masuk'
+    | '/pemulihan'
+    | '/api/tv'
+    | '/api/waktu'
+    | '/api/auth/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   MasukRoute: typeof MasukRoute
   PemulihanRoute: typeof PemulihanRoute
+  ApiTvRoute: typeof ApiTvRoute
+  ApiWaktuRoute: typeof ApiWaktuRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -92,6 +120,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PemulihanRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/tv': {
+      id: '/api/tv'
+      path: '/api/tv'
+      fullPath: '/api/tv'
+      preLoaderRoute: typeof ApiTvRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/waktu': {
+      id: '/api/waktu'
+      path: '/api/waktu'
+      fullPath: '/api/waktu'
+      preLoaderRoute: typeof ApiWaktuRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -106,6 +148,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   MasukRoute: MasukRoute,
   PemulihanRoute: PemulihanRoute,
+  ApiTvRoute: ApiTvRoute,
+  ApiWaktuRoute: ApiWaktuRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport
