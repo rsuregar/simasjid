@@ -256,3 +256,15 @@ export function hitungTampilanNormal(
     dukaTicker,
   }
 }
+
+/**
+ * Siaran murottal yang sedang memutar audio. Saat poster sorotan menutupi
+ * layar, murottal tetap berjalan di belakangnya.
+ */
+export function siaranMurottalAktif(
+  tampilan: TampilanNormal | null,
+): TvSiaranItem | null {
+  if (tampilan?.mode === 'murottal') return tampilan.siaran
+  if (tampilan?.mode === 'posterSorotan') return tampilan.murottalAktif ?? null
+  return null
+}

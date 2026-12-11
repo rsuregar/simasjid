@@ -10,6 +10,12 @@ import type {
   TvSiaranItem,
   TvTayanganItem,
 } from '#/lib/tv/snapshot'
+import {
+  ambilItemMurottal,
+  namaItemMurottal,
+  teksSuratAyat,
+  type ItemMurottal,
+} from '#/lib/tv/playlist'
 import { namaSuratArab } from '#/lib/tv/surat-arab'
 import type { TokenTema } from '#/lib/tv/tema'
 import { formatTanggalPanjang } from '#/lib/waktu/hijriah'
@@ -58,11 +64,13 @@ function formatWaktuAgenda(
   return `${hari}, ${d} ${BULAN_PENDEK[(m ?? 1) - 1] ?? ''} · ${jamMulai}${jamSelesai}`
 }
 
-export type KontrolMurottalProps = {
+/** Keadaan pemutar murottal yang ditampilkan panel (bukan kontrolnya). */
+export type InfoMurottal = {
   status: StatusMurottal
   bisu: boolean
-  onTogglePutar: () => void
-  onToggleBisu: () => void
+  daftar: ItemMurottal[]
+  /** Indeks surat yang sedang diputar. */
+  indeks: number
 }
 
 export type PanelInfoProps = {
@@ -72,7 +80,7 @@ export type PanelInfoProps = {
   alamat: string
   t: TokenTema
   zonaWaktu?: ZonaWaktu
-  kontrolMurottal?: KontrolMurottalProps
+  murottal?: InfoMurottal
 }
 
 function LabelBadge({ teks }: { teks: string }) {
@@ -332,150 +340,130 @@ function SlideHariBesar({ data, t }: { data: TvHariBesar; t: TokenTema }) {
 function SlideMurottal({
   data,
   zona,
-  t,
-  kontrol,
+  murottal,
 }: {
   data: TvSiaranItem
   zona: ZonaWaktu
-  t: TokenTema
-  kontrol?: KontrolMurottalProps
+  murottal?: InfoMurottal
 }) {
   const selesaiMs = Date.parse(data.selesai)
   const selesaiJam = !Number.isNaN(selesaiMs)
     ? jamDiZona(selesaiMs, zona).slice(0, 5)
     : ''
-  const suratLatin = data.suratNama || data.judul
-  const suratArab = namaSuratArab(data.suratNomor)
+  const daftar = murottal?.daftar ?? ambilItemMurottal(data)
+  const indeks = murottal
+    ? Math.min(Math.max(murottal.indeks, 0), Math.max(daftar.length - 1, 0))
+    : 0
+  // Siaran tanpa audio tetap menampilkan surat yang dipilih, hanya tak ada
+  // yang diputar; tanpa surat sama sekali berarti playlist belum diisi.
+  const item: ItemMurottal | null =
+    daftar[indeks] ??
+    (data.suratNomor || data.suratNama
+      ? {
+          suratNomor: data.suratNomor,
+          suratNama: data.suratNama,
+          judul: data.judul,
+          audioUrl: '',
+        }
+      : null)
+  const berikutnya =
+    daftar.length > 1 ? daftar[(indeks + 1) % daftar.length] : null
+  const arab = item ? namaSuratArab(item.suratNomor) : null
   const qari = data.qariNama || data.qari
-  const sedangPutar = kontrol?.status === 'memutar'
-  const statusTeks = !kontrol
-    ? 'Audio: equran.id'
-    : kontrol.status === 'memutar'
-      ? 'Sedang diputar · OK jeda'
-      : kontrol.status === 'terblokir'
-        ? 'Tekan OK untuk putar'
-        : 'Dijeda · Tekan OK lanjut'
 
   return (
     <div
       data-testid="slide-murottal"
-      className="flex flex-col justify-between gap-3.5 flex-1 min-h-0"
+      className="flex flex-col flex-1 min-h-0 gap-0"
     >
-      <div className="flex items-center justify-between gap-3">
-        <span className="inline-flex items-center gap-2 text-base leading-none font-extrabold tracking-[0.12em] uppercase py-2 px-3.5 rounded-full bg-tv-fill text-tv-on-fill">
+      <div className="flex items-center justify-between gap-4">
+        <p className="m-0 flex items-center gap-3.5 text-[28px] leading-[1.3] font-bold tracking-[0.12em] uppercase text-tv-accent">
           <svg
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
+            width="30"
+            height="28"
+            viewBox="0 0 30 28"
             fill="currentColor"
             aria-hidden="true"
+            className="text-tv-accent-solid"
           >
-            <rect x="2" y="6" width="2.5" height="8" rx="1" />
-            <rect x="6.75" y="2" width="2.5" height="12" rx="1" />
-            <rect x="11.5" y="4" width="2.5" height="10" rx="1" />
+            <rect x="0" y="10" width="6" height="18" rx="2" />
+            <rect x="12" y="0" width="6" height="28" rx="2" />
+            <rect x="24" y="6" width="6" height="22" rx="2" />
           </svg>
-          MUROTTAL
-        </span>
-        {selesaiJam && (
-          <span className="text-lg font-semibold text-tv-muted">
-            sampai {selesaiJam}
-          </span>
-        )}
-      </div>
-
-      <div className="flex flex-col gap-2">
-        {suratArab && (
-          <p
-            lang="ar"
-            dir="rtl"
-            className="font-arab m-0 text-5xl leading-[1.45] text-right text-tv-accent"
-          >
-            {suratArab}
-          </p>
-        )}
-        <h2 className="m-0 text-4xl leading-[1.18] font-extrabold text-tv-text">
-          {suratLatin}
-        </h2>
-        {qari && (
-          <p className="m-0 text-[22px] font-semibold text-tv-muted">{qari}</p>
-        )}
-      </div>
-
-      <div
-        className="pt-3 flex items-center justify-between gap-3"
-        style={{ borderTop: `1px solid ${t.border}` }}
-      >
-        {kontrol ? (
-          <div
-            data-testid="murottal-toolbar"
-            className="flex items-center gap-2.5"
-          >
-            <button
-              type="button"
-              data-testid="tombol-murottal-putar"
-              onClick={kontrol.onTogglePutar}
-              className={cn(
-                'inline-flex items-center gap-2 py-2 px-4 rounded-full',
-                sedangPutar ? 'bg-tv-cell' : 'bg-tv-fill',
-                sedangPutar ? 'text-tv-text' : 'text-tv-on-fill',
-                'text-base font-bold cursor-pointer',
-              )}
-              style={{ border: `1px solid ${t.border}` }}
+          Murottal
+        </p>
+        <p className="m-0 flex items-center gap-3 text-[22px] font-semibold text-tv-muted">
+          {murottal?.status === 'jeda' && (
+            <span
+              data-testid="murottal-dijeda"
+              className="py-1.5 px-3.5 rounded-full bg-tv-fill text-tv-on-fill text-base font-extrabold tracking-[0.08em] uppercase"
             >
-              {sedangPutar ? (
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 14 14"
-                  fill="currentColor"
-                  aria-hidden="true"
-                >
-                  <rect x="2" y="2" width="3.5" height="10" rx="1" />
-                  <rect x="8.5" y="2" width="3.5" height="10" rx="1" />
-                </svg>
-              ) : (
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 14 14"
-                  fill="currentColor"
-                  aria-hidden="true"
-                >
-                  <path d="M3 2.2v9.6a.6.6 0 0 0 .9.5l8-4.8a.6.6 0 0 0 0-1l-8-4.8a.6.6 0 0 0-.9.5z" />
-                </svg>
-              )}
-              <span>{sedangPutar ? 'Jeda' : 'Putar'}</span>
-            </button>
-            <button
-              type="button"
-              data-testid="tombol-murottal-bisu"
-              onClick={kontrol.onToggleBisu}
-              className={cn(
-                'inline-flex items-center gap-1.5 py-2 px-3.5 rounded-full',
-                kontrol.bisu ? 'bg-tv-fill' : 'bg-tv-cell',
-                kontrol.bisu ? 'text-tv-on-fill' : 'text-tv-text',
-                'text-base font-semibold cursor-pointer',
-              )}
-              style={{ border: `1px solid ${t.border}` }}
-            >
-              <span>{kontrol.bisu ? 'Suarakan' : 'Bisukan'}</span>
-            </button>
-          </div>
-        ) : (
-          <span className="text-[17px] font-semibold text-tv-muted">
-            Audio: equran.id
-          </span>
-        )}
-        <span
-          className={cn(
-            'text-base font-semibold',
-            kontrol?.status === 'terblokir'
-              ? 'text-tv-accent'
-              : 'text-tv-muted',
+              Dijeda
+            </span>
           )}
+          {murottal?.bisu && (
+            <span
+              data-testid="murottal-bisu"
+              className="py-1.5 px-3.5 rounded-full bg-tv-cell text-tv-text text-base font-bold border border-tv-border"
+            >
+              Dibisukan
+            </span>
+          )}
+          {selesaiJam && <span>sampai {selesaiJam}</span>}
+        </p>
+      </div>
+
+      {item ? (
+        <>
+          <div className="mt-6.5 flex items-center justify-between gap-6">
+            <h2 className="m-0 min-w-0 text-6xl leading-[1.05] font-extrabold tracking-[-0.02em]">
+              {namaItemMurottal(item)}
+            </h2>
+            {arab && (
+              <p
+                lang="ar"
+                dir="rtl"
+                className="font-arab m-0 shrink-0 text-[64px] leading-[1.2] text-tv-accent"
+              >
+                {arab}
+              </p>
+            )}
+          </div>
+          {teksSuratAyat(item) && (
+            <p className="mt-1.5 mx-0 mb-0 text-2xl leading-[1.35] text-tv-muted">
+              {teksSuratAyat(item)}
+            </p>
+          )}
+          {qari && (
+            <>
+              <p className="mt-6 mx-0 mb-0 text-[22px] leading-[1.3] font-semibold tracking-widest uppercase text-tv-muted">
+                Qari
+              </p>
+              <p className="mt-1 mx-0 mb-0 text-[38px] leading-[1.2] font-bold">
+                {qari}
+              </p>
+            </>
+          )}
+        </>
+      ) : (
+        <div
+          data-testid="murottal-kosong"
+          className="mt-6.5 flex-1 flex flex-col justify-center gap-2"
         >
-          {kontrol ? statusTeks : ''}
-        </span>
+          <p className="m-0 text-4xl leading-[1.2] font-extrabold">
+            Playlist murottal belum diatur
+          </p>
+          <p className="m-0 text-2xl leading-[1.35] text-tv-muted">
+            Pilih surat di Admin → Siaran.
+          </p>
+        </div>
+      )}
+
+      <div className="mt-auto pt-4 border-t border-tv-border flex items-baseline justify-between gap-4">
+        <p className="m-0 min-w-0 truncate text-2xl font-semibold">
+          {berikutnya ? `Berikutnya: ${namaItemMurottal(berikutnya)}` : ''}
+        </p>
+        <p className="m-0 shrink-0 text-xl text-tv-muted">Audio: equran.id</p>
       </div>
     </div>
   )
@@ -488,7 +476,7 @@ export function PanelInfo({
   alamat,
   t,
   zonaWaktu = 'Asia/Makassar',
-  kontrolMurottal,
+  murottal,
 }: PanelInfoProps) {
   if (slides.length === 0) {
     return (
@@ -570,8 +558,7 @@ export function PanelInfo({
                   <SlideMurottal
                     data={s.data}
                     zona={zonaWaktu}
-                    t={t}
-                    kontrol={kontrolMurottal}
+                    murottal={murottal}
                   />
                 ) : s.data.jenis === 'poster' ? (
                   <SlidePoster data={s.data} t={t} />

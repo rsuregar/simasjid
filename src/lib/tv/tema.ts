@@ -25,6 +25,10 @@ export type TokenTema = {
   onFill: string
   track: string
   dim: string
+  /** Latar kartu overlay (kontrol murottal) di atas layar yang digelapkan. */
+  kartu: string
+  /** Latar tombol bulat pada kartu overlay. */
+  tombol: string
 }
 
 /** Token tema sebagai CSS variable `--tv-*`, dibaca class Tailwind `*-(--tv-*)`. */
@@ -50,6 +54,8 @@ export const TEMA: Record<NamaTema, TokenTema> = {
     onFill: '#1F1806',
     track: 'rgba(242,239,226,0.13)',
     dim: '#0A0C07',
+    kartu: '#1E2414',
+    tombol: 'rgba(242,239,226,0.10)',
   },
   kobalt: {
     bg: 'radial-gradient(1000px 600px at 82% -10%, rgba(96,146,255,0.30) 0%, rgba(96,146,255,0) 62%), linear-gradient(165deg, #133586 0%, #0B235F 60%, #081A4A 100%)',
@@ -66,6 +72,8 @@ export const TEMA: Record<NamaTema, TokenTema> = {
     onFill: '#241503',
     track: 'rgba(255,255,255,0.16)',
     dim: '#050C22',
+    kartu: '#0E2566',
+    tombol: 'rgba(255,255,255,0.10)',
   },
   pualam: {
     bg: 'radial-gradient(900px 520px at 12% 0%, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0) 62%), linear-gradient(160deg, #F4F2EB 0%, #E8E5DB 100%)',
@@ -82,6 +90,8 @@ export const TEMA: Record<NamaTema, TokenTema> = {
     onFill: '#FFFFFF',
     track: 'rgba(32,35,38,0.12)',
     dim: '#0C0E0D',
+    kartu: '#FFFFFF',
+    tombol: 'rgba(32,35,38,0.07)',
   },
   bata: {
     bg: 'radial-gradient(1000px 600px at 80% -10%, rgba(240,200,160,0.14) 0%, rgba(240,200,160,0) 60%), linear-gradient(165deg, #5C261A 0%, #441A11 58%, #33130C 100%)',
@@ -98,6 +108,8 @@ export const TEMA: Record<NamaTema, TokenTema> = {
     onFill: '#3B170E',
     track: 'rgba(248,238,223,0.16)',
     dim: '#140806',
+    kartu: '#3E1810',
+    tombol: 'rgba(248,238,223,0.10)',
   },
   arang: {
     bg: '#0C0C0B',
@@ -114,6 +126,8 @@ export const TEMA: Record<NamaTema, TokenTema> = {
     onFill: '#161300',
     track: '#272724',
     dim: '#000000',
+    kartu: '#161614',
+    tombol: '#232320',
   },
   foto: {
     bg: 'linear-gradient(165deg, rgba(16,20,16,0.92) 0%, rgba(10,12,10,0.95) 100%)',
@@ -130,6 +144,8 @@ export const TEMA: Record<NamaTema, TokenTema> = {
     onFill: '#1F1806',
     track: 'rgba(245,245,239,0.16)',
     dim: '#0A0C0A',
+    kartu: '#10150F',
+    tombol: 'rgba(245,245,239,0.10)',
   },
 }
 

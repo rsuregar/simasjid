@@ -24,6 +24,8 @@
   --color-tv-on-fill: var(--tv-onFill);
   --color-tv-track: var(--tv-track);
   --color-tv-dim: var(--tv-dim);
+  --color-tv-kartu: var(--tv-kartu);
+  --color-tv-tombol: var(--tv-tombol);
   --font-tv: 'Plus Jakarta Sans', sans-serif;
   --font-arab: 'Amiri', serif;
 }

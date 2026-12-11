@@ -16,6 +16,7 @@ import type { TvSnapshot } from '#/lib/tv/snapshot'
 import { TEMA, temaAtauBawaan } from '#/lib/tv/tema'
 import { keEpoch } from '#/lib/waktu/zona'
 import type { ZonaWaktu } from '#/lib/waktu/zona'
+import { PemainPalsu } from '../../fixtures/pemain-youtube-palsu'
 
 const ZONA: ZonaWaktu = 'Asia/Makassar'
 
@@ -685,7 +686,9 @@ describe('LayarTv M3', () => {
     )
   })
 
-  it('merender LayarYoutube online dan fallback offline ketika navigator.onLine false', () => {
+  it('merender LayarYoutube online dan fallback offline ketika navigator.onLine false', async () => {
+    PemainPalsu.semua = []
+    vi.stubGlobal('YT', { Player: PemainPalsu })
     const nowMs = keEpoch('2026-12-10', '14:36:00', ZONA)
     const snap = buatSnapshot({
       siaran: [
@@ -712,14 +715,24 @@ describe('LayarTv M3', () => {
       <LayarTv snapshot={snap} nowMs={nowMs} basi={null} />,
     )
 
+    await act(async () => {})
+
     expect(screen.getByTestId('layar-youtube')).toBeInTheDocument()
     expect(screen.getByText('SIARAN LANGSUNG')).toBeInTheDocument()
     expect(screen.getByText('Kajian Tafsir Ibnu Katsir')).toBeInTheDocument()
-    const iframe = screen.getByTitle('Kajian Tafsir Ibnu Katsir')
-    expect(iframe).toHaveAttribute(
-      'src',
-      'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0',
-    )
+    // Satu video diputar lewat IFrame API (bukan iframe sederhana) dengan pengaturan PRD §9.2c.
+    const pemain = PemainPalsu.semua[0]!
+    expect(pemain.opsi.videoId).toBe('dQw4w9WgXcQ')
+    expect(pemain.opsi.host).toBe('https://www.youtube-nocookie.com')
+    expect(pemain.opsi.playerVars).toMatchObject({
+      autoplay: 1,
+      controls: 0,
+      rel: 0,
+      playsinline: 1,
+    })
+    expect(
+      screen.queryByTestId('youtube-offline-fallback'),
+    ).not.toBeInTheDocument()
 
     onLineSpy.mockReturnValue(false)
     fireEvent(window, new Event('offline'))
@@ -780,13 +793,12 @@ describe('LayarTv M3', () => {
     )
 
     expect(screen.getByTestId('slide-murottal')).toBeInTheDocument()
-    expect(screen.getByText('MUROTTAL')).toBeInTheDocument()
+    expect(screen.getByText('Murottal')).toBeInTheDocument()
     expect(screen.getByText('Al-Kahf')).toBeInTheDocument()
     expect(screen.getByText('الكهف')).toBeInTheDocument()
+    expect(screen.getByText('Surat ke-18 · 110 ayat')).toBeInTheDocument()
     expect(screen.getByText('Misyari Rasyid Al-Afasi')).toBeInTheDocument()
-    expect(screen.getByTestId('murottal-toolbar')).toBeInTheDocument()
-    expect(screen.getByTestId('tombol-murottal-putar')).toBeInTheDocument()
-    expect(screen.getByTestId('tombol-murottal-bisu')).toBeInTheDocument()
+    expect(screen.queryByTestId('kontrol-murottal')).not.toBeInTheDocument()
 
     await waitFor(() => {
       expect(screen.getByTestId('aktifkan-suara')).toBeInTheDocument()

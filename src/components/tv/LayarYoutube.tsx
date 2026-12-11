@@ -3,17 +3,14 @@
 import { useSyncExternalStore } from 'react'
 import type { JadwalHari } from '#/lib/jadwal/types'
 import type { KeadaanTv } from '#/lib/tv/keadaan'
-import {
-  formatHitungMundur,
-  hitungProgres,
-  namaWaktuLabel,
-} from '#/lib/tv/progres'
+import { usePemutarYoutube } from '#/hooks/tv/usePemutarYoutube'
+import { ambilItemVideo, type ItemVideo } from '#/lib/tv/playlist'
 import type { TvSiaranItem, TvSnapshot } from '#/lib/tv/snapshot'
 import type { TokenTema } from '#/lib/tv/tema'
-import { formatHijriah, formatTanggalPanjang } from '#/lib/waktu/hijriah'
-import { hariDiZona, jamDiZona, tanggalDiZona } from '#/lib/waktu/zona'
-import { bangunDaftarJadwal } from './BarisJadwal'
+import { formatTanggalPanjang } from '#/lib/waktu/hijriah'
 import { BilahProgres } from './BilahProgres'
+import { hitungInfoWaktuYoutube } from './info-waktu'
+import { LayarYoutubePlaylist } from './LayarYoutubePlaylist'
 import { StatusSinkron } from './StatusSinkron'
 import { Ticker } from './Ticker'
 import { cn } from '#/lib/utils'
@@ -45,7 +42,30 @@ const getOnline = () =>
   typeof navigator === 'undefined' ? true : navigator.onLine
 const getOnlineServer = () => true
 
-export function LayarYoutube({
+export function LayarYoutube(props: LayarYoutubeProps) {
+  const online = useSyncExternalStore(
+    subscribeOnline,
+    getOnline,
+    getOnlineServer,
+  )
+  const items = ambilItemVideo(props.siaran)
+
+  // Dua video atau lebih memakai tata letak playlist. Keduanya diputar lewat
+  // pemain IFrame API yang sama (lanjut setelah salat, label suara diblokir).
+  if (items.length >= 2) {
+    return (
+      <LayarYoutubePlaylist
+        key={`${props.siaran.id}:${items.map((it) => it.videoId).join(',')}`}
+        {...props}
+        items={items}
+        online={online}
+      />
+    )
+  }
+  return <LayarYoutubeTunggal {...props} items={items} online={online} />
+}
+
+function LayarYoutubeTunggal({
   snapshot,
   siaran,
   hariIni,
@@ -57,51 +77,34 @@ export function LayarYoutube({
   basi,
   t,
   sebagaiPratinjau = false,
-}: LayarYoutubeProps) {
-  const online = useSyncExternalStore(
-    subscribeOnline,
-    getOnline,
-    getOnlineServer,
-  )
-
-  const zona = snapshot.masjid.zonaWaktu
-  const jamPenuh = jamDiZona(nowMs, zona)
-  const jam = jamPenuh.slice(0, 5)
-  const detik = jamPenuh.slice(6, 8)
-  const hijri = formatHijriah(hariIni.tanggal, snapshot.masjid.koreksiHijriah)
-  const isJumat = hariDiZona(nowMs, zona) === 5
-  const isBesok = tanggalDiZona(keadaan.berikutnya.ms, zona) === besok.tanggal
-  const isMenjelang = keadaan.jenis === 'menjelang'
-  const namaTarget = namaWaktuLabel(
-    keadaan.berikutnya.waktu,
-    isJumat && !isBesok,
-  )
-  const labelTarget = isMenjelang
-    ? `Adzan ${namaTarget} dalam`
-    : ramadan && !isBesok && keadaan.berikutnya.waktu === 'maghrib'
-      ? 'Menuju berbuka'
-      : `Menuju ${namaTarget}`
-  const hitungMundur = formatHitungMundur(keadaan.berikutnya.ms - nowMs)
-  const progres = hitungProgres(
-    keadaan.sebelumnyaMs,
-    keadaan.berikutnya.ms,
-    nowMs,
-  )
-
-  const daftarJadwal = bangunDaftarJadwal({
+  items,
+  online,
+}: LayarYoutubeProps & { items: ItemVideo[]; online: boolean }) {
+  const { refHost, status, suaraDiblokir } = usePemutarYoutube({
+    siaranId: siaran.id,
+    items,
+    langsung: siaran.isSiaranLangsung,
+    aktif: online,
+  })
+  const tampilFallback = !online || status === 'gagal' || items.length === 0
+  const {
+    jam,
+    detik,
+    hijri,
+    labelTarget,
+    hitungMundur,
+    progres,
+    daftarJadwal,
+    selesaiJam,
+  } = hitungInfoWaktuYoutube({
+    snapshot,
+    siaran,
     hariIni,
     besok,
-    berikutnyaWaktu: keadaan.berikutnya.waktu,
-    isBesok,
-    isJumat,
+    keadaan,
+    nowMs,
     ramadan,
-    iqamahMenit: snapshot.pengaturan.iqamahMenit,
   })
-
-  const selesaiMs = Date.parse(siaran.selesai)
-  const selesaiJam = !Number.isNaN(selesaiMs)
-    ? jamDiZona(selesaiMs, zona).slice(0, 5)
-    : ''
 
   const punyaTicker =
     Boolean(dukaTicker?.trim()) || snapshot.pengaturan.runningText.trim() !== ''
@@ -143,23 +146,34 @@ export function LayarYoutube({
               {siaran.isSiaranLangsung ? 'SIARAN LANGSUNG' : 'REKAMAN'}
             </span>
 
-            {online && siaran.videoId ? (
-              <iframe
-                src={`https://www.youtube-nocookie.com/embed/${siaran.videoId}?autoplay=1&rel=0`}
-                title={siaran.judul}
-                allow="autoplay; encrypted-media; picture-in-picture"
-                className="w-full h-full border-0"
-              />
-            ) : (
+            <div
+              ref={refHost}
+              data-testid="pemain-youtube"
+              className={cn('absolute inset-0', tampilFallback && 'invisible')}
+            />
+
+            {tampilFallback && (
               <div
                 data-testid="youtube-offline-fallback"
-                className="w-full h-full flex flex-col items-center justify-center gap-3.5 p-12 text-center"
+                className="absolute inset-0 flex flex-col items-center justify-center gap-3.5 p-12 text-center"
               >
                 <p className="m-0 text-[34px] font-bold text-white">
-                  Video YouTube memerlukan koneksi internet
+                  {online
+                    ? 'Video YouTube belum bisa diputar'
+                    : 'Video YouTube memerlukan koneksi internet'}
                 </p>
                 <p className="m-0 text-2xl text-white/72">{siaran.judul}</p>
               </div>
+            )}
+
+            {suaraDiblokir && !tampilFallback && (
+              <span
+                data-testid="label-suara-diblokir"
+                className="absolute top-4.5 right-4.5 z-2 pointer-events-none rounded-full bg-black/85 py-2 px-3.5 text-[15px] font-semibold text-white/85"
+              >
+                Suara diblokir browser TV · Tekan OK di remote untuk
+                mengaktifkan
+              </span>
             )}
           </div>
 

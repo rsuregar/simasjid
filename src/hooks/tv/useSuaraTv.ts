@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { KeadaanTv } from '#/lib/tv/keadaan'
-import type { TampilanNormal } from '#/lib/tv/siklus'
+import { siaranMurottalAktif, type TampilanNormal } from '#/lib/tv/siklus'
+import { ambilItemMurottal, type ItemMurottal } from '#/lib/tv/playlist'
 import type { BunyiPengingat, TvSnapshot } from '#/lib/tv/snapshot'
 
 export type SuaraPengingat = 'bip' | 'nada'
@@ -25,6 +26,8 @@ export type CuplikanKeadaanSuara = KeadaanTv & {
 const JENDELA_IQAMAH_PENGUMUMAN_MS = 60_000
 const BATAS_BAWAH_IQAMAH_MS = 5_000
 const JEDA_BIP_KE_PENGUMUMAN_MS = 600
+/** Murottal yang gagal dimuat dicoba lagi tiap 5 menit, seperti video YouTube. */
+export const JEDA_ULANG_MUROTTAL_MS = 5 * 60_000
 
 export function tentukanAksiSuara(
   prev: CuplikanKeadaanSuara | null,
@@ -106,51 +109,69 @@ export function useSuaraTv({
   murottalBisu: boolean
   togglePlayPauseMurottal: () => void
   toggleBisuMurottal: () => void
+  /** Antrean surat yang diputar, selaras dengan `indeksPlaylist`. */
+  daftarMurottal: ItemMurottal[]
   indeksPlaylist: number
+  /** Posisi dan panjang surat yang sedang diputar, dalam detik (0 = belum diketahui). */
+  posisiMurottal: number
+  durasiMurottal: number
+  keSuratBerikutnya: () => void
+  keSuratSebelumnya: () => void
+  keSuratKe: (indeks: number) => void
 } {
   const [perluAktifkan, setPerluAktifkan] = useState(false)
   const [statusMurottal, setStatusMurottal] = useState<StatusMurottal>('jeda')
   const [murottalBisu, setMurottalBisu] = useState(false)
   const [murottalInginPutar, setMurottalInginPutar] = useState(true)
+  const [percobaanMurottal, setPercobaanMurottal] = useState(0)
+  const [waktuMurottal, setWaktuMurottal] = useState<{
+    url: string | null
+    posisi: number
+    durasi: number
+  }>({ url: null, posisi: 0, durasi: 0 })
   const prevRef = useRef<CuplikanKeadaanSuara | null>(null)
   const iqamahDiputarRef = useRef<number | null>(null)
   const audioCtxRef = useRef<AudioContext | null>(null)
   const efekAudioRef = useRef<HTMLAudioElement | null>(null)
   const murottalAudioRef = useRef<HTMLAudioElement | null>(null)
   const murottalUrlRef = useRef<string | null>(null)
+  const gagalMurottalRef = useRef(0)
+  const timerUlangMurottalRef = useRef<number | null>(null)
   const pendingAksiRef = useRef<AksiSuara | null>(null)
   const timerPengumumanRef = useRef<number | null>(null)
 
   const bunyiPengingat: BunyiPengingat =
     snapshot?.masjid.bunyiPengingat ?? 'mati'
   const suaraPengumuman = snapshot?.masjid.suaraPengumuman ?? false
-  const siaranMurottal =
-    tampilan?.mode === 'murottal'
-      ? tampilan.siaran
-      : tampilan?.mode === 'posterSorotan'
-        ? (tampilan.murottalAktif ?? null)
-        : null
-  const daftarPlaylist = (siaranMurottal?.daftar ?? []).filter(
-    (it) => it.audioUrl,
-  )
+  const siaranMurottal = siaranMurottalAktif(tampilan)
+  const daftarPlaylist = ambilItemMurottal(siaranMurottal)
   const panjangPlaylist = daftarPlaylist.length
   const [posisiPlaylist, setPosisiPlaylist] = useState<{
     id: number
     i: number
   }>({ id: -1, i: 0 })
   const indeksPlaylist =
-    panjangPlaylist > 0 && siaranMurottal && posisiPlaylist.id === siaranMurottal.id
+    panjangPlaylist > 0 &&
+    siaranMurottal &&
+    posisiPlaylist.id === siaranMurottal.id
       ? posisiPlaylist.i % panjangPlaylist
       : 0
   const idSiaranMurottal = siaranMurottal?.id ?? -1
-  const murottalUrl =
-    panjangPlaylist > 0
-      ? (daftarPlaylist[indeksPlaylist]?.audioUrl ?? null)
-      : (siaranMurottal?.audioUrl ?? null)
+  const murottalUrl = daftarPlaylist[indeksPlaylist]?.audioUrl ?? null
+  const posisiAudio = waktuMurottal.url === murottalUrl ? waktuMurottal : null
   const murottalBerjalanDiMode = Boolean(murottalUrl)
   const adaFiturSuara =
     !disabled &&
     (bunyiPengingat !== 'mati' || suaraPengumuman || murottalBerjalanDiMode)
+
+  /** Melupakan kegagalan sebelumnya: dipakai saat surat diganti atau murottal berhenti. */
+  const resetGagalMurottal = useCallback(() => {
+    gagalMurottalRef.current = 0
+    if (timerUlangMurottalRef.current !== null) {
+      window.clearTimeout(timerUlangMurottalRef.current)
+      timerUlangMurottalRef.current = null
+    }
+  }, [])
 
   const bersihkanTimer = useCallback(() => {
     if (timerPengumumanRef.current !== null) {
@@ -327,6 +348,7 @@ export function useSuaraTv({
   useEffect(() => {
     if (disabled || !murottalBerjalanDiMode || !murottalUrl) {
       murottalAudioRef.current?.pause()
+      resetGagalMurottal()
       queueMicrotask(() => setStatusMurottal('jeda'))
       return
     }
@@ -345,11 +367,53 @@ export function useSuaraTv({
           }))
         }
       })
+      audio.addEventListener('error', () => {
+        gagalMurottalRef.current += 1
+        if (panjangPlaylist > 1 && gagalMurottalRef.current < panjangPlaylist) {
+          // Lewati surat yang tak bisa dimuat dan lanjut ke surat berikutnya.
+          setPosisiPlaylist((prev) => ({
+            id: idSiaranMurottal,
+            i: (prev.id === idSiaranMurottal ? prev.i : 0) + 1,
+          }))
+          return
+        }
+        // Semua surat gagal (atau satu-satunya surat gagal): diam dan coba
+        // lagi nanti, jangan berputar tanpa henti.
+        setStatusMurottal('jeda')
+        if (timerUlangMurottalRef.current !== null) {
+          window.clearTimeout(timerUlangMurottalRef.current)
+        }
+        timerUlangMurottalRef.current = window.setTimeout(() => {
+          timerUlangMurottalRef.current = null
+          gagalMurottalRef.current = 0
+          murottalAudioRef.current = null
+          setPercobaanMurottal((p) => p + 1)
+        }, JEDA_ULANG_MUROTTAL_MS)
+      })
+      // Posisi yang bergerak berarti berkasnya sehat.
+      audio.addEventListener('timeupdate', () => {
+        gagalMurottalRef.current = 0
+      })
       audio.muted = murottalBisu
       audio.addEventListener('play', () => setStatusMurottal('memutar'))
       audio.addEventListener('pause', () => {
         setStatusMurottal((prev) => (prev === 'terblokir' ? prev : 'jeda'))
       })
+      const url = murottalUrl
+      const sinkronWaktu = () => {
+        const posisi = Math.floor(audio.currentTime) || 0
+        const durasi = Number.isFinite(audio.duration)
+          ? Math.floor(audio.duration)
+          : 0
+        setWaktuMurottal((prev) =>
+          prev.url === url && prev.posisi === posisi && prev.durasi === durasi
+            ? prev
+            : { url, posisi, durasi },
+        )
+      }
+      audio.addEventListener('timeupdate', sinkronWaktu)
+      audio.addEventListener('loadedmetadata', sinkronWaktu)
+      audio.addEventListener('durationchange', sinkronWaktu)
       murottalAudioRef.current = audio
       murottalUrlRef.current = murottalUrl
     }
@@ -385,6 +449,8 @@ export function useSuaraTv({
     murottalBisu,
     panjangPlaylist,
     idSiaranMurottal,
+    percobaanMurottal,
+    resetGagalMurottal,
   ])
 
   useEffect(() => {
@@ -396,6 +462,7 @@ export function useSuaraTv({
   useEffect(() => {
     return () => {
       bersihkanTimer()
+      resetGagalMurottal()
       efekAudioRef.current?.pause()
       efekAudioRef.current = null
       murottalAudioRef.current?.pause()
@@ -404,7 +471,7 @@ export function useSuaraTv({
       void audioCtxRef.current?.close().catch(() => {})
       audioCtxRef.current = null
     }
-  }, [bersihkanTimer])
+  }, [bersihkanTimer, resetGagalMurottal])
 
   const aktifkanSuara = useCallback(() => {
     setPerluAktifkan(false)
@@ -476,6 +543,36 @@ export function useSuaraTv({
     })
   }, [])
 
+  const keSuratKe = useCallback(
+    (indeks: number) => {
+      if (disabled || indeks < 0 || indeks >= panjangPlaylist) return
+      resetGagalMurottal()
+      setPosisiPlaylist({ id: idSiaranMurottal, i: indeks })
+      setMurottalInginPutar(true)
+    },
+    [disabled, panjangPlaylist, idSiaranMurottal, resetGagalMurottal],
+  )
+
+  const geserSurat = useCallback(
+    (arah: 1 | -1) => {
+      if (disabled || panjangPlaylist <= 1) return
+      resetGagalMurottal()
+      setPosisiPlaylist((prev) => {
+        const sekarang =
+          (prev.id === idSiaranMurottal ? prev.i : 0) % panjangPlaylist
+        return {
+          id: idSiaranMurottal,
+          i: (sekarang + arah + panjangPlaylist) % panjangPlaylist,
+        }
+      })
+      setMurottalInginPutar(true)
+    },
+    [disabled, panjangPlaylist, idSiaranMurottal, resetGagalMurottal],
+  )
+
+  const keSuratBerikutnya = useCallback(() => geserSurat(1), [geserSurat])
+  const keSuratSebelumnya = useCallback(() => geserSurat(-1), [geserSurat])
+
   return {
     perluAktifkan,
     aktifkanSuara,
@@ -483,6 +580,12 @@ export function useSuaraTv({
     murottalBisu,
     togglePlayPauseMurottal,
     toggleBisuMurottal,
+    daftarMurottal: daftarPlaylist,
     indeksPlaylist,
+    posisiMurottal: posisiAudio?.posisi ?? 0,
+    durasiMurottal: posisiAudio?.durasi ?? 0,
+    keSuratBerikutnya,
+    keSuratSebelumnya,
+    keSuratKe,
   }
 }

@@ -1,16 +1,18 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
+import { useKontrolMurottal } from '#/hooks/tv/useKontrolMurottal'
 import { useSuaraTv } from '#/hooks/tv/useSuaraTv'
 import { cn } from '#/lib/utils'
 import { hitungKeadaan } from '#/lib/tv/keadaan'
-import { hitungTampilanNormal } from '#/lib/tv/siklus'
+import { hitungTampilanNormal, siaranMurottalAktif } from '#/lib/tv/siklus'
 import type { TvSnapshot } from '#/lib/tv/snapshot'
 import { temaAtauBawaan } from '#/lib/tv/tema'
 import { tambahHari, tanggalDiZona } from '#/lib/waktu/zona'
 import { LayarDarurat } from './LayarDarurat'
 import { LayarDuka } from './LayarDuka'
+import { KontrolMurottal } from './KontrolMurottal'
 import { LayarIqamah } from './LayarIqamah'
 import { LayarNormal } from './LayarNormal'
 import { LayarRedup } from './LayarRedup'
@@ -76,6 +78,13 @@ export function LayarTv({
     murottalBisu,
     togglePlayPauseMurottal,
     toggleBisuMurottal,
+    daftarMurottal,
+    indeksPlaylist,
+    posisiMurottal,
+    durasiMurottal,
+    keSuratBerikutnya,
+    keSuratSebelumnya,
+    keSuratKe,
   } = useSuaraTv({
     snapshot,
     keadaan,
@@ -84,97 +93,23 @@ export function LayarTv({
     disabled: sebagaiPratinjau,
   })
 
-  const isMurottalAktif =
-    !sebagaiPratinjau &&
-    Boolean(
-      tampilan?.mode === 'murottal' ||
-      (tampilan?.mode === 'posterSorotan' && tampilan.murottalAktif),
-    )
+  const siaranMurottal = siaranMurottalAktif(tampilan)
+  const isMurottalAktif = !sebagaiPratinjau && siaranMurottal !== null
 
-  useEffect(() => {
-    if (sebagaiPratinjau) return
-    if (!perluAktifkan && !isMurottalAktif) return
-
-    const tanganiTombol = (e: KeyboardEvent) => {
-      if (perluAktifkan) {
-        if (
-          e.key === 'Enter' ||
-          e.key === ' ' ||
-          e.key === 'MediaPlayPause' ||
-          e.key === 'MediaPlay' ||
-          e.key === 'AudioPlay' ||
-          e.key.startsWith('Arrow')
-        ) {
-          e.preventDefault()
-          aktifkanSuara()
-          return
-        }
-      }
-
-      if (!isMurottalAktif) return
-
-      if (
-        e.key === 'MediaPlayPause' ||
-        e.key === 'AudioPlay' ||
-        e.key === 'MediaPlay' ||
-        e.key === 'MediaPause' ||
-        e.key === 'p' ||
-        e.key === 'P'
-      ) {
-        e.preventDefault()
-        togglePlayPauseMurottal()
-        return
-      }
-
-      if (e.key === 'm' || e.key === 'M' || e.key === 'AudioVolumeMute') {
-        e.preventDefault()
-        toggleBisuMurottal()
-        return
-      }
-
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-        const tombolPutar = document.querySelector<HTMLButtonElement>(
-          '[data-testid="tombol-murottal-putar"]',
-        )
-        const tombolBisu = document.querySelector<HTMLButtonElement>(
-          '[data-testid="tombol-murottal-bisu"]',
-        )
-        if (!tombolPutar || !tombolBisu) return
-        e.preventDefault()
-        if (document.activeElement === tombolPutar && e.key === 'ArrowRight') {
-          tombolBisu.focus()
-        } else if (
-          document.activeElement === tombolBisu &&
-          e.key === 'ArrowLeft'
-        ) {
-          tombolPutar.focus()
-        } else {
-          tombolPutar.focus()
-        }
-        return
-      }
-
-      if (e.key === 'Enter' || e.key === ' ') {
-        const aktif = document.activeElement
-        const tombolToolbar =
-          aktif instanceof HTMLElement &&
-          Boolean(aktif.closest('[data-testid="murottal-toolbar"]'))
-        if (!tombolToolbar) {
-          e.preventDefault()
-          togglePlayPauseMurottal()
-        }
-      }
-    }
-    window.addEventListener('keydown', tanganiTombol)
-    return () => window.removeEventListener('keydown', tanganiTombol)
-  }, [
-    perluAktifkan,
-    isMurottalAktif,
-    sebagaiPratinjau,
+  const kontrolMurottal = useKontrolMurottal({
+    aktif: isMurottalAktif && daftarMurottal.length > 0,
+    jumlah: daftarMurottal.length,
+    indeksAktif: indeksPlaylist,
+    perluAktifkan: perluAktifkan && !sebagaiPratinjau,
     aktifkanSuara,
-    togglePlayPauseMurottal,
-    toggleBisuMurottal,
-  ])
+    aksi: {
+      putarJeda: togglePlayPauseMurottal,
+      berikutnya: keSuratBerikutnya,
+      sebelumnya: keSuratSebelumnya,
+      bisu: toggleBisuMurottal,
+      lompat: keSuratKe,
+    },
+  })
 
   const kunciLayar = keadaan
     ? tampilan
@@ -283,13 +218,13 @@ export function LayarTv({
               slideIndex={tampilan?.slideIndex ?? 0}
               dukaTicker={tampilan?.dukaTicker ?? null}
               sebagaiPratinjau={sebagaiPratinjau}
-              kontrolMurottal={
+              murottal={
                 isMurottalAktif
                   ? {
                       status: statusMurottal,
                       bisu: murottalBisu,
-                      onTogglePutar: togglePlayPauseMurottal,
-                      onToggleBisu: toggleBisuMurottal,
+                      daftar: daftarMurottal,
+                      indeks: indeksPlaylist,
                     }
                   : undefined
               }
@@ -322,6 +257,19 @@ export function LayarTv({
         >
           Tekan OK untuk mengaktifkan suara
         </button>
+      )}
+      {isMurottalAktif && (
+        <KontrolMurottal
+          keadaan={kontrolMurottal.keadaan}
+          daftar={daftarMurottal}
+          indeks={indeksPlaylist}
+          qari={siaranMurottal?.qariNama || siaranMurottal?.qari || null}
+          status={statusMurottal}
+          posisi={posisiMurottal}
+          durasi={durasiMurottal}
+          onTombol={kontrolMurottal.tekan}
+          onPilih={kontrolMurottal.pilihSurat}
+        />
       )}
     </TvKanvas>
   )

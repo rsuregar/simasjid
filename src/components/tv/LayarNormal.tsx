@@ -16,7 +16,7 @@ import { BarisJadwal } from './BarisJadwal'
 import { BilahProgres } from './BilahProgres'
 import { JamBesar } from './JamBesar'
 import { PanelInfo } from './PanelInfo'
-import type { KontrolMurottalProps } from './PanelInfo'
+import type { InfoMurottal } from './PanelInfo'
 import { StatusSinkron } from './StatusSinkron'
 import { Ticker } from './Ticker'
 import { cn } from '#/lib/utils'
@@ -34,7 +34,7 @@ export type LayarNormalProps = {
   slideIndex?: number
   dukaTicker?: string | null
   sebagaiPratinjau?: boolean
-  kontrolMurottal?: KontrolMurottalProps
+  murottal?: InfoMurottal
 }
 
 export function LayarNormal({
@@ -50,7 +50,7 @@ export function LayarNormal({
   slideIndex = 0,
   dukaTicker = null,
   sebagaiPratinjau = false,
-  kontrolMurottal,
+  murottal,
 }: LayarNormalProps) {
   const zona = snapshot.masjid.zonaWaktu
   const jamPenuh = jamDiZona(nowMs, zona)
@@ -137,7 +137,7 @@ export function LayarNormal({
           alamat={snapshot.masjid.alamat}
           t={t}
           zonaWaktu={zona}
-          kontrolMurottal={kontrolMurottal}
+          murottal={murottal}
         />
       </main>
 
