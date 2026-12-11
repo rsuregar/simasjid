@@ -114,6 +114,52 @@ test.describe('Alur Konten Masjid & Layar TV M2', () => {
     )
   })
 
+  test('teks berjalan yang lebih panjang dari layar tidak bertumpuk dan berputar mulus', async ({
+    page,
+  }) => {
+    await loginAdmin(page)
+    await page.goto('/admin/tayangan')
+    await page
+      .getByLabel('Isi teks berjalan')
+      .fill(
+        [
+          'Luruskan dan rapatkan shaf demi kesempurnaan salat berjamaah',
+          'Matikan atau senyapkan ponsel saat salat berlangsung',
+          'Jaga kebersihan masjid dan lingkungan sekitarnya',
+        ].join(' | '),
+      )
+    await page.getByRole('button', { name: 'Simpan teks berjalan' }).click()
+    await expect(page.getByRole('status')).toBeVisible()
+
+    await page.goto('/tv')
+    const trek = page.getByTestId('tv-ticker-track')
+    await expect(trek).toBeVisible()
+    const ukur = await trek.evaluate((el) => {
+      const [a, b] = Array.from(el.children) as HTMLElement[]
+      const ujungIsiA = (
+        a.lastElementChild as HTMLElement
+      ).getBoundingClientRect().right
+      return {
+        // lebar isi satu salinan (termasuk yang meluap) dan lebar area tampil
+        lebarIsi: a.scrollWidth,
+        lebarWadah: (el.parentElement as HTMLElement).clientWidth,
+        // isi salinan pertama melewati awal salinan kedua = bertumpuk
+        tumpang: ujungIsiA - b.getBoundingClientRect().left,
+        melebihiKolom: a.scrollWidth - a.clientWidth,
+        // animasi menggeser -50% trek; harus sama dengan satu kolom agar mulus
+        selisihGeser: Math.abs(
+          el.getBoundingClientRect().width / 2 -
+            a.getBoundingClientRect().width,
+        ),
+      }
+    })
+    // kasus yang dulu bertumpuk: teks lebih panjang dari area tampil
+    expect(ukur.lebarIsi).toBeGreaterThan(ukur.lebarWadah)
+    expect(ukur.tumpang).toBeLessThanOrEqual(1)
+    expect(ukur.melebihiKolom).toBeLessThanOrEqual(1)
+    expect(ukur.selisihGeser).toBeLessThanOrEqual(1)
+  })
+
   test('halaman admin M2 bebas pelanggaran aksesibilitas serious atau critical (axe)', async ({
     page,
   }) => {

@@ -71,7 +71,7 @@ export function Ticker({
       <div className="flex-1 min-w-0 overflow-hidden flex items-center">
         <div
           data-testid="tv-ticker-track"
-          className="grid grid-cols-2 items-center min-w-[200%] w-max whitespace-nowrap will-change-transform text-3xl font-medium"
+          className="grid grid-cols-2 items-center min-w-[200%] w-max shrink-0 whitespace-nowrap will-change-transform text-3xl font-medium"
           style={{
             animation: `simasjid-ticker-scroll ${durasiDetik}s linear infinite`,
           }}
