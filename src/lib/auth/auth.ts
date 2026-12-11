@@ -73,16 +73,21 @@ export function buatAuth(db: Db, secret = process.env.BETTER_AUTH_SECRET) {
 export type Auth = ReturnType<typeof buatAuth>
 
 let instans: Promise<Auth> | undefined
+let instansDb: Db | undefined
 
 /** Instans produksi, dibuat saat pertama dipakai (tidak saat import). */
 export function getAuth(): Promise<Auth> {
-  instans ??= import('#/lib/db/client')
-    .then(({ db }) => buatAuth(db))
-    .catch((err: unknown) => {
-      instans = undefined // jangan menyimpan kegagalan
-      throw err
-    })
-  return instans
+  return import('#/lib/db/client').then(({ db }) => {
+    if (!instans || instansDb !== db) {
+      instansDb = db
+      instans = Promise.resolve(buatAuth(db)).catch((err: unknown) => {
+        instans = undefined // jangan menyimpan kegagalan
+        instansDb = undefined
+        throw err
+      })
+    }
+    return instans
+  })
 }
 
 /**
