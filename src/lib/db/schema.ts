@@ -82,3 +82,5 @@ export const ramadan = pgTable('ramadan', {
     .notNull()
     .defaultNow(),
 })
+
+export * from './auth-schema'

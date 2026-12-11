@@ -1,0 +1,116 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { eq } from 'drizzle-orm'
+import { verifyPassword } from 'better-auth/crypto'
+import { buatAuth, buatPengguna } from '#/lib/auth/auth'
+import { account, user } from '#/lib/db/auth-schema'
+import { buatDbUji } from '../db/helper'
+
+const SECRET = 'x'.repeat(32)
+let h: Awaited<ReturnType<typeof buatDbUji>>
+beforeAll(async () => {
+  h = await buatDbUji()
+})
+afterAll(() => h.tutup())
+
+describe('buatPengguna', () => {
+  it('membuat satu user berperan dan akun credential dengan kata sandi valid', async () => {
+    const id = await buatPengguna(h.db, {
+      nama: 'Pak Admin',
+      email: 'Admin@Contoh.id',
+      kataSandi: 'kata-sandi-panjang',
+      peran: ['admin', 'editor'],
+    })
+    const users = await h.db.select().from(user).where(eq(user.id, id))
+    expect(users).toHaveLength(1)
+    expect(users[0]).toMatchObject({
+      email: 'admin@contoh.id',
+      peran: ['admin', 'editor'],
+      nonaktifPada: null,
+    })
+    const akun = await h.db.select().from(account).where(eq(account.userId, id))
+    expect(akun).toHaveLength(1)
+    expect(akun[0].providerId).toBe('credential')
+    expect(
+      await verifyPassword({
+        hash: akun[0].password!,
+        password: 'kata-sandi-panjang',
+      }),
+    ).toBe(true)
+  })
+
+  it('menolak kata sandi kurang dari 10 karakter', async () => {
+    await expect(
+      buatPengguna(h.db, {
+        nama: 'X',
+        email: 'x@contoh.id',
+        kataSandi: '123456789',
+        peran: [],
+      }),
+    ).rejects.toThrow('Kata sandi minimal 10 karakter')
+  })
+})
+
+describe('buatAuth', () => {
+  it('gagal dengan pesan Indonesia bila secret kosong atau pendek', () => {
+    for (const s of ['', undefined, 'pendek']) {
+      expect(() => buatAuth(h.db, s)).toThrow(/BETTER_AUTH_SECRET/)
+    }
+  })
+
+  it('login dengan akun buatPengguna dan peran terbaca kembali', async () => {
+    const auth = buatAuth(h.db, SECRET)
+    await buatPengguna(h.db, {
+      nama: 'Bendahara',
+      email: 'bendahara@contoh.id',
+      kataSandi: 'kata-sandi-panjang',
+      peran: ['bendahara'],
+    })
+    const hasil = await auth.api.signInEmail({
+      body: { email: 'bendahara@contoh.id', password: 'kata-sandi-panjang' },
+    })
+    expect(hasil.user.peran).toEqual(['bendahara'])
+    await expect(
+      auth.api.signInEmail({
+        body: { email: 'bendahara@contoh.id', password: 'salah-salah-salah' },
+      }),
+    ).rejects.toThrow()
+  })
+
+  it('menolak pendaftaran lewat HTTP', async () => {
+    const auth = buatAuth(h.db, SECRET)
+    const res = await auth.handler(
+      new Request('http://localhost:3000/api/auth/sign-up/email', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          origin: 'http://localhost:3000',
+        },
+        body: JSON.stringify({
+          name: 'Penyusup',
+          email: 'penyusup@contoh.id',
+          password: 'kata-sandi-panjang',
+        }),
+      }),
+    )
+    expect(res.status).toBe(403)
+    expect(await res.json()).toMatchObject({ message: 'Pendaftaran ditutup' })
+    const ada = await h.db
+      .select()
+      .from(user)
+      .where(eq(user.email, 'penyusup@contoh.id'))
+    expect(ada).toHaveLength(0)
+  })
+
+  it('tetap mengizinkan pendaftaran lewat auth.api dari server', async () => {
+    const auth = buatAuth(h.db, SECRET)
+    const hasil = await auth.api.signUpEmail({
+      body: {
+        name: 'Server',
+        email: 'server@contoh.id',
+        password: 'kata-sandi-panjang',
+      },
+    })
+    expect(hasil.user.email).toBe('server@contoh.id')
+    expect(hasil.user.peran).toEqual([])
+  })
+})
