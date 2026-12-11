@@ -1,17 +1,10 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import type { Page } from '@playwright/test'
+
+import { loginAdmin, tungguAnimasiSelesai } from './bantu'
 
 const PNG_1X1_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
-
-async function loginAdmin(page: Page) {
-  await page.goto('/masuk')
-  await page.getByLabel('Email').fill('admin@simasjid.test')
-  await page.getByLabel('Kata sandi').fill('sandi-panjang-e2e-1')
-  await page.getByRole('button', { name: 'Masuk' }).click()
-  await page.waitForURL('**/admin')
-}
 
 test.describe('Alur Konten Masjid & Layar TV M2', () => {
   test('mengelola petugas Jumat, agenda, tayangan, running text, QRIS, serta pengumuman darurat hingga tampil di /tv', async ({
@@ -138,6 +131,7 @@ test.describe('Alur Konten Masjid & Layar TV M2', () => {
     for (const rute of ruteM2) {
       await page.goto(rute)
       await expect(page.locator('h1')).toBeVisible()
+      await tungguAnimasiSelesai(page)
       const hasil = await new AxeBuilder({ page }).analyze()
       const serius = hasil.violations.filter(
         (v) => v.impact === 'serious' || v.impact === 'critical',

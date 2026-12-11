@@ -1,19 +1,12 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import type { Page } from '@playwright/test'
+
+import { loginAdmin, tungguAnimasiSelesai } from './bantu'
 
 function geserJamMenit(jam: string, menit: number): string {
   const [h = 0, m = 0] = jam.split(':').map(Number)
   const total = Math.min(1439, Math.max(0, h * 60 + m + menit))
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
-}
-
-async function loginAdmin(page: Page) {
-  await page.goto('/masuk')
-  await page.getByLabel('Email').fill('admin@simasjid.test')
-  await page.getByLabel('Kata sandi').fill('sandi-panjang-e2e-1')
-  await page.getByRole('button', { name: 'Masuk' }).click()
-  await page.waitForURL('**/admin')
 }
 
 test.describe('Panel Admin (/admin)', () => {
@@ -135,6 +128,7 @@ test.describe('Panel Admin (/admin)', () => {
           page.frameLocator('iframe').nth(i).getByTestId('tv-kanvas'),
         ).toBeVisible()
       }
+      await tungguAnimasiSelesai(page)
       const hasil = await new AxeBuilder({ page }).analyze()
       const serius = hasil.violations.filter(
         (v) => v.impact === 'serious' || v.impact === 'critical',

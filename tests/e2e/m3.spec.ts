@@ -1,14 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import type { Page } from '@playwright/test'
 
-async function loginAdmin(page: Page) {
-  await page.goto('/masuk')
-  await page.getByLabel('Email').fill('admin@simasjid.test')
-  await page.getByLabel('Kata sandi').fill('sandi-panjang-e2e-1')
-  await page.getByRole('button', { name: 'Masuk' }).click()
-  await page.waitForURL('**/admin')
-}
+import { loginAdmin, tungguAnimasiSelesai } from './bantu'
 
 function formatInputLokalWita(epochMs: number): string {
   const parts = new Intl.DateTimeFormat('sv-SE', {
@@ -129,10 +122,109 @@ test.describe('Alur Siaran, Pengaturan Suara/Ticker & Layar TV M3', () => {
     await page.goto('/tv')
     await expect(page.getByTestId('tv-kanvas')).toBeVisible()
     await expect(
-      page
-        .getByTestId('layar-youtube')
-        .or(page.getByTestId('tv-kanvas')),
+      page.getByTestId('layar-youtube').or(page.getByTestId('tv-kanvas')),
     ).toBeVisible()
+  })
+
+  test('menyusun playlist murottal: pilihan yang belum ditambahkan menghalangi simpan, ganti tab tidak menghapus daftar, urutan sampai ke /api/tv', async ({
+    page,
+    request,
+  }) => {
+    const audio = (nomor: string) =>
+      `https://cdn.equran.id/audio-full/Misyari-Rasyid-Al-Afasi/${nomor}.mp3`
+    await page.route('**/api/equran/murottal**', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          qariList: [{ id: '05', nama: 'Misyari Rasyid Al-Afasi' }],
+          daftarSurat: [
+            {
+              nomor: 18,
+              nama: 'الكهف',
+              namaLatin: 'Al-Kahfi',
+              jumlahAyat: 110,
+              audioFull: { '05': audio('018') },
+            },
+            {
+              nomor: 36,
+              nama: 'يس',
+              namaLatin: 'Yasin',
+              jumlahAyat: 83,
+              audioFull: { '05': audio('036') },
+            },
+          ],
+          audioUrl: audio('018'),
+        }),
+      })
+    })
+
+    await loginAdmin(page)
+    await page.goto('/admin/siaran')
+    await page.getByRole('tab', { name: 'Murottal Al-Quran' }).click()
+
+    const pemilihSurat = page.getByRole('combobox', { name: 'Surat Al-Quran' })
+    const daftar = page.getByRole('list', { name: 'Daftar surat playlist' })
+    const pilihSurat = async (nama: RegExp) => {
+      await pemilihSurat.click()
+      await page.getByRole('option', { name: nama }).click()
+    }
+
+    await pilihSurat(/Al-Kahfi/)
+    await page.getByRole('button', { name: 'Tambah ke playlist' }).click()
+    await expect(daftar.getByRole('listitem')).toHaveCount(1)
+    // Setelah menambah, fokus kembali ke pemilih surat untuk surat berikutnya.
+    await expect(pemilihSurat).toBeFocused()
+
+    // Besok pukul 10:00-11:00 WITA: di luar jendela siaran YouTube pada tes sebelumnya.
+    const besok = formatInputLokalWita(Date.now() + 24 * 3_600_000).slice(0, 10)
+    await page.getByLabel(/Waktu mulai/i).fill(`${besok}T10:00`)
+    await page.getByLabel(/Waktu selesai/i).fill(`${besok}T11:00`)
+
+    // Yasin dipilih tetapi belum ditambahkan: simpan harus ditolak, bukan membuangnya diam-diam.
+    await pilihSurat(/Yasin/)
+    await page.getByRole('button', { name: 'Simpan siaran' }).click()
+    await expect(
+      page
+        .getByRole('alert')
+        .filter({ hasText: /Yasin.*belum ditambahkan ke playlist/ })
+        .first(),
+    ).toBeVisible()
+    await expect(daftar.getByRole('listitem')).toHaveCount(1)
+
+    await page.getByRole('button', { name: 'Tambah ke playlist' }).click()
+    await expect(daftar.getByRole('listitem')).toHaveCount(2)
+
+    // Berpindah tab lalu kembali tidak menghapus daftar yang sudah disusun.
+    await page.getByRole('tab', { name: 'YouTube Kajian' }).click()
+    await page.getByRole('tab', { name: 'Murottal Al-Quran' }).click()
+    await expect(daftar.getByRole('listitem')).toHaveCount(2)
+
+    // Naikkan Yasin ke posisi pertama; tombol naik jadi nonaktif, jadi fokus beralih ke tombol turun.
+    await page.getByRole('button', { name: 'Naikkan Yasin' }).click()
+    await expect(daftar.getByRole('listitem').first()).toContainText('Yasin')
+    await expect(
+      page.getByRole('button', { name: 'Turunkan Yasin' }),
+    ).toBeFocused()
+
+    await page.getByLabel('Judul tayangan').fill('Playlist Murottal E2E')
+    await page.getByRole('button', { name: 'Simpan siaran' }).click()
+    await expect(
+      page.getByRole('status').filter({
+        hasText: 'Siaran "Playlist Murottal E2E" ditambahkan',
+      }),
+    ).toBeVisible()
+
+    const res = await request.get('/api/tv')
+    expect(res.ok()).toBe(true)
+    const snap = (await res.json()) as {
+      siaran?: {
+        judul: string
+        daftar?: { suratNomor: number | null }[]
+      }[]
+    }
+    const item = snap.siaran?.find((s) => s.judul === 'Playlist Murottal E2E')
+    expect(item?.daftar?.map((d) => d.suratNomor)).toEqual([36, 18])
   })
 
   test('halaman /admin/siaran dan /admin/pengaturan bebas pelanggaran axe serious atau critical', async ({
@@ -143,6 +235,7 @@ test.describe('Alur Siaran, Pengaturan Suara/Ticker & Layar TV M3', () => {
     for (const rute of ['/admin/siaran', '/admin/pengaturan']) {
       await page.goto(rute)
       await expect(page.locator('h1')).toBeVisible()
+      await tungguAnimasiSelesai(page)
       const hasil = await new AxeBuilder({ page }).analyze()
       const serius = hasil.violations.filter(
         (v) => v.impact === 'serious' || v.impact === 'critical',
