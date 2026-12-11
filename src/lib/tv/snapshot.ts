@@ -88,6 +88,14 @@ export type BunyiPengingat = 'mati' | 'bip' | 'nada'
 export type KecepatanTicker = 'lambat' | 'sedang' | 'cepat'
 export type TvHariBesar = HariBesarIslam
 
+export type TvItemPlaylist = {
+  suratNomor: number | null
+  suratNama: string | null
+  audioUrl: string | null
+  videoId: string | null
+  judul: string | null
+}
+
 export type TvSiaranItem = {
   id: number
   jenis: 'youtube' | 'murottal'
@@ -100,6 +108,8 @@ export type TvSiaranItem = {
   qariNama: string | null
   suratNomor: number | null
   suratNama: string | null
+  /** Tidak ada pada snapshot lama yang masih tersimpan di cache. */
+  daftar?: TvItemPlaylist[]
   mulai: string
   selesai: string
 }
@@ -301,7 +311,9 @@ export async function buatSnapshot(
 
   const kejadianSiaran = siaranDalamJendela(siaranRows, hariIni, zona, 2)
   const butuhFallbackMurottal = kejadianSiaran.some(
-    (k) => k.jenis === 'murottal' && !k.url && k.suratNomor,
+    (k) =>
+      k.jenis === 'murottal' &&
+      (k.daftar.length > 0 || (!k.url && k.suratNomor)),
   )
   let ambilAudioFallback:
     | ((suratNomor: number, qariId: string) => Promise<string | null>)
@@ -339,6 +351,18 @@ export async function buatSnapshot(
       qariNama: k.qariNama,
       suratNomor: k.suratNomor,
       suratNama: k.suratNama,
+      daftar: await Promise.all(
+        k.daftar.map(async (it) => ({
+          suratNomor: it.suratNomor ?? null,
+          suratNama: it.suratNama ?? null,
+          videoId: it.videoId ?? null,
+          judul: it.judul ?? null,
+          audioUrl:
+            k.jenis === 'murottal' && it.suratNomor && ambilAudioFallback
+              ? await ambilAudioFallback(it.suratNomor, k.qari ?? '05')
+              : null,
+        })),
+      ),
       mulai: k.mulai.toISOString(),
       selesai: k.selesai.toISOString(),
     })),

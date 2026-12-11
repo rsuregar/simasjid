@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { KODE_QARI_VALID } from '#/lib/equran/ayat-doa'
+import { MAKS_ITEM_PLAYLIST } from '#/lib/siaran/playlist'
 import { ekstrakIdYoutube } from '#/lib/siaran/youtube'
 
 const REGEX_TANGGAL = /^\d{4}-\d{2}-\d{2}$/
@@ -80,6 +81,17 @@ export const SkemaSiaran = z
       })
       .default('tidak'),
     berulangSampai: tanggalOpsional('Batas perulangan'),
+    daftar: z
+      .array(
+        z.object({
+          suratNomor: z.number().int().min(1).max(114).optional(),
+          suratNama: z.string().trim().max(100).optional(),
+          videoId: z.string().trim().max(64).optional(),
+          judul: z.string().trim().max(140).optional(),
+        }),
+      )
+      .max(MAKS_ITEM_PLAYLIST, `Playlist maksimal ${MAKS_ITEM_PLAYLIST} item`)
+      .default([]),
     aktif: z.boolean().default(true),
   })
   .superRefine((val, ctx) => {
@@ -98,7 +110,18 @@ export const SkemaSiaran = z
       })
     }
 
-    if (val.jenis === 'youtube') {
+    const adaDaftar = val.daftar.length > 0
+    if (val.jenis === 'youtube' && adaDaftar) {
+      val.daftar.forEach((it, i) => {
+        if (ekstrakIdYoutube(it.videoId ?? '') === null) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['daftar', i, 'videoId'],
+            message: `Video ke-${i + 1} tidak valid`,
+          })
+        }
+      })
+    } else if (val.jenis === 'youtube') {
       const id = ekstrakIdYoutube(val.videoId || val.url || '')
       if (id === null) {
         ctx.addIssue({
@@ -109,7 +132,17 @@ export const SkemaSiaran = z
       }
     }
 
-    if (val.jenis === 'murottal' && (!val.qari || val.suratNomor === null)) {
+    if (val.jenis === 'murottal' && adaDaftar && !val.qari) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['qari'],
+        message: 'Pilih qari untuk playlist murottal',
+      })
+    } else if (
+      val.jenis === 'murottal' &&
+      !adaDaftar &&
+      (!val.qari || val.suratNomor === null)
+    ) {
       ctx.addIssue({
         code: 'custom',
         path: [!val.qari ? 'qari' : 'suratNomor'],

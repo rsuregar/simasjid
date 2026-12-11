@@ -11,6 +11,7 @@ import {
   text,
   timestamp,
 } from 'drizzle-orm/pg-core'
+import type { ItemPlaylist } from '#/lib/siaran/playlist'
 import type { IqamahMenit, KoreksiMenit } from '#/lib/jadwal/types'
 
 export const masjid = pgTable(
@@ -236,6 +237,7 @@ export const siaran = pgTable(
     selesai: timestamp('selesai', { withTimezone: true }).notNull(),
     berulang: text('berulang').notNull().default('tidak'),
     berulangSampai: date('berulang_sampai', { mode: 'string' }),
+    daftar: jsonb('daftar').$type<ItemPlaylist[]>().notNull().default([]),
     aktif: boolean('aktif').notNull().default(true),
     dihapusPada: timestamp('dihapus_pada', { withTimezone: true }),
     dibuatPada: timestamp('dibuat_pada', { withTimezone: true })

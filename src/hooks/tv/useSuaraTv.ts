@@ -106,6 +106,7 @@ export function useSuaraTv({
   murottalBisu: boolean
   togglePlayPauseMurottal: () => void
   toggleBisuMurottal: () => void
+  indeksPlaylist: number
 } {
   const [perluAktifkan, setPerluAktifkan] = useState(false)
   const [statusMurottal, setStatusMurottal] = useState<StatusMurottal>('jeda')
@@ -123,12 +124,29 @@ export function useSuaraTv({
   const bunyiPengingat: BunyiPengingat =
     snapshot?.masjid.bunyiPengingat ?? 'mati'
   const suaraPengumuman = snapshot?.masjid.suaraPengumuman ?? false
-  const murottalUrl =
+  const siaranMurottal =
     tampilan?.mode === 'murottal'
-      ? tampilan.siaran.audioUrl
+      ? tampilan.siaran
       : tampilan?.mode === 'posterSorotan'
-        ? (tampilan.murottalAktif?.audioUrl ?? null)
+        ? (tampilan.murottalAktif ?? null)
         : null
+  const daftarPlaylist = (siaranMurottal?.daftar ?? []).filter(
+    (it) => it.audioUrl,
+  )
+  const panjangPlaylist = daftarPlaylist.length
+  const [posisiPlaylist, setPosisiPlaylist] = useState<{
+    id: number
+    i: number
+  }>({ id: -1, i: 0 })
+  const indeksPlaylist =
+    panjangPlaylist > 0 && siaranMurottal && posisiPlaylist.id === siaranMurottal.id
+      ? posisiPlaylist.i % panjangPlaylist
+      : 0
+  const idSiaranMurottal = siaranMurottal?.id ?? -1
+  const murottalUrl =
+    panjangPlaylist > 0
+      ? (daftarPlaylist[indeksPlaylist]?.audioUrl ?? null)
+      : (siaranMurottal?.audioUrl ?? null)
   const murottalBerjalanDiMode = Boolean(murottalUrl)
   const adaFiturSuara =
     !disabled &&
@@ -318,7 +336,15 @@ export function useSuaraTv({
       murottalAudioRef.current?.pause()
       const audio = new Audio(murottalUrl)
       audio.volume = 0.65
-      audio.loop = true
+      audio.loop = panjangPlaylist <= 1
+      audio.addEventListener('ended', () => {
+        if (panjangPlaylist > 1) {
+          setPosisiPlaylist((prev) => ({
+            id: idSiaranMurottal,
+            i: (prev.id === idSiaranMurottal ? prev.i : 0) + 1,
+          }))
+        }
+      })
       audio.muted = murottalBisu
       audio.addEventListener('play', () => setStatusMurottal('memutar'))
       audio.addEventListener('pause', () => {
@@ -351,7 +377,15 @@ export function useSuaraTv({
           }
         })
     }
-  }, [disabled, murottalBerjalanDiMode, murottalUrl, murottalInginPutar, murottalBisu])
+  }, [
+    disabled,
+    murottalBerjalanDiMode,
+    murottalUrl,
+    murottalInginPutar,
+    murottalBisu,
+    panjangPlaylist,
+    idSiaranMurottal,
+  ])
 
   useEffect(() => {
     if (!murottalBerjalanDiMode) {
@@ -449,5 +483,6 @@ export function useSuaraTv({
     murottalBisu,
     togglePlayPauseMurottal,
     toggleBisuMurottal,
+    indeksPlaylist,
   }
 }

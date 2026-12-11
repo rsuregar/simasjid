@@ -1,0 +1,1 @@
+ALTER TABLE "siaran" ADD COLUMN "daftar" jsonb DEFAULT '[]'::jsonb NOT NULL;

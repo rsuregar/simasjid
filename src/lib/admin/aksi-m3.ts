@@ -4,6 +4,7 @@ import type { Siaran } from '#/lib/db/schema'
 import { siaran } from '#/lib/db/schema'
 import type { Db } from '#/lib/db/types'
 import { bacaMasjid } from '#/lib/masjid/repo'
+import type { ItemPlaylist } from '#/lib/siaran/playlist'
 import { ekstrakIdYoutube } from '#/lib/siaran/youtube'
 import {
   jamDiZona,
@@ -41,6 +42,7 @@ export type KejadianSiaran = {
   qariNama: string | null
   suratNomor: number | null
   suratNama: string | null
+  daftar: ItemPlaylist[]
   mulai: Date
   selesai: Date
 }
@@ -65,6 +67,7 @@ type BarisEkspansi = {
   qariNama: string | null
   suratNomor: number | null
   suratNama: string | null
+  daftar: ItemPlaylist[]
   mulai: Date
   selesai: Date
   berulang: string
@@ -105,6 +108,7 @@ function ekspansiBarisSiaran(
     qariNama: row.qariNama,
     suratNomor: row.suratNomor,
     suratNama: row.suratNama,
+    daftar: row.daftar,
     mulai,
     selesai,
   })
@@ -244,6 +248,7 @@ export function deteksiBentrokSiaran(
     qariNama: null,
     suratNomor: null,
     suratNama: null,
+    daftar: [],
     mulai: kandidat.mulai,
     selesai: kandidat.selesai,
     berulang: kandidat.berulang,
@@ -334,15 +339,28 @@ export async function simpanSiaran(
     }
   }
 
+  const daftar: ItemPlaylist[] =
+    data.jenis === 'youtube'
+      ? data.daftar.map((it) => ({
+          videoId: ekstrakIdYoutube(it.videoId ?? '') ?? undefined,
+          judul: it.judul || undefined,
+        }))
+      : data.daftar.map((it) => ({
+          suratNomor: it.suratNomor,
+          suratNama: it.suratNama || undefined,
+        }))
+  const pertama = daftar.at(0)
+
   const videoId =
     data.jenis === 'youtube'
-      ? ekstrakIdYoutube(data.videoId || data.url || '')
+      ? (pertama?.videoId ?? ekstrakIdYoutube(data.videoId || data.url || ''))
       : null
 
   let urlTersimpan = data.url
   if (
     data.jenis === 'murottal' &&
     !urlTersimpan &&
+    daftar.length === 0 &&
     data.suratNomor &&
     data.qari
   ) {
@@ -364,8 +382,15 @@ export async function simpanSiaran(
     isSiaranLangsung: data.jenis === 'youtube' ? data.isSiaranLangsung : false,
     qari: data.jenis === 'murottal' ? data.qari : null,
     qariNama: data.jenis === 'murottal' ? data.qariNama : null,
-    suratNomor: data.jenis === 'murottal' ? data.suratNomor : null,
-    suratNama: data.jenis === 'murottal' ? data.suratNama : null,
+    suratNomor:
+      data.jenis === 'murottal'
+        ? (pertama?.suratNomor ?? data.suratNomor)
+        : null,
+    suratNama:
+      data.jenis === 'murottal'
+        ? (pertama?.suratNama ?? data.suratNama)
+        : null,
+    daftar,
     mulai: data.mulai,
     selesai: data.selesai,
     berulang: data.berulang,
