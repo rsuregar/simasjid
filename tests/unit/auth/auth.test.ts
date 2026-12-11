@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { verifyPassword } from 'better-auth/crypto'
-import { buatAuth, buatPengguna } from '#/lib/auth/auth'
-import { account, user } from '#/lib/db/auth-schema'
+import { buatAuth, buatPengguna, aturKataSandiDengan } from '#/lib/auth/auth'
+import { account, session, user } from '#/lib/db/auth-schema'
 import { buatDbUji } from '../db/helper'
 
 const SECRET = 'x'.repeat(32)
@@ -112,5 +112,70 @@ describe('buatAuth', () => {
     })
     expect(hasil.user.email).toBe('server@contoh.id')
     expect(hasil.user.peran).toEqual([])
+  })
+
+  it('menolak sign-in pengguna nonaktif', async () => {
+    const auth = buatAuth(h.db, SECRET)
+    const id = await buatPengguna(h.db, {
+      nama: 'Nonaktif',
+      email: 'nonaktif@contoh.id',
+      kataSandi: 'kata-sandi-panjang',
+      peran: ['editor'],
+    })
+    await h.db
+      .update(user)
+      .set({ nonaktifPada: new Date() })
+      .where(eq(user.id, id))
+    await expect(
+      auth.api.signInEmail({
+        body: { email: 'nonaktif@contoh.id', password: 'kata-sandi-panjang' },
+      }),
+    ).rejects.toThrow()
+    const sesi = await h.db.select().from(session).where(eq(session.userId, id))
+    expect(sesi).toHaveLength(0)
+  })
+})
+
+describe('aturKataSandiDengan', () => {
+  it('mengganti kata sandi dan mencabut sesi', async () => {
+    const auth = buatAuth(h.db, SECRET)
+    const id = await buatPengguna(h.db, {
+      nama: 'Reset',
+      email: 'reset@contoh.id',
+      kataSandi: 'kata-sandi-lama1',
+      peran: ['admin'],
+    })
+    await auth.api.signInEmail({
+      body: { email: 'reset@contoh.id', password: 'kata-sandi-lama1' },
+    })
+    await aturKataSandiDengan(auth, id, 'kata-sandi-baru1')
+    expect(
+      await h.db.select().from(session).where(eq(session.userId, id)),
+    ).toHaveLength(0)
+    await expect(
+      auth.api.signInEmail({
+        body: { email: 'reset@contoh.id', password: 'kata-sandi-lama1' },
+      }),
+    ).rejects.toThrow()
+    await auth.api.signInEmail({
+      body: { email: 'reset@contoh.id', password: 'kata-sandi-baru1' },
+    })
+  })
+
+  it('melempar bila pengguna tidak punya akun credential', async () => {
+    const auth = buatAuth(h.db, SECRET)
+    const id = crypto.randomUUID()
+    await h.db.insert(user).values({
+      id,
+      name: 'Tanpa Akun',
+      email: 'tanpaakun@contoh.id',
+      emailVerified: true,
+    })
+    await expect(
+      aturKataSandiDengan(auth, id, 'kata-sandi-baru1'),
+    ).rejects.toThrow('Akun kata sandi pengguna tidak ditemukan')
+    await expect(
+      aturKataSandiDengan(auth, 'tidak-ada', 'kata-sandi-baru1'),
+    ).rejects.toThrow('Akun kata sandi pengguna tidak ditemukan')
   })
 })

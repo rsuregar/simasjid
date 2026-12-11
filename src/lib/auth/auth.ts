@@ -50,6 +50,21 @@ export function buatAuth(db: Db, secret = process.env.BETTER_AUTH_SECRET) {
           })
       }),
     },
+    databaseHooks: {
+      session: {
+        create: {
+          // Pengguna nonaktif tidak boleh mendapat sesi baru.
+          before: async (sesi) => {
+            const baris = await db
+              .select({ nonaktifPada: user.nonaktifPada })
+              .from(user)
+              .where(eq(user.id, sesi.userId))
+            if (baris.at(0)?.nonaktifPada)
+              throw new APIError('FORBIDDEN', { message: 'Akun nonaktif' })
+          },
+        },
+      },
+    },
     // Harus plugin terakhir.
     plugins: [tanstackStartCookies()],
   })
@@ -61,7 +76,12 @@ let instans: Promise<Auth> | undefined
 
 /** Instans produksi, dibuat saat pertama dipakai (tidak saat import). */
 export function getAuth(): Promise<Auth> {
-  instans ??= import('#/lib/db/client').then(({ db }) => buatAuth(db))
+  instans ??= import('#/lib/db/client')
+    .then(({ db }) => buatAuth(db))
+    .catch((err: unknown) => {
+      instans = undefined // jangan menyimpan kegagalan
+      throw err
+    })
   return instans
 }
 
@@ -100,7 +120,18 @@ export async function aturKataSandi(
   userId: string,
   kataSandi: string,
 ): Promise<void> {
-  const ctx = await (await getAuth()).$context
+  await aturKataSandiDengan(await getAuth(), userId, kataSandi)
+}
+
+export async function aturKataSandiDengan(
+  auth: Auth,
+  userId: string,
+  kataSandi: string,
+): Promise<void> {
+  const ctx = await auth.$context
+  const akun = await ctx.internalAdapter.findAccounts(userId)
+  if (!akun.some((a) => a.providerId === 'credential'))
+    throw new Error('Akun kata sandi pengguna tidak ditemukan')
   const hash = await ctx.password.hash(kataSandi)
   await ctx.internalAdapter.updatePassword(userId, hash)
   await ctx.internalAdapter.deleteUserSessions(userId)

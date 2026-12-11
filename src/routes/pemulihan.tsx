@@ -3,6 +3,10 @@ import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 import { KATA_SANDI_MINIMAL } from '#/lib/auth/peran'
+import {
+  pesanPemulihanAman,
+  tokenPemulihanValid,
+} from '#/lib/auth/pesan-pemulihan'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -15,8 +19,8 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
-const pemulihanAktif = createServerFn({ method: 'GET' }).handler(
-  async () => !!process.env.PEMULIHAN_TOKEN,
+const pemulihanAktif = createServerFn({ method: 'GET' }).handler(async () =>
+  tokenPemulihanValid(process.env.PEMULIHAN_TOKEN),
 )
 
 const ajukanPemulihan = createServerFn({ method: 'POST' })
@@ -24,13 +28,23 @@ const ajukanPemulihan = createServerFn({ method: 'POST' })
     z.object({ token: z.string(), userId: z.string(), kataSandi: z.string() }),
   )
   .handler(async ({ data }) => {
-    const { jalankanPemulihan } = await import('#/lib/auth/pemulihan')
+    const { jalankanPemulihan, pembatasPemulihan, tundaNyata } =
+      await import('#/lib/auth/pemulihan')
     const { aturKataSandi, cariPeran } = await import('#/lib/auth/auth')
-    await jalankanPemulihan(data, {
-      tokenEnv: process.env.PEMULIHAN_TOKEN,
-      cariPeran,
-      aturKataSandi,
-    })
+    try {
+      await jalankanPemulihan(data, {
+        tokenEnv: process.env.PEMULIHAN_TOKEN,
+        cariPeran,
+        aturKataSandi,
+        pembatas: pembatasPemulihan,
+        tunda: tundaNyata,
+      })
+    } catch (err) {
+      const aman = pesanPemulihanAman(err)
+      if (!(err instanceof Error) || err.message !== aman)
+        console.error('[pemulihan] galat tak terduga', err)
+      throw new Error(aman)
+    }
   })
 
 export const Route = createFileRoute('/pemulihan')({
@@ -64,11 +78,7 @@ function Pemulihan() {
       setToken('')
       setKataSandi('')
     } catch (err) {
-      setGalat(
-        err instanceof Error && err.message
-          ? err.message
-          : 'Terjadi gangguan. Coba lagi sebentar lagi',
-      )
+      setGalat(pesanPemulihanAman(err))
     } finally {
       setMemproses(false)
     }

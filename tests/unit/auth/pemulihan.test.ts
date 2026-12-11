@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { jalankanPemulihan } from '#/lib/auth/pemulihan'
+import { buatPembatas, jalankanPemulihan } from '#/lib/auth/pemulihan'
+import { pesanPemulihanAman } from '#/lib/auth/pesan-pemulihan'
 
-const TOKEN = 'token-pemulihan-rahasia'
+const TOKEN = 'token-pemulihan-rahasia-panjang-32+'
 
 function siapkan(over: { token?: string; peran?: string[] | null } = {}) {
   const aturKataSandi = vi.fn(async () => {})
@@ -11,6 +12,8 @@ function siapkan(over: { token?: string; peran?: string[] | null } = {}) {
       'peran' in over ? (over.peran ?? null) : ['admin'],
     ),
     aturKataSandi,
+    pembatas: buatPembatas(),
+    tunda: vi.fn(async () => {}),
   }
   return { deps, aturKataSandi }
 }
@@ -32,6 +35,46 @@ describe('jalankanPemulihan', () => {
       ).rejects.toThrow('Pemulihan tidak aktif')
       expect(aturKataSandi).not.toHaveBeenCalled()
     }
+  })
+
+  it('menolak token terkonfigurasi kurang dari 32 karakter', async () => {
+    const { deps, aturKataSandi } = siapkan({ token: 'pendek-pendek' })
+    await expect(
+      jalankanPemulihan({ ...masukan, token: 'pendek-pendek' }, deps),
+    ).rejects.toThrow('PEMULIHAN_TOKEN minimal 32 karakter')
+    expect(aturKataSandi).not.toHaveBeenCalled()
+  })
+
+  it('membatasi percobaan gagal: 5 gagal lalu ditolak, pulih setelah jendela', async () => {
+    let t = 0
+    const { deps, aturKataSandi } = siapkan()
+    deps.pembatas = buatPembatas(5, 15 * 60_000, () => t)
+    for (let i = 0; i < 5; i++)
+      await expect(
+        jalankanPemulihan({ ...masukan, token: 'salah' }, deps),
+      ).rejects.toThrow('Token pemulihan salah')
+    expect(deps.tunda).toHaveBeenCalledTimes(5)
+    expect(deps.tunda).toHaveBeenCalledWith(500)
+    // Token benar pun ditolak selama terkunci.
+    await expect(jalankanPemulihan(masukan, deps)).rejects.toThrow(
+      'Terlalu banyak percobaan. Coba lagi nanti',
+    )
+    expect(aturKataSandi).not.toHaveBeenCalled()
+    t = 15 * 60_000 + 1
+    await jalankanPemulihan(masukan, deps)
+    expect(aturKataSandi).toHaveBeenCalledTimes(1)
+  })
+
+  it('pesan galat tak dikenal diganti pesan umum', () => {
+    expect(pesanPemulihanAman(new Error('connection refused 10.0.0.1'))).toBe(
+      'Terjadi gangguan. Coba lagi sebentar lagi',
+    )
+    expect(pesanPemulihanAman(new Error('Token pemulihan salah'))).toBe(
+      'Token pemulihan salah',
+    )
+    expect(pesanPemulihanAman('x')).toBe(
+      'Terjadi gangguan. Coba lagi sebentar lagi',
+    )
   })
 
   it('menolak token salah, juga yang beda panjang', async () => {
