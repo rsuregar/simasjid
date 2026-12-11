@@ -10,11 +10,7 @@ import {
   text,
   timestamp,
 } from 'drizzle-orm/pg-core'
-
-export type IqamahMenit = Record<
-  'subuh' | 'dzuhur' | 'ashar' | 'maghrib' | 'isya',
-  number
->
+import type { IqamahMenit, KoreksiMenit } from '#/lib/jadwal/types'
 
 export const masjid = pgTable(
   'masjid',
@@ -29,7 +25,7 @@ export const masjid = pgTable(
     zonaWaktu: text('zona_waktu').notNull(),
     koreksiHijriah: integer('koreksi_hijriah').notNull().default(0),
     koreksiMenit: jsonb('koreksi_menit')
-      .$type<Partial<IqamahMenit>>()
+      .$type<KoreksiMenit>()
       .notNull()
       .default({}),
     iqamahMenit: jsonb('iqamah_menit')
