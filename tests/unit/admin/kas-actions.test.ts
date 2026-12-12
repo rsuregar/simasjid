@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { eq } from 'drizzle-orm'
+import { isRedirectError } from 'next/dist/client/components/redirect-error'
+import { redirect } from 'next/navigation'
 import { kasPos, kasTransaksi } from '#/lib/db/schema'
 import {
   ADMIN,
@@ -33,7 +35,7 @@ vi.mock('#/lib/tv/segarkan', () => ({ segarkanTv: vi.fn(async () => {}) }))
 vi.mock('#/lib/auth/sesi', () => ({
   wajibPeran: vi.fn(async (...diizinkan: string[]) => {
     const p = keadaan.pengguna
-    if (!p) throw new Error('tanpa sesi')
+    if (!p) redirect('/masuk')
     if (!p.peran.some((x) => diizinkan.includes(x))) {
       throw new Response('Dilarang', { status: 403 })
     }
@@ -134,6 +136,15 @@ describe('peran pada empat aksi kas', () => {
         keadaan.pengguna = BENDAHARA
         expect(await jalankan()).toMatchObject({ ok: true })
       })
+      it('tanpa sesi: redirect ke /masuk, tidak ditelan menjadi hasil galat', async () => {
+        keadaan.pengguna = null
+        const galat = await jalankan().then(
+          () => null,
+          (e: unknown) => e,
+        )
+        expect(isRedirectError(galat)).toBe(true)
+        expect((galat as { digest: string }).digest).toContain('/masuk')
+      })
     })
   }
 })
@@ -159,6 +170,16 @@ describe('catatTransaksiAction', () => {
       ok: false,
       error: 'Tanggal transaksi tidak boleh di masa depan',
     })
+  })
+
+  it('galat database tidak membocorkan SQL atau parameter ke klien', async () => {
+    keadaan.pengguna = BENDAHARA
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    // NUL lolos skema tetapi ditolak Postgres (galat query, bukan galat bisnis)
+    const hasil = await catatTransaksiAction(masuk({ keterangan: 'a\u0000b' }))
+    expect(hasil).toEqual({ ok: false, error: 'Gagal mencatat transaksi' })
+    expect(log).toHaveBeenCalledTimes(1)
+    log.mockRestore()
   })
 
   it('kesalahan zod mengembalikan pesan isu pertama', async () => {

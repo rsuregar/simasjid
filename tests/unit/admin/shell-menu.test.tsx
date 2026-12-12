@@ -56,4 +56,17 @@ describe('menu AdminShell', () => {
     tampil(['admin'])
     expect(adaTautan('Kas')).toBe(true)
   })
+
+  it('Kas berada tepat sebelum QRIS', () => {
+    tampil(['admin'])
+    const nav = screen
+      .getAllByRole('navigation')
+      .find((n) => within(n).queryByRole('link', { name: 'Kas' }) !== null)
+    expect(nav).toBeDefined()
+    const label = within(nav as HTMLElement)
+      .getAllByRole('link')
+      .map((a) => a.textContent?.trim())
+    expect(label.indexOf('Kas')).toBeGreaterThan(-1)
+    expect(label.indexOf('Kas')).toBe(label.indexOf('QRIS') - 1)
+  })
 })
