@@ -935,6 +935,24 @@ describe('simpanPosKas', () => {
     })
   })
 
+  it('bendahara yang mengubah saldo awal sekaligus menonaktifkan mendapat 403 sebelum pemeriksaan saldo', async () => {
+    const bank = await buatPos(uji.db, { nama: 'Bank', urutan: 1 })
+    await harapkan403(() =>
+      simpanPosKas(
+        uji.db,
+        BENDAHARA,
+        { id: bank, nama: 'Bank', saldoAwal: 500, aktif: false },
+        deps,
+      ),
+    )
+    const [tetap] = await uji.db
+      .select()
+      .from(kasPos)
+      .where(eq(kasPos.id, bank))
+    expect(tetap).toMatchObject({ aktif: true, saldoAwal: 0 })
+    expect(await uji.db.select().from(auditKasPos)).toHaveLength(0)
+  })
+
   it('pos nonaktif boleh diaktifkan kembali', async () => {
     const lama = await buatPos(uji.db, {
       nama: 'Lama',
