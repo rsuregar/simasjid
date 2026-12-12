@@ -10,7 +10,7 @@ export async function wajibPeranAtauRedirect(
     return await wajibPeran(...diizinkan)
   } catch (err) {
     if (err instanceof Response && err.status === 403) {
-      redirect('/admin')
+      redirect('/admin?akses=ditolak')
     }
     throw err
   }

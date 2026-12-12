@@ -77,6 +77,12 @@ const PINTASAN_CEPAT: readonly TautanCepat[] = [
     peran: ['admin', 'editor'],
   },
   {
+    href: '/admin/kas',
+    judul: 'Catat transaksi',
+    keterangan: 'Catat pemasukan, pengeluaran, atau pindah pos kas.',
+    peran: ['admin', 'bendahara'],
+  },
+  {
     href: '/admin/qris',
     judul: 'Atur QRIS infak',
     keterangan: 'Unggah kode QRIS dan ubah status tampil di layar TV.',
@@ -163,7 +169,12 @@ const LABEL_BUNYI_PENGINGAT: Record<string, string> = {
   nada: 'Nada pengingat',
 }
 
-export default async function BerandaAdminPage() {
+export default async function BerandaAdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ akses?: string }>
+}) {
+  const { akses } = await searchParams
   const sesi = await wajibPeran('admin', 'bendahara', 'editor')
   const peranPengguna = sesi.user.peran ?? []
   const bolehKelolaKonten =
@@ -209,6 +220,14 @@ export default async function BerandaAdminPage() {
           {masjid?.nama ?? 'SiMasjid'}
         </p>
       </div>
+
+      {akses === 'ditolak' && (
+        <Alert variant="destructive">
+          <AlertDescription>
+            Anda tidak punya akses ke halaman itu
+          </AlertDescription>
+        </Alert>
+      )}
 
       <Card>
         <CardHeader>

@@ -10,6 +10,7 @@ import {
   Radio,
   Settings,
   Users,
+  Wallet,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
@@ -35,6 +36,7 @@ export type RuteAdmin =
   | '/admin/tayangan'
   | '/admin/siaran'
   | '/admin/pengumuman'
+  | '/admin/kas'
   | '/admin/qris'
   | '/admin/jadwal'
   | '/admin/pengaturan'
@@ -84,6 +86,12 @@ const DAFTAR_MENU: readonly ItemMenu[] = [
     label: 'Pengumuman',
     icon: Megaphone,
     peran: ['admin', 'editor'],
+  },
+  {
+    href: '/admin/kas',
+    label: 'Kas',
+    icon: Wallet,
+    peran: ['admin', 'bendahara'],
   },
   {
     href: '/admin/qris',
