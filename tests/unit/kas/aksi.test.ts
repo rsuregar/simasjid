@@ -798,6 +798,143 @@ describe('simpanPosKas', () => {
     expect(pos.aktif).toBe(true)
   })
 
+  it('saldo untuk menonaktifkan dihitung dengan saldo awal yang akan disimpan', async () => {
+    // saldo awal lama 0, tetapi 500 yang baru membuat saldonya tidak nol
+    const bank = await buatPos(uji.db, { nama: 'Bank', urutan: 1 })
+    await expect(
+      simpanPosKas(
+        uji.db,
+        ADMIN,
+        { id: bank, nama: 'Bank', saldoAwal: 500, aktif: false },
+        deps,
+      ),
+    ).rejects.toThrow(
+      'Pos masih punya saldo; pindahkan dulu sebelum menonaktifkan',
+    )
+
+    // saldo lama 100 - 100 = 0, tetapi saldo awal baru 0 membuatnya -100
+    const kasKecil = await buatPos(uji.db, {
+      nama: 'Kas kecil',
+      urutan: 2,
+      saldoAwal: 100,
+    })
+    await sisipTransaksi(uji.db, {
+      tanggal: HARI_INI,
+      jenis: 'keluar',
+      jumlah: 100,
+      posId: kasKecil,
+      kategoriId: listrik,
+    })
+    await expect(
+      simpanPosKas(
+        uji.db,
+        ADMIN,
+        { id: kasKecil, nama: 'Kas kecil', saldoAwal: 0, aktif: false },
+        deps,
+      ),
+    ).rejects.toThrow(
+      'Pos masih punya saldo; pindahkan dulu sebelum menonaktifkan',
+    )
+
+    const baris = await uji.db.select().from(kasPos)
+    expect(baris.find((p) => p.id === bank)).toMatchObject({
+      aktif: true,
+      saldoAwal: 0,
+    })
+    expect(baris.find((p) => p.id === kasKecil)).toMatchObject({
+      aktif: true,
+      saldoAwal: 100,
+    })
+    expect(await uji.db.select().from(auditKasPos)).toHaveLength(0)
+  })
+
+  it('saldo awal pos nonaktif tidak boleh diubah hingga saldonya tidak nol', async () => {
+    const lama = await buatPos(uji.db, {
+      nama: 'Lama',
+      urutan: 1,
+      aktif: false,
+    })
+    await expect(
+      simpanPosKas(
+        uji.db,
+        ADMIN,
+        { id: lama, nama: 'Lama', saldoAwal: 700, aktif: false },
+        deps,
+      ),
+    ).rejects.toThrow('Pos nonaktif harus bersaldo nol')
+    const [tetap] = await uji.db
+      .select()
+      .from(kasPos)
+      .where(eq(kasPos.id, lama))
+    expect(tetap.saldoAwal).toBe(0)
+    expect(await uji.db.select().from(auditKasPos)).toHaveLength(0)
+
+    // hanya tanggalnya yang berubah dan saldo tetap 0: boleh, dan tercatat di audit
+    const hasil = await simpanPosKas(
+      uji.db,
+      ADMIN,
+      {
+        id: lama,
+        nama: 'Lama',
+        saldoAwal: 0,
+        saldoAwalTanggal: '2026-12-01',
+        aktif: false,
+      },
+      deps,
+    )
+    expect(hasil.pos).toMatchObject({
+      aktif: false,
+      saldoAwal: 0,
+      saldoAwalTanggal: '2026-12-01',
+    })
+    expect(await uji.db.select().from(auditKasPos)).toHaveLength(1)
+  })
+
+  it('mengganti nama pos nonaktif tetap boleh walau saldo awalnya tidak disentuh', async () => {
+    const lama = await buatPos(uji.db, {
+      nama: 'Lama',
+      urutan: 1,
+      aktif: false,
+      saldoAwal: 300,
+    })
+    const hasil = await simpanPosKas(
+      uji.db,
+      BENDAHARA,
+      { id: lama, nama: 'Lama (arsip)', saldoAwal: 300, aktif: false },
+      deps,
+    )
+    expect(hasil.pos).toMatchObject({
+      nama: 'Lama (arsip)',
+      aktif: false,
+      saldoAwal: 300,
+    })
+  })
+
+  it('pos baru yang nonaktif harus bersaldo awal 0', async () => {
+    await expect(
+      simpanPosKas(
+        uji.db,
+        BENDAHARA,
+        { nama: 'Arsip', saldoAwal: 700, aktif: false },
+        deps,
+      ),
+    ).rejects.toThrow('Pos nonaktif harus bersaldo nol')
+    // hanya Kas umum dari seed yang ada
+    expect(await uji.db.select().from(kasPos)).toHaveLength(1)
+
+    const hasil = await simpanPosKas(
+      uji.db,
+      BENDAHARA,
+      { nama: 'Arsip', saldoAwal: 0, aktif: false },
+      deps,
+    )
+    expect(hasil.pos).toMatchObject({
+      nama: 'Arsip',
+      aktif: false,
+      saldoAwal: 0,
+    })
+  })
+
   it('pos nonaktif boleh diaktifkan kembali', async () => {
     const lama = await buatPos(uji.db, {
       nama: 'Lama',

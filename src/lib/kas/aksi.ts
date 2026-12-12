@@ -182,6 +182,9 @@ export async function simpanPosKas(
 
   let pos: KasPos
   if (data.id === undefined) {
+    if (!data.aktif && data.saldoAwal !== 0) {
+      throw new Error('Pos nonaktif harus bersaldo nol')
+    }
     const [{ terakhir }] = await db
       .select({ terakhir: max(kasPos.urutan) })
       .from(kasPos)
@@ -223,7 +226,11 @@ export async function simpanPosKas(
         }
       }
 
-      if (lama.aktif && !data.aktif) {
+      // R4 dan R11 (pos nonaktif selalu bersaldo 0): saldo dihitung dengan saldo
+      // awal yang akan disimpan, pada setiap simpan yang bisa membuat pos
+      // nonaktif punya saldo (menonaktifkan, atau mengubah saldo awal pos yang
+      // sudah nonaktif).
+      if (!data.aktif && (lama.aktif || ubahSaldoAwal)) {
         const transaksi = await muatTransaksiHitung(
           tx,
           and(
@@ -231,17 +238,21 @@ export async function simpanPosKas(
             or(eq(kasTransaksi.posId, id), eq(kasTransaksi.posTujuanId, id)),
           ),
         )
-        if (saldoPos(lama, transaksi) !== 0) {
+        if (saldoPos({ ...lama, saldoAwal: data.saldoAwal }, transaksi) !== 0) {
           throw new Error(
-            'Pos masih punya saldo; pindahkan dulu sebelum menonaktifkan',
+            lama.aktif
+              ? 'Pos masih punya saldo; pindahkan dulu sebelum menonaktifkan'
+              : 'Pos nonaktif harus bersaldo nol',
           )
         }
-        const [lain] = await tx
-          .select({ id: kasPos.id })
-          .from(kasPos)
-          .where(and(eq(kasPos.aktif, true), ne(kasPos.id, id)))
-          .limit(1)
-        if (!lain) throw new Error('Harus ada minimal satu pos aktif')
+        if (lama.aktif) {
+          const [lain] = await tx
+            .select({ id: kasPos.id })
+            .from(kasPos)
+            .where(and(eq(kasPos.aktif, true), ne(kasPos.id, id)))
+            .limit(1)
+          if (!lain) throw new Error('Harus ada minimal satu pos aktif')
+        }
       }
 
       const [baru] = await tx

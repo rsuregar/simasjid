@@ -122,7 +122,11 @@ export async function ringkasanKasTv(
       saldo: saldoSemuaPos(dasar.pos, dasar.transaksi),
       infaqJumat: infaqJumat(dasar.kategori, dasar.transaksi, dasar.hariIni),
     },
-    terakhirDiubah: waktu.length > 0 ? new Date(Math.max(...waktu)) : null,
+    // reduce, bukan Math.max(...waktu): jumlah baris tidak dibatasi.
+    terakhirDiubah:
+      waktu.length > 0
+        ? new Date(waktu.reduce((a, b) => (b > a ? b : a)))
+        : null,
   }
 }
 
