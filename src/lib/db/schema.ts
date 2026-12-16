@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
 import {
   bigint,
+  bigserial,
   boolean,
   check,
   date,
@@ -17,6 +18,7 @@ import {
 } from 'drizzle-orm/pg-core'
 import type { ItemPlaylist } from '#/lib/siaran/playlist'
 import type { IqamahMenit, KoreksiMenit } from '#/lib/jadwal/types'
+import type { InfoPerangkatTv, StatusTerakhirTv } from '#/lib/remote/types'
 
 export const masjid = pgTable(
   'masjid',
@@ -347,5 +349,88 @@ export const auditKasPos = pgTable('audit_kas_pos', {
   olehNama: text('oleh_nama'),
   waktu: timestamp('waktu', { withTimezone: true }).notNull().defaultNow(),
 })
+
+export const tvPerangkat = pgTable('tv_perangkat', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  nama: text('nama').notNull(),
+  tokenHash: text('token_hash').notNull().unique(),
+  lanSecretEnc: text('lan_secret_enc'),
+  versiPerintah: bigint('versi_perintah', { mode: 'number' })
+    .notNull()
+    .default(0),
+  sesiAktifSampai: timestamp('sesi_aktif_sampai', { withTimezone: true }),
+  versiApp: text('versi_app'),
+  statusTerakhir: jsonb('status_terakhir')
+    .$type<StatusTerakhirTv>()
+    .notNull()
+    .default({}),
+  terakhirTerlihat: timestamp('terakhir_terlihat', { withTimezone: true }),
+  dibuatOleh: text('dibuat_oleh').notNull(),
+  dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  dicabutPada: timestamp('dicabut_pada', { withTimezone: true }),
+})
+
+export type TvPerangkat = typeof tvPerangkat.$inferSelect
+
+export const tvPairing = pgTable('tv_pairing', {
+  kode: text('kode').primaryKey(),
+  secretPollingHash: text('secret_polling_hash').notNull(),
+  infoPerangkat: jsonb('info_perangkat')
+    .$type<InfoPerangkatTv>()
+    .notNull()
+    .default({}),
+  kadaluwarsaPada: timestamp('kadaluwarsa_pada', {
+    withTimezone: true,
+  }).notNull(),
+  dikonfirmasiOleh: text('dikonfirmasi_oleh'),
+  perangkatId: uuid('perangkat_id').references(() => tvPerangkat.id),
+  tokenSiapAmbilEnc: text('token_siap_ambil_enc'),
+  dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+})
+
+export type TvPairing = typeof tvPairing.$inferSelect
+
+export const tvPerintah = pgTable(
+  'tv_perintah',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    perangkatId: uuid('perangkat_id')
+      .notNull()
+      .references(() => tvPerangkat.id),
+    jenis: text('jenis').notNull(),
+    payload: jsonb('payload')
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default({}),
+    dibuatOleh: text('dibuat_oleh').notNull(),
+    dibuatOlehNama: text('dibuat_oleh_nama').notNull(),
+    dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    kadaluwarsaPada: timestamp('kadaluwarsa_pada', {
+      withTimezone: true,
+    }).notNull(),
+    status: text('status').notNull().default('menunggu'),
+    dieksekusiPada: timestamp('dieksekusi_pada', { withTimezone: true }),
+    catatan: text('catatan'),
+  },
+  (t) => [
+    index('tv_perintah_perangkat_id_idx').on(t.perangkatId, t.id),
+    check(
+      'tv_perintah_jenis_check',
+      sql`${t.jenis} in ('putar_jeda', 'berikutnya', 'sebelumnya', 'lompat_surat', 'bisu', 'atur_volume', 'segarkan_snapshot', 'muat_ulang', 'cek_update')`,
+    ),
+    check(
+      'tv_perintah_status_check',
+      sql`${t.status} in ('menunggu', 'dieksekusi', 'ditolak_salat', 'kedaluwarsa', 'gagal')`,
+    ),
+  ],
+)
+
+export type TvPerintah = typeof tvPerintah.$inferSelect
 
 export * from './auth-schema'

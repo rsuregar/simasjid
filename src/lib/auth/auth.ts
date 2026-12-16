@@ -3,9 +3,11 @@ import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { hashPassword } from 'better-auth/crypto'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { nextCookies } from 'better-auth/next-js'
+import { bearer } from 'better-auth/plugins'
 import { eq } from 'drizzle-orm'
 import { account, user } from '#/lib/db/auth-schema'
 import type { Db } from '#/lib/db/types'
+import { daftarOriginDiizinkan } from '#/lib/remote/cors'
 import { KATA_SANDI_MINIMAL } from './peran'
 import type { Peran } from './peran'
 
@@ -18,6 +20,7 @@ export function buatAuth(db: Db, secret = process.env.BETTER_AUTH_SECRET) {
     )
   return betterAuth({
     secret,
+    trustedOrigins: daftarOriginDiizinkan(),
     database: drizzleAdapter(db, { provider: 'pg' }),
     emailAndPassword: {
       enabled: true,
@@ -65,8 +68,8 @@ export function buatAuth(db: Db, secret = process.env.BETTER_AUTH_SECRET) {
         },
       },
     },
-    // Harus plugin terakhir.
-    plugins: [nextCookies()],
+    // Harus plugin terakhir: nextCookies(). Plugin bearer() mendukung Remote APK & PWA lintas origin.
+    plugins: [bearer(), nextCookies()],
   })
 }
 
