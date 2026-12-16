@@ -42,19 +42,21 @@ function adaTautan(nama: string) {
 }
 
 describe('menu AdminShell', () => {
-  it('bendahara: ada Kas dan QRIS, tidak ada Tayangan dan Inventaris', () => {
+  it('bendahara: ada Kas, QRIS, dan ZISWAF & Kurban, tidak ada Tayangan dan Inventaris', () => {
     tampil(['bendahara'])
     expect(adaTautan('Kas')).toBe(true)
     expect(adaTautan('QRIS')).toBe(true)
+    expect(adaTautan('ZISWAF & Kurban')).toBe(true)
     expect(adaTautan('Tayangan')).toBe(false)
     expect(adaTautan('Inventaris')).toBe(false)
   })
 
-  it('editor: ada Tayangan dan Inventaris, tidak ada Kas', () => {
+  it('editor: ada Tayangan dan Inventaris, tidak ada Kas dan ZISWAF & Kurban', () => {
     tampil(['editor'])
     expect(adaTautan('Tayangan')).toBe(true)
     expect(adaTautan('Inventaris')).toBe(true)
     expect(adaTautan('Kas')).toBe(false)
+    expect(adaTautan('ZISWAF & Kurban')).toBe(false)
   })
 
   it('admin: ada Kas', () => {

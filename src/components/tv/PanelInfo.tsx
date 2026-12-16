@@ -12,10 +12,13 @@ import type {
   TvKas,
   TvPetugasJumat,
   TvQris,
+  TvRingkasanKurban,
+  TvRingkasanZakat,
   TvSiaranItem,
   TvTayanganItem,
 } from '#/lib/tv/snapshot'
 import { formatRupiah } from '#/lib/kas/format'
+import { formatKgDariGram } from '#/lib/ziswaf/skema'
 import {
   ambilItemMurottal,
   namaItemMurottal,
@@ -375,6 +378,109 @@ function SlideKas({ data, t }: { data: TvKas; t: TokenTema }) {
   )
 }
 
+function SlideZakat({ data, t }: { data: TvRingkasanZakat; t: TokenTema }) {
+  return (
+    <div
+      data-testid="slide-zakat"
+      className="flex flex-col justify-between gap-4 flex-1 min-h-0"
+    >
+      <LabelBadge teks={data.periodeNama} />
+      <div className="grid grid-cols-2 gap-5">
+        <div className="flex flex-col gap-1">
+          <p className="m-0 text-lg font-semibold text-tv-muted">
+            Beras Terkumpul
+          </p>
+          <p className="m-0 text-[42px] leading-[1.1] font-extrabold tracking-[-0.02em] text-tv-accent tabular-nums">
+            {formatKgDariGram(data.totalBerasGram)}
+          </p>
+        </div>
+        <div className="flex flex-col gap-1">
+          <p className="m-0 text-lg font-semibold text-tv-muted">
+            Total Muzakki
+          </p>
+          <p className="m-0 text-[42px] leading-[1.1] font-extrabold tracking-[-0.02em] text-tv-text tabular-nums">
+            {data.totalJiwa}{' '}
+            <span className="text-2xl font-bold text-tv-muted">jiwa</span>
+          </p>
+        </div>
+      </div>
+      <div
+        className="grid grid-cols-2 gap-5 pt-3.5"
+        style={{ borderTop: `1px solid ${t.border}` }}
+      >
+        <div className="flex flex-col gap-1">
+          <p className="m-0 text-lg font-semibold text-tv-muted">
+            Zakat &amp; Infak Uang
+          </p>
+          <p className="m-0 text-[30px] leading-[1.15] font-extrabold text-tv-text tabular-nums">
+            {formatRupiah(data.totalUangRp)}
+          </p>
+        </div>
+        <div className="flex flex-col gap-1">
+          <p className="m-0 text-lg font-semibold text-tv-muted">
+            Tersalurkan
+          </p>
+          <p className="m-0 text-[26px] leading-[1.2] font-bold text-tv-accent tabular-nums">
+            {data.jumlahMustahik} mustahik
+          </p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function SlideKurban({ data, t }: { data: TvRingkasanKurban; t: TokenTema }) {
+  return (
+    <div
+      data-testid="slide-kurban"
+      className="flex flex-col justify-between gap-4 flex-1 min-h-0"
+    >
+      <LabelBadge teks={data.periodeNama} />
+      <div className="grid grid-cols-2 gap-5">
+        <div className="flex flex-col gap-1">
+          <p className="m-0 text-lg font-semibold text-tv-muted">
+            Sapi / Kerbau
+          </p>
+          <p className="m-0 text-[48px] leading-[1.08] font-extrabold tracking-[-0.02em] text-tv-accent tabular-nums">
+            {data.jumlahSapiKerbau}{' '}
+            <span className="text-2xl font-bold text-tv-muted">ekor</span>
+          </p>
+        </div>
+        <div className="flex flex-col gap-1">
+          <p className="m-0 text-lg font-semibold text-tv-muted">
+            Kambing / Domba
+          </p>
+          <p className="m-0 text-[48px] leading-[1.08] font-extrabold tracking-[-0.02em] text-tv-text tabular-nums">
+            {data.jumlahKambingDomba}{' '}
+            <span className="text-2xl font-bold text-tv-muted">ekor</span>
+          </p>
+        </div>
+      </div>
+      <div
+        className="grid grid-cols-2 gap-5 pt-3.5"
+        style={{ borderTop: `1px solid ${t.border}` }}
+      >
+        <div className="flex flex-col gap-1">
+          <p className="m-0 text-lg font-semibold text-tv-muted">
+            Sisa Slot Patungan
+          </p>
+          <p className="m-0 text-[30px] leading-[1.15] font-extrabold text-tv-accent tabular-nums">
+            {data.slotTersedia > 0 ? `${data.slotTersedia} slot` : 'Terpenuhi'}
+          </p>
+        </div>
+        <div className="flex flex-col gap-1">
+          <p className="m-0 text-lg font-semibold text-tv-muted">
+            Rencana Distribusi
+          </p>
+          <p className="m-0 text-[30px] leading-[1.15] font-extrabold text-tv-text tabular-nums">
+            {data.totalPaketDistribusi} paket
+          </p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 const ANGKA_ARAB = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'] as const
 
 function angkaArab(n: number): string {
@@ -717,6 +823,10 @@ export function PanelInfo({
                   <SlideAgenda items={s.items} zona={zonaWaktu} t={t} />
                 ) : s.jenis === 'kas' ? (
                   <SlideKas data={s.data} t={t} />
+                ) : s.jenis === 'zakat' ? (
+                  <SlideZakat data={s.data} t={t} />
+                ) : s.jenis === 'kurban' ? (
+                  <SlideKurban data={s.data} t={t} />
                 ) : s.jenis === 'qris' ? (
                   <SlideQris data={s.data} />
                 ) : s.jenis === 'haribesar' ? (
