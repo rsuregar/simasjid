@@ -26,7 +26,7 @@ Selain versi web (`/tv`, `/admin`, `/remote`, `/`, `/kas`), repositori ini juga 
 ### Langkah Deploy
 
 1. **Fork & Import Proyek ke Vercel**
-   Klik tombol **Deploy to Vercel** di atas, **atau** *(lebih andal bila muncul galat izin membuat repo di GitHub)*: **Fork** repositori ini ke akun GitHub Anda → buka [vercel.com/new](https://vercel.com/new) → pilih **`simasjid`** di **Import Git Repository** → klik **Import**.
+   Klik tombol **Deploy to Vercel** di atas, **atau** _(lebih andal bila muncul galat izin membuat repo di GitHub)_: **Fork** repositori ini ke akun GitHub Anda → buka [vercel.com/new](https://vercel.com/new) → pilih **`simasjid`** di **Import Git Repository** → klik **Import**.
 
 2. **Tambahkan Database Neon (PostgreSQL)**
    Di Dashboard Vercel proyek Anda → tab **Storage** → **Create Database** → pilih **Neon** (matikan **Managed Better Auth** & **Realtime**, pilih paket **Free** & region **Singapore**). Variabel `DATABASE_URL` akan terisi otomatis.
@@ -39,13 +39,13 @@ Selain versi web (`/tv`, `/admin`, `/remote`, `/`, `/kas`), repositori ini juga 
 4. **Isi Environment Variables**
    Di **Project → Settings → Environment Variables**, tambahkan:
 
-   | Variabel | Wajib | Keterangan |
-   |---|---|---|
-   | `BETTER_AUTH_SECRET` | Ya | String acak 32 byte untuk sesi login (`openssl rand -base64 32`). |
-   | `CRON_SECRET` | Ya | String acak berbeda untuk autentikasi cron harian (`openssl rand -base64 32`). |
-   | `DATABASE_URL` | Ya | Otomatis dari integrasi **Neon**. |
-   | `BLOB_READ_WRITE_TOKEN` | Ya | Otomatis dari integrasi **Vercel Blob** (untuk unggah poster, QRIS, dan foto tema). |
-   | `PEMULIHAN_TOKEN` | Tidak | **Biarkan kosong saat normal.** Hanya diisi sementara bila admin lupa kata sandi. |
+   | Variabel                 | Wajib | Keterangan                                                                                                               |
+   | ------------------------ | ----- | ------------------------------------------------------------------------------------------------------------------------ |
+   | `BETTER_AUTH_SECRET`     | Ya    | String acak 32 byte untuk sesi login (`openssl rand -base64 32`).                                                        |
+   | `CRON_SECRET`            | Ya    | String acak berbeda untuk autentikasi cron harian (`openssl rand -base64 32`).                                           |
+   | `DATABASE_URL`           | Ya    | Otomatis dari integrasi **Neon**.                                                                                        |
+   | `BLOB_READ_WRITE_TOKEN`  | Ya    | Otomatis dari integrasi **Vercel Blob** (untuk unggah poster, QRIS, dan foto tema).                                      |
+   | `PEMULIHAN_TOKEN`        | Tidak | **Biarkan kosong saat normal.** Hanya diisi sementara bila admin lupa kata sandi.                                        |
    | `REMOTE_ALLOWED_ORIGINS` | Tidak | Daftar origin tambahan dipisahkan koma jika memasang Remote PWA di domain terpisah (mis. `https://remote.masjid.or.id`). |
 
    Untuk membuat nilai acak di terminal:
@@ -96,6 +96,7 @@ Panduan lengkap untuk **Docker Compose**, **Coolify / Dokploy / Railway / Fly.io
 - **[Panduan Operasional Pengurus (`docs/bantuan.md`)](docs/bantuan.md)** — cara memakai setiap modul (Jadwal, Petugas Jumat, Agenda, Tayangan, Siaran YouTube/Murottal, Pengumuman, Kas, QRIS, Remote TV). Juga tersedia langsung di dalam aplikasi pada menu **Bantuan** (`/admin/bantuan`).
 - **[Panduan Pemasangan TV & Uji Offline (`docs/pasang-tv.md`)](docs/pasang-tv.md)** — pemasangan APK Android TV, konfigurasi Fully Kiosk Browser, cara uji offline, dan pemeliharaan otomatis.
 - **[Panduan Klien Android TV & Remote (`clients/README.md`)](clients/README.md)** — cara build lokal & rilis otomatis APK Android TV (`id.simasjid.tv`) dan Remote (`id.simasjid.remote`) lewat GitHub Actions.
+- **[PRD Pengembangan Fase 2 / v2.0 (`docs/superpowers/specs/2026-12-16-simasjid-pengembangan-v2-prd.md`)](docs/superpowers/specs/2026-12-16-simasjid-pengembangan-v2-prd.md)** — spesifikasi dan roadmap modul lanjutan: Inventaris & Aset (M6), Zakat & Kurban (M7), Petugas Harian & DKM (M8), serta Program Donasi & Progres Target (M9).
 
 ---
 
