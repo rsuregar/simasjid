@@ -172,6 +172,49 @@ body {
   }
 }
 
+/* Scrollbar tipis & menyatu untuk sidebar Zaitun dan daftar gulir admin. */
+.scrollbar-sidebar {
+  scrollbar-width: none;
+  scrollbar-color: transparent transparent;
+}
+.scrollbar-sidebar::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+.scrollbar-sidebar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scrollbar-sidebar::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  border-radius: 9999px;
+}
+.scrollbar-sidebar:hover {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(183, 200, 191, 0.28) transparent;
+}
+.scrollbar-sidebar:hover::-webkit-scrollbar-thumb {
+  background-color: rgba(183, 200, 191, 0.28);
+}
+
+.scrollbar-tipis {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(71, 85, 77, 0.28) transparent;
+}
+.scrollbar-tipis::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scrollbar-tipis::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scrollbar-tipis::-webkit-scrollbar-thumb {
+  background-color: rgba(71, 85, 77, 0.25);
+  border-radius: 9999px;
+}
+.scrollbar-tipis:hover::-webkit-scrollbar-thumb {
+  background-color: rgba(71, 85, 77, 0.42);
+}
+
 @keyframes tv-fade-in {
   from {
     opacity: 0;

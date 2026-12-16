@@ -1008,7 +1008,7 @@ export function TayanganClient({
                       Tidak ada doa yang cocok dengan kata kunci tersebut.
                     </p>
                   ) : (
-                    <div className="flex max-h-72 flex-col gap-2 overflow-y-auto pr-1">
+                    <div className="scrollbar-tipis flex max-h-72 flex-col gap-2 overflow-y-auto pr-1">
                       {daftarDoaTersaring.slice(0, 40).map((item) => (
                         <button
                           key={item.id}
