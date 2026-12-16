@@ -15,6 +15,7 @@ const PERAN_KATEGORI: Record<KategoriUpload, Peran[]> = {
   'foto-tema': ['admin'],
   'thumbnail-tema': ['admin'],
   inventaris: ['admin', 'editor'],
+  dkm: ['admin', 'editor'],
 }
 
 export async function POST(request: Request) {

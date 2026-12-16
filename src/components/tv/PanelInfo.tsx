@@ -10,6 +10,7 @@ import type {
   TvAgendaItem,
   TvHariBesar,
   TvKas,
+  TvPetugasHarian,
   TvPetugasJumat,
   TvQris,
   TvRingkasanKurban,
@@ -18,6 +19,7 @@ import type {
   TvTayanganItem,
 } from '#/lib/tv/snapshot'
 import { formatRupiah } from '#/lib/kas/format'
+import { LABEL_WAKTU_HARIAN, NAMA_HARI } from '#/lib/dkm/skema'
 import { formatKgDariGram } from '#/lib/ziswaf/skema'
 import {
   ambilItemMurottal,
@@ -94,6 +96,7 @@ export type PanelInfoProps = {
   t: TokenTema
   zonaWaktu?: ZonaWaktu
   murottal?: InfoMurottal
+  waktuBerikutnya?: string
 }
 
 function LabelBadge({ teks }: { teks: string }) {
@@ -140,6 +143,69 @@ function SlideJumat({ data }: { data: TvPetugasJumat }) {
           </p>
         </div>
       )}
+    </div>
+  )
+}
+
+function SlidePetugasHarian({
+  data,
+  t,
+  waktuBerikutnya,
+}: {
+  data: TvPetugasHarian
+  t: TokenTema
+  waktuBerikutnya?: string
+}) {
+  const namaHari = NAMA_HARI[data.hari] ?? ''
+  return (
+    <div
+      data-testid="slide-petugas-harian"
+      className="flex flex-col justify-between gap-3 flex-1 min-h-0"
+    >
+      <LabelBadge
+        teks={`Petugas Salat · ${namaHari}, ${formatTanggalPendek(data.tanggal)}`}
+      />
+      <div className="grid gap-2">
+        {data.slots.map((s) => {
+          const aktif = waktuBerikutnya === s.waktu
+          return (
+            <div
+              key={s.waktu}
+              data-aktif={aktif ? 'true' : 'false'}
+              className={cn(
+                'grid grid-cols-[120px_1fr_1fr] items-center gap-3 rounded-xl px-3.5 py-2',
+                aktif ? 'bg-tv-fill text-tv-on-fill' : 'bg-tv-cell text-tv-text',
+              )}
+              style={{ border: `1px solid ${t.border}` }}
+            >
+              <span
+                className={cn(
+                  'text-[19px] font-extrabold',
+                  aktif ? 'text-tv-on-fill' : 'text-tv-accent',
+                )}
+              >
+                {LABEL_WAKTU_HARIAN[s.waktu]}
+              </span>
+              <span className="truncate text-[19px] font-semibold">
+                {s.imam || '—'}
+              </span>
+              <span
+                className={cn(
+                  'truncate text-[18px]',
+                  aktif ? 'text-tv-on-fill/90' : 'text-tv-muted',
+                )}
+              >
+                {s.muadzin || '—'}
+              </span>
+            </div>
+          )
+        })}
+      </div>
+      <div className="grid grid-cols-[120px_1fr_1fr] gap-3 px-3.5 text-sm font-semibold uppercase tracking-wider text-tv-muted">
+        <span>Waktu</span>
+        <span>Imam</span>
+        <span>Muadzin</span>
+      </div>
     </div>
   )
 }
@@ -748,6 +814,7 @@ export function PanelInfo({
   t,
   zonaWaktu = 'Asia/Makassar',
   murottal,
+  waktuBerikutnya,
 }: PanelInfoProps) {
   if (slides.length === 0) {
     return (
@@ -819,6 +886,12 @@ export function PanelInfo({
               >
                 {s.jenis === 'jumat' ? (
                   <SlideJumat data={s.data} />
+                ) : s.jenis === 'petugasHarian' ? (
+                  <SlidePetugasHarian
+                    data={s.data}
+                    t={t}
+                    waktuBerikutnya={waktuBerikutnya}
+                  />
                 ) : s.jenis === 'agenda' ? (
                   <SlideAgenda items={s.items} zona={zonaWaktu} t={t} />
                 ) : s.jenis === 'kas' ? (

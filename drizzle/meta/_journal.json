@@ -92,6 +92,13 @@
       "when": 1797432000000,
       "tag": "0012_ziswaf_kurban",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797433000000,
+      "tag": "0013_petugas_harian_dkm",
+      "breakpoints": true
     }
   ]
 }

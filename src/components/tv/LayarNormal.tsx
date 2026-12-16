@@ -138,6 +138,7 @@ export function LayarNormal({
           t={t}
           zonaWaktu={zona}
           murottal={murottal}
+          waktuBerikutnya={keadaan.berikutnya.waktu}
         />
       </main>
 
