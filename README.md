@@ -25,14 +25,16 @@ Selain versi web (`/tv`, `/admin`, `/remote`, `/`, `/kas`), repositori ini juga 
 
 ### Langkah Deploy
 
-1. **Clone & Buat Proyek di Vercel**
-   Klik tombol **Deploy to Vercel** di atas (atau _fork_ repositori ini lalu impor di Dashboard Vercel).
+1. **Fork & Import Proyek ke Vercel**
+   Klik tombol **Deploy to Vercel** di atas, **atau** *(lebih andal bila muncul galat izin membuat repo di GitHub)*: **Fork** repositori ini ke akun GitHub Anda → buka [vercel.com/new](https://vercel.com/new) → pilih **`simasjid`** di **Import Git Repository** → klik **Import**.
 
 2. **Tambahkan Database Neon (PostgreSQL)**
-   Di Dashboard Vercel proyek Anda → tab **Storage** → **Create Database** → pilih **Neon** (Vercel Marketplace, paket gratis). Variabel `DATABASE_URL` akan terisi otomatis.
+   Di Dashboard Vercel proyek Anda → tab **Storage** → **Create Database** → pilih **Neon** (region **Singapore**, paket gratis). Variabel `DATABASE_URL` akan terisi otomatis.
 
 3. **Tambahkan Vercel Blob (untuk Poster, QRIS, & Foto Tema)**
-   Di tab **Storage** → **Create Database** → pilih **Blob**. Variabel `BLOB_READ_WRITE_TOKEN` akan terisi otomatis.
+   Di tab **Storage** → **Create Database** → pilih **Blob** dengan akses **Public**. Variabel `BLOB_READ_WRITE_TOKEN` akan terisi otomatis.
+
+   > Panduan langkah demi langkah lengkap (Vercel + Neon + Vercel Blob maupun Standalone/Docker/VPS) tersedia di **[`docs/panduan-install.md`](docs/panduan-install.md)**.
 
 4. **Isi Environment Variables**
    Di **Project → Settings → Environment Variables**, tambahkan:
@@ -88,7 +90,8 @@ Panduan lengkap untuk **Docker Compose**, **Coolify / Dokploy / Railway / Fly.io
 
 ## Dokumentasi & Bantuan
 
-- **[Panduan Deploy Mandiri / Non-Vercel (`docs/deploy-mandiri.md`)](docs/deploy-mandiri.md)** — Docker Compose, VPS Linux (PM2/systemd), Coolify/Dokploy/Railway, reverse proxy HTTPS, cron harian, dan backup.
+- **[Panduan Instalasi Lengkap: Vercel & Standalone (`docs/panduan-install.md`)](docs/panduan-install.md)** — langkah demi langkah deploy via Vercel (Neon + Vercel Blob), Next.js Standalone (Node/PM2/systemd), Docker Compose, dan PaaS non-Vercel.
+- **[Panduan Deploy Mandiri / Non-Vercel (`docs/deploy-mandiri.md`)](docs/deploy-mandiri.md)** — referensi cepat Docker Compose, VPS Linux, reverse proxy HTTPS, dan backup.
 
 - **[Panduan Operasional Pengurus (`docs/bantuan.md`)](docs/bantuan.md)** — cara memakai setiap modul (Jadwal, Petugas Jumat, Agenda, Tayangan, Siaran YouTube/Murottal, Pengumuman, Kas, QRIS, Remote TV). Juga tersedia langsung di dalam aplikasi pada menu **Bantuan** (`/admin/bantuan`).
 - **[Panduan Pemasangan TV & Uji Offline (`docs/pasang-tv.md`)](docs/pasang-tv.md)** — pemasangan APK Android TV, konfigurasi Fully Kiosk Browser, cara uji offline, dan pemeliharaan otomatis.
