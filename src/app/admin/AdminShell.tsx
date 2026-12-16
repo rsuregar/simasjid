@@ -18,6 +18,7 @@ import {
   QrCode,
   Radio,
   Settings,
+  Target,
   Users,
   Wallet,
   X,
@@ -59,6 +60,7 @@ export type RuteAdmin =
   | '/admin/qris'
   | '/admin/inventaris'
   | '/admin/ziswaf'
+  | '/admin/donasi'
   | '/admin/jadwal'
   | '/admin/pengaturan'
   | '/admin/masjid'
@@ -153,6 +155,13 @@ const DAFTAR_MENU: readonly ItemMenu[] = [
     label: 'ZISWAF & Kurban',
     icon: HandHeart,
     peran: ['admin', 'bendahara'],
+    grup: 'operasional',
+  },
+  {
+    href: '/admin/donasi',
+    label: 'Program Donasi',
+    icon: Target,
+    peran: ['admin', 'bendahara', 'editor'],
     grup: 'operasional',
   },
   {

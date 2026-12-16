@@ -12,6 +12,7 @@ import type {
   TvKas,
   TvPetugasHarian,
   TvPetugasJumat,
+  TvProgramDonasi,
   TvQris,
   TvRingkasanKurban,
   TvRingkasanZakat,
@@ -547,6 +548,72 @@ function SlideKurban({ data, t }: { data: TvRingkasanKurban; t: TokenTema }) {
   )
 }
 
+function SlideDonasi({ data, t }: { data: TvProgramDonasi; t: TokenTema }) {
+  return (
+    <div
+      data-testid="slide-donasi"
+      className="flex flex-col justify-between gap-4 flex-1 min-h-0"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <LabelBadge
+          teks={
+            data.status === 'tercapai'
+              ? 'Program Tercapai'
+              : 'Program Pembangunan'
+          }
+        />
+        <span className="text-3xl font-extrabold text-tv-accent tabular-nums">
+          {data.persenAktual}%
+        </span>
+      </div>
+
+      <div className="flex gap-5 items-center flex-1 min-h-0">
+        <div className="flex-1 min-w-0 flex flex-col gap-3">
+          <h2 className="m-0 text-[30px] leading-[1.18] font-extrabold text-tv-text line-clamp-2">
+            {data.judul}
+          </h2>
+          {data.deskripsi && (
+            <p className="m-0 text-lg leading-[1.35] text-tv-muted line-clamp-2">
+              {data.deskripsi}
+            </p>
+          )}
+          <div className="flex flex-col gap-2 pt-1">
+            <div className="h-4 w-full rounded-full bg-tv-track overflow-hidden">
+              <div
+                data-testid="slide-donasi-bar"
+                className="h-full rounded-full bg-tv-accent-solid"
+                style={{ width: `${data.persenBar}%` }}
+              />
+            </div>
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-[26px] font-extrabold text-tv-accent tabular-nums">
+                {formatRupiah(data.terkumpulRp)}
+              </span>
+              <span className="text-lg font-semibold text-tv-muted tabular-nums">
+                dari {formatRupiah(data.targetRp)}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {data.qris && (
+          <div
+            className="size-40 shrink-0 rounded-2xl bg-white p-2.5 flex items-center justify-center"
+            style={{ border: `1px solid ${t.border}` }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={data.qris.url}
+              alt={`QRIS ${data.judul}`}
+              className="w-full h-full object-contain"
+            />
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
 const ANGKA_ARAB = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'] as const
 
 function angkaArab(n: number): string {
@@ -900,6 +967,8 @@ export function PanelInfo({
                   <SlideZakat data={s.data} t={t} />
                 ) : s.jenis === 'kurban' ? (
                   <SlideKurban data={s.data} t={t} />
+                ) : s.jenis === 'donasi' ? (
+                  <SlideDonasi data={s.data} t={t} />
                 ) : s.jenis === 'qris' ? (
                   <SlideQris data={s.data} />
                 ) : s.jenis === 'haribesar' ? (

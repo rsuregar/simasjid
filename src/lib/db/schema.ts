@@ -1063,4 +1063,59 @@ export const pengurusDkm = pgTable(
 
 export type PengurusDkm = typeof pengurusDkm.$inferSelect
 
+export const programDonasi = pgTable(
+  'program_donasi',
+  {
+    id: serial('id').primaryKey(),
+    masjidId: integer('masjid_id')
+      .notNull()
+      .default(1)
+      .references(() => masjid.id, { onDelete: 'cascade' }),
+    slug: text('slug').notNull(),
+    judul: text('judul').notNull(),
+    deskripsi: text('deskripsi'),
+    targetRp: bigint('target_rp', { mode: 'number' }).notNull(),
+    danaAwalRp: bigint('dana_awal_rp', { mode: 'number' }).notNull().default(0),
+    kasPosId: integer('kas_pos_id').references(() => kasPos.id, {
+      onDelete: 'set null',
+    }),
+    modeHitung: text('mode_hitung').notNull().default('total_masuk'),
+    qrisUrl: text('qris_url'),
+    qrisPenerima: text('qris_penerima'),
+    qrisAjakan: text('qris_ajakan'),
+    mulaiTanggal: date('mulai_tanggal', { mode: 'string' }).notNull(),
+    targetTanggal: date('target_tanggal', { mode: 'string' }),
+    status: text('status').notNull().default('aktif'),
+    tampilDiTv: boolean('tampil_di_tv').notNull().default(true),
+    sorotTv: boolean('sorot_tv').notNull().default(false),
+    urutan: integer('urutan').notNull().default(0),
+    dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    diperbaruiPada: timestamp('diperbarui_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('program_donasi_masjid_slug_idx').on(t.masjidId, t.slug),
+    index('program_donasi_masjid_status_idx').on(
+      t.masjidId,
+      t.status,
+      t.urutan,
+    ),
+    check('program_donasi_target_check', sql`${t.targetRp} > 0`),
+    check('program_donasi_dana_awal_check', sql`${t.danaAwalRp} >= 0`),
+    check(
+      'program_donasi_mode_check',
+      sql`${t.modeHitung} in ('total_masuk', 'saldo_pos')`,
+    ),
+    check(
+      'program_donasi_status_check',
+      sql`${t.status} in ('aktif', 'tercapai', 'arsip')`,
+    ),
+  ],
+)
+
+export type ProgramDonasi = typeof programDonasi.$inferSelect
+
 export * from './auth-schema'

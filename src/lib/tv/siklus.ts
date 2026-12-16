@@ -7,6 +7,7 @@ import type {
   TvPengumumanDuka,
   TvPetugasHarian,
   TvPetugasJumat,
+  TvProgramDonasi,
   TvQris,
   TvRingkasanKurban,
   TvRingkasanZakat,
@@ -29,6 +30,7 @@ export type SlidePanel =
   | { id: string; jenis: 'kas'; data: TvKas }
   | { id: 'zakat'; jenis: 'zakat'; data: TvRingkasanZakat }
   | { id: 'kurban'; jenis: 'kurban'; data: TvRingkasanKurban }
+  | { id: string; jenis: 'donasi'; data: TvProgramDonasi }
   | { id: string; jenis: 'qris'; data: TvQris }
   | { id: 'haribesar'; jenis: 'haribesar'; data: TvHariBesar }
   | { id: string; jenis: 'murottal'; data: TvSiaranItem }
@@ -62,6 +64,17 @@ export type TampilanNormal =
   | {
       mode: 'kasSorotan'
       kas: TvKas
+      murottalAktif?: TvSiaranItem | null
+      progresSorotan: number
+      indeksSorotan: number
+      totalSorotan: number
+      slides: SlidePanel[]
+      slideIndex: number
+      dukaTicker: string | null
+    }
+  | {
+      mode: 'donasiSorotan'
+      donasi: TvProgramDonasi
       murottalAktif?: TvSiaranItem | null
       progresSorotan: number
       indeksSorotan: number
@@ -147,6 +160,14 @@ export function kumpulkanSlide(snapshot: TvSnapshot): SlidePanel[] {
       id: 'kurban',
       jenis: 'kurban',
       data: snapshot.ziswaf.kurban,
+    })
+  }
+
+  for (const prog of snapshot.programDonasi ?? []) {
+    slides.push({
+      id: `donasi-${prog.id}`,
+      jenis: 'donasi',
+      data: prog,
     })
   }
 
@@ -272,6 +293,7 @@ export function hitungTampilanNormal(
   type ItemSorotan =
     | { jenis: 'poster'; poster: TvTayanganItem }
     | { jenis: 'kas'; kas: TvKas }
+    | { jenis: 'donasi'; donasi: TvProgramDonasi }
 
   const daftarSorotan: ItemSorotan[] = posterSorotan.map((poster) => ({
     jenis: 'poster',
@@ -279,6 +301,11 @@ export function hitungTampilanNormal(
   }))
   if (snapshot.kas?.sorot) {
     daftarSorotan.push({ jenis: 'kas', kas: snapshot.kas })
+  }
+  for (const prog of snapshot.programDonasi ?? []) {
+    if (prog.sorot) {
+      daftarSorotan.push({ jenis: 'donasi', donasi: prog })
+    }
   }
 
   if (daftarSorotan.length > 0) {
@@ -297,6 +324,19 @@ export function hitungTampilanNormal(
         return {
           mode: 'kasSorotan',
           kas: item.kas,
+          murottalAktif,
+          progresSorotan,
+          indeksSorotan: idx,
+          totalSorotan: daftarSorotan.length,
+          slides,
+          slideIndex,
+          dukaTicker,
+        }
+      }
+      if (item.jenis === 'donasi') {
+        return {
+          mode: 'donasiSorotan',
+          donasi: item.donasi,
           murottalAktif,
           progresSorotan,
           indeksSorotan: idx,
@@ -361,7 +401,8 @@ export function siaranMurottalAktif(
   if (tampilan?.mode === 'murottal') return tampilan.siaran
   if (
     tampilan?.mode === 'posterSorotan' ||
-    tampilan?.mode === 'kasSorotan'
+    tampilan?.mode === 'kasSorotan' ||
+    tampilan?.mode === 'donasiSorotan'
   ) {
     return tampilan.murottalAktif ?? null
   }

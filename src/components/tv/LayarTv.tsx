@@ -12,6 +12,7 @@ import { temaAtauBawaan } from '#/lib/tv/tema'
 import { tambahHari, tanggalDiZona } from '#/lib/waktu/zona'
 import { LayarDarurat } from './LayarDarurat'
 import { LayarDuka } from './LayarDuka'
+import { DonasiSorotan } from './DonasiSorotan'
 import { KasSorotan } from './KasSorotan'
 import { KontrolMurottal } from './KontrolMurottal'
 import { LayarIqamah } from './LayarIqamah'
@@ -295,6 +296,21 @@ export function LayarTv({
             <KasSorotan
               snapshot={snapshot}
               kas={tampilan.kas}
+              hariIni={hariIni}
+              besok={besok}
+              keadaan={keadaan}
+              nowMs={nowMs}
+              ramadan={ramadanAktif}
+              basi={basi}
+              t={t}
+              progresSorotan={tampilan.progresSorotan}
+              indeksSorotan={tampilan.indeksSorotan}
+              totalSorotan={tampilan.totalSorotan}
+            />
+          ) : tampilan?.mode === 'donasiSorotan' ? (
+            <DonasiSorotan
+              snapshot={snapshot}
+              donasi={tampilan.donasi}
               hariIni={hariIni}
               besok={besok}
               keadaan={keadaan}

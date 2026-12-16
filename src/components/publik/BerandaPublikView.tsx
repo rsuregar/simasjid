@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ArrowRight, Calendar, ShieldCheck, Users } from 'lucide-react'
+import { ArrowRight, Calendar, ShieldCheck, Target, Users } from 'lucide-react'
 import { formatJamZona, singkatanZona } from '#/app/admin/format'
 import { LogoSiMasjid } from '#/components/LogoSiMasjid'
 import { LABEL_WAKTU_HARIAN } from '#/lib/dkm/skema'
@@ -58,6 +58,7 @@ export function BerandaPublikView({
     petugasJumat,
     petugasHarian,
     pengurusDkm,
+    programDonasi,
     agenda,
     kas,
   } = data
@@ -511,6 +512,86 @@ export function BerandaPublikView({
             </section>
           )}
         </div>
+
+        {programDonasi && programDonasi.length > 0 && (
+          <section aria-labelledby="judul-program-donasi-publik">
+            <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+              <h2
+                id="judul-program-donasi-publik"
+                className="flex items-center gap-2 font-serif text-xl font-bold tracking-tight text-foreground"
+              >
+                <Target className="size-5 text-primary" aria-hidden="true" />
+                <span>Program Pembangunan &amp; Donasi</span>
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Progres terhubung otomatis dengan pencatatan kas masjid
+              </p>
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              {programDonasi.map((prog) => (
+                <Card key={prog.id} className="overflow-hidden border-primary/30">
+                  <CardContent className="grid gap-4 pt-5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 space-y-1">
+                        <h3 className="font-serif text-lg font-bold text-foreground">
+                          {prog.judul}
+                        </h3>
+                        {prog.deskripsi && (
+                          <p className="text-xs leading-relaxed text-muted-foreground">
+                            {prog.deskripsi}
+                          </p>
+                        )}
+                      </div>
+                      <span className="shrink-0 rounded-full border border-brass-border bg-brass-soft px-2.5 py-0.5 text-xs font-bold text-brass-text tabular-nums">
+                        {prog.persenAktual}%
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="h-3 w-full overflow-hidden rounded-full bg-muted">
+                        <div
+                          className="h-full rounded-full bg-primary transition-all"
+                          style={{ width: `${prog.persenBar}%` }}
+                        />
+                      </div>
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+                        <span className="font-bold text-foreground tabular-nums">
+                          {formatRupiah(prog.terkumpulRp)}
+                        </span>
+                        <span className="text-muted-foreground tabular-nums">
+                          Target {formatRupiah(prog.targetRp)}
+                        </span>
+                      </div>
+                    </div>
+
+                    {prog.qris && (
+                      <div className="flex items-center gap-3 rounded-lg border bg-muted/40 p-3">
+                        <div className="size-16 shrink-0 rounded-lg bg-white p-1.5">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={prog.qris.url}
+                            alt={`QRIS ${prog.judul}`}
+                            className="size-full object-contain"
+                          />
+                        </div>
+                        <div className="min-w-0 text-xs">
+                          <p className="font-semibold text-foreground">
+                            Infak via QRIS · {prog.qris.penerima}
+                          </p>
+                          {prog.qris.ajakan && (
+                            <p className="mt-0.5 line-clamp-2 text-muted-foreground">
+                              {prog.qris.ajakan}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </section>
+        )}
 
         {petugasHarian && (
           <section aria-labelledby="judul-petugas-harian-publik">
