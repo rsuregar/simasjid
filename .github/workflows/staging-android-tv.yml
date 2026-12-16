@@ -1,0 +1,40 @@
+name: "Staging · Android TV"
+
+# Build APK STAGING SiMasjid TV (applicationId: id.simasjid.tv.staging, nama "SiMasjid TV (Staging)").
+# Dapat dipasang berdampingan dengan versi produksi di Android TV/STB.
+on:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: 'Jenis build'
+        type: choice
+        options:
+          - debug
+          - release
+        default: debug
+      terbitkan:
+        description: 'Terbitkan pra-rilis staging-tv-<versi>-b<build> di GitHub Releases'
+        type: boolean
+        default: true
+      version_name:
+        description: 'Versi X.Y.Z (kosong = dari clients/apps/tv/package.json)'
+        type: string
+        default: ''
+      api_url:
+        description: 'URL server staging (opsional; kosong = pakai vars.VITE_API_URL atau isi di TV)'
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  android-tv:
+    uses: ./.github/workflows/build-android-tv.yml
+    with:
+      environment: staging
+      build_type: ${{ inputs.build_type }}
+      version_name: ${{ inputs.version_name }}
+      api_url: ${{ inputs.api_url }}
+      terbitkan_staging: ${{ inputs.terbitkan }}
+    secrets: inherit
