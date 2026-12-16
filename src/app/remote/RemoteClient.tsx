@@ -728,9 +728,9 @@ export function RemoteClient({
           <div className="flex min-w-0 items-center gap-2.5">
             <LogoSiMasjid size={34} />
             <div className="min-w-0">
-              <p className="truncate font-serif text-base leading-tight font-bold">
+              <h1 className="truncate font-serif text-base leading-tight font-bold">
                 SiMasjid Remote
-              </p>
+              </h1>
               <p className={cn('truncate text-xs', temaRedup)}>
                 {statusMasjid?.masjid.nama ?? namaMasjid}
               </p>

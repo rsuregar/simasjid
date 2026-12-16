@@ -1,56 +1,107 @@
 # SiMasjid
 
-Aplikasi jadwal salat dan manajemen masjid _open source_ (lisensi MIT), dibangun dengan **Next.js (App Router)** di **Vercel Hobby**, **Drizzle ORM + PostgreSQL / Neon**, dan **Better Auth**. Cache `/api/tv` diinvalidasi otomatis lewat `revalidateTag` setelah mutasi data masjid atau sinkronisasi jadwal.
+Aplikasi jadwal salat, layar TV masjid 24/7, dan manajemen takmir _open source_ (lisensi MIT). Dibangun dengan **Next.js 16 (App Router)** untuk **Vercel Hobby**, **Drizzle ORM + PostgreSQL (Neon)**, **Vercel Blob**, dan **Better Auth**.
 
-## Deploy ke Vercel
+Selain versi web (`/tv`, `/admin`, `/remote`, `/`, `/kas`), repositori ini juga menyediakan aplikasi klien **Android TV (APK)** dan **Remote HP (Android APK & PWA)** di direktori [`clients/`](clients/README.md).
 
-[![Deploy to Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=%3Crepo%3E&env=BETTER_AUTH_SECRET,CRON_SECRET&integration-ids=%3Cneon%3E)
+## Fitur Utama
 
-Template URL:
+- **Layar TV 24/7 (`/tv`)**: 5 tema bawaan (_Zaitun_, _Kobalt_, _Pualam_, _Bata_, _Arang_) + tema foto masjid sendiri, mesin keadaan lengkap (`normal`, `menjelang`, `iqamah`, `salat`, `jumat`), hitung mundur Ramadan & hari besar Islam, bunyi pengingat & pengumuman suara, poster sorotan layar penuh, _running text_, dan tahan offline hingga **36 hari**.
+- **Konten & Siaran TV**: Petugas Jumat, agenda masjid, tayangan (teks, poster, ayat Al-Qur'an, doa harian dari equran.id), siaran kajian YouTube (tunggal & _playlist_), murottal otomatis + kontrol remote TV, serta pengumuman darurat & kabar duka.
+- **Keuangan & Transparansi**: Pencatatan kas _immutable_ (tanpa hapus/ubah permanen, hanya batal beralasan), saldo per pos, ekspor CSV, tampilan QRIS infaq, serta portal jamaah publik (`/`, `/kas`) dengan sakelar transparansi kas.
+- **Remote TV & Aplikasi Android**: Kendali murottal, volume, pengumuman darurat cepat, dan sinkronisasi TV dari HP lewat PWA bawaan (`/remote`) atau APK Android (`id.simasjid.tv` & `id.simasjid.remote`), hemat kuota Vercel Hobby & Neon melalui arsitektur _Two-Step CDN Signal_.
+- **Hak Akses Berbasis Peran**: `admin`, `editor`, dan `bendahara` dengan verifikasi di server.
 
-```text
-https://vercel.com/new/clone?repository-url=<repo>&env=BETTER_AUTH_SECRET,CRON_SECRET&integration-ids=<neon>
-```
+---
 
-> Bila memakai tautan kustom, ganti `<repo>` dengan URL repository GitHub masjid dan `<neon>` dengan ID integrasi **Neon** dari Vercel Marketplace.
+## Deploy ke Vercel (≤ 30 Menit)
+
+[![Deploy to Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Frsuregar%2Fsimasjid&env=BETTER_AUTH_SECRET,CRON_SECRET&project-name=simasjid&repository-name=simasjid)
+
+### Prasyarat
+
+- Akun [GitHub](https://github.com) gratis.
+- Akun [Vercel Hobby](https://vercel.com) gratis.
 
 ### Langkah Deploy
 
-1. Klik **"Deploy to Vercel"** untuk menyalin (_clone_) repository ke akun GitHub masjid.
-2. Tambahkan integrasi **Neon** dari Vercel Marketplace agar `DATABASE_URL` terisi otomatis. Catatan: `BLOB_READ_WRITE_TOKEN` baru dipakai mulai M2 (tidak perlu diisi saat ini).
-3. Isi `BETTER_AUTH_SECRET` dan `CRON_SECRET` dengan nilai acak berbeda yang dibuat lewat perintah:
+1. **Clone & Buat Proyek di Vercel**
+   Klik tombol **Deploy to Vercel** di atas (atau _fork_ repositori ini lalu impor di Dashboard Vercel).
+
+2. **Tambahkan Database Neon (PostgreSQL)**
+   Di Dashboard Vercel proyek Anda → tab **Storage** → **Create Database** → pilih **Neon** (Vercel Marketplace, paket gratis). Variabel `DATABASE_URL` akan terisi otomatis.
+
+3. **Tambahkan Vercel Blob (untuk Poster, QRIS, & Foto Tema)**
+   Di tab **Storage** → **Create Database** → pilih **Blob**. Variabel `BLOB_READ_WRITE_TOKEN` akan terisi otomatis.
+
+4. **Isi Environment Variables**
+   Di **Project → Settings → Environment Variables**, tambahkan:
+
+   | Variabel | Wajib | Keterangan |
+   |---|---|---|
+   | `BETTER_AUTH_SECRET` | Ya | String acak 32 byte untuk sesi login (`openssl rand -base64 32`). |
+   | `CRON_SECRET` | Ya | String acak berbeda untuk autentikasi cron harian (`openssl rand -base64 32`). |
+   | `DATABASE_URL` | Ya | Otomatis dari integrasi **Neon**. |
+   | `BLOB_READ_WRITE_TOKEN` | Ya | Otomatis dari integrasi **Vercel Blob** (untuk unggah poster, QRIS, dan foto tema). |
+   | `PEMULIHAN_TOKEN` | Tidak | **Biarkan kosong saat normal.** Hanya diisi sementara bila admin lupa kata sandi. |
+   | `REMOTE_ALLOWED_ORIGINS` | Tidak | Daftar origin tambahan dipisahkan koma jika memasang Remote PWA di domain terpisah (mis. `https://remote.masjid.or.id`). |
+
+   Untuk membuat nilai acak di terminal:
 
    ```sh
    openssl rand -base64 32
    ```
 
-   Biarkan `PEMULIHAN_TOKEN` kosong saat deploy normal.
+5. **Redeploy & Jalankan Migrasi Otomatis**
+   Setiap build di Vercel otomatis menjalankan `pnpm db:migrate && pnpm build` (lihat [`vercel.json`](vercel.json)), serta menjadwalkan cron harian `0 18 * * *` (UTC, pukul `01.00 WIB`) ke `/api/cron/harian` untuk menyinkronkan jadwal salat Kemenag (equran.id).
 
-4. Build di Vercel otomatis menjalankan `pnpm db:migrate && pnpm build` (sesuai [`vercel.json`](vercel.json)), dan cron harian `0 18 * * *` (UTC, yaitu pukul `01.00 WIB`) memanggil `/api/cron/harian`.
-5. Buka domain yang sudah terdeploy lalu selesaikan wizard `/setup` untuk membuat akun admin pertama serta mengisi data dan lokasi masjid.
-6. Buka `https://<domain>/tv` pada perangkat TV masjid. Panduan pemasangan TV dan uji offline tersedia di [`docs/pasang-tv.md`](docs/pasang-tv.md).
-7. Untuk memperbarui ke versi terbaru, gunakan **"Sync fork"** pada repository GitHub hasil clone sehingga Vercel otomatis melakukan deploy ulang.
+6. **Selesaikan Wizard Awal (`/setup`)**
+   Buka `https://<domain-masjid>/setup`:
+   - Buat akun **Admin Takmir** pertama (kata sandi minimal 10 karakter).
+   - Isi nama masjid, alamat, provinsi/kabupaten-kota (Kemenag), zona waktu, dan koordinat cadangan.
+   - Setelah selesai, halaman `/setup` terkunci otomatis secara permanen.
+
+7. **Pasang di TV & HP Pengurus**
+   - **Layar TV:** pasang **Aplikasi Android TV SiMasjid** (lihat [GitHub Releases](https://github.com/rsuregar/simasjid/releases)) atau buka `https://<domain-masjid>/tv` di browser TV. Panduan lengkap di [`docs/pasang-tv.md`](docs/pasang-tv.md).
+   - **Remote HP Pengurus:** buka `https://<domain-masjid>/remote` di Chrome/Safari HP lalu pilih **Tambahkan ke Layar Utama (Add to Home Screen)**, atau pasang APK Android Remote dari GitHub Releases.
+
+8. **Memperbarui ke Versi Terbaru**
+   Buka repositori hasil clone/fork di GitHub lalu klik **Sync fork → Update branch**. Vercel akan otomatis menjalankan migrasi baru (selalu _additive_) dan men-deploy ulang.
+
+---
+
+## Dokumentasi & Bantuan
+
+- **[Panduan Operasional Pengurus (`docs/bantuan.md`)](docs/bantuan.md)** — cara memakai setiap modul (Jadwal, Petugas Jumat, Agenda, Tayangan, Siaran YouTube/Murottal, Pengumuman, Kas, QRIS, Remote TV). Juga tersedia langsung di dalam aplikasi pada menu **Bantuan** (`/admin/bantuan`).
+- **[Panduan Pemasangan TV & Uji Offline (`docs/pasang-tv.md`)](docs/pasang-tv.md)** — pemasangan APK Android TV, konfigurasi Fully Kiosk Browser, cara uji offline, dan pemeliharaan otomatis.
+- **[Panduan Klien Android TV & Remote (`clients/README.md`)](clients/README.md)** — cara build lokal & rilis otomatis APK Android TV (`id.simasjid.tv`) dan Remote (`id.simasjid.remote`) lewat GitHub Actions.
+
+---
 
 ## Pemulihan Admin (`PEMULIHAN_TOKEN`)
 
-Jika admin kehilangan kata sandi, gunakan alur pemulihan sementara melalui `/pemulihan`:
+Karena SiMasjid tidak memerlukan layanan email pihak ketiga, pemulihan kata sandi admin menggunakan token sementara dari pemilik akun Vercel:
 
-1. Di Dashboard Vercel (**Project → Settings → Environment Variables**), tambahkan `PEMULIHAN_TOKEN` berisi token acak **minimal 32 karakter**, misalnya dari perintah:
+1. Di Dashboard Vercel (**Project → Settings → Environment Variables**), tambahkan `PEMULIHAN_TOKEN` berisi string acak **minimal 32 karakter** (`openssl rand -base64 32`).
+2. Lakukan **Redeploy** agar variabel aktif.
+3. Buka `https://<domain-masjid>/pemulihan`, masukkan token pemulihan, pilih akun admin (atau ID pengguna), dan atur kata sandi baru (minimal 10 karakter).
+4. Setelah berhasil, **hapus kembali** `PEMULIHAN_TOKEN` dari Dashboard Vercel lalu **Redeploy** agar rute `/pemulihan` kembali terkunci (404).
 
-   ```sh
-   openssl rand -base64 32
-   ```
+> **Catatan keamanan:** Pembatas percobaan login (`/masuk`) dan pemulihan (`/pemulihan`) berjalan _best-effort_ di memori instans _serverless_.
 
-2. Lakukan **redeploy** agar variabel lingkungan baru aktif.
-3. Buka `https://<domain>/pemulihan`, masukkan token pemulihan, ID pengguna admin (`user.id` di database), dan kata sandi baru (minimal 10 karakter).
-4. Setelah berhasil, **hapus kembali** `PEMULIHAN_TOKEN` dari Dashboard Vercel lalu **redeploy** agar `/pemulihan` nonaktif kembali (mengembalikan 404).
+---
 
-> **Catatan keamanan:** Pembatas percobaan login (`/masuk`) dan _lockout_ pemulihan (`/pemulihan`) bersifat _best-effort_ di memori instans _serverless_, sehingga hitungannya kembali ke awal (_reset_) saat instans restart atau berpindah instans.
+## Memantau Kuota Neon & Vercel Hobby
 
-## Memantau Kuota Neon dan Vercel
+SiMasjid dirancang agar nyaman berjalan di paket gratis (Neon Free 100 CU-jam/bulan & Vercel Hobby):
 
-- **Neon:** Buka **Dashboard Neon → Project → Monitoring / Usage**, lalu pantau pemakaian _Compute hours_ terhadap batas **100 CU-jam/bulan** serta pemakaian _Storage_.
-- **Vercel Hobby:** Buka **Dashboard Vercel → Usage** untuk memantau kuota **Functions** (invokasi dan durasi) serta eksekusi **Cron**.
+- Cache `/api/tv` diinvalidasi otomatis lewat `revalidateTag` setelah pengurus menyimpan perubahan atau cron selesai.
+- Remote TV menggunakan mekanisme **Two-Step CDN Signal**: TV memantau endpoint ringan `/api/tv/sinyal` (di-cache di Edge CDN) dan hanya memanggil database saat ada perintah baru.
+- **Cara memantau:**
+  - **Neon:** Dashboard Neon → **Project → Monitoring / Usage** (pantau _Compute hours_ dan _Storage_).
+  - **Vercel Hobby:** Dashboard Vercel → **Usage** (pantau invokasi _Functions_, _Edge Requests_, _Blob Storage_, dan _Cron_).
+
+---
 
 ## Pengembangan Lokal
 
@@ -59,19 +110,27 @@ Prasyarat: **Node `>= 22`** dan **`pnpm`**.
 ```sh
 pnpm install
 cp .env.example .env
-# Isi BETTER_AUTH_SECRET dan CRON_SECRET di .env (mis. dengan `openssl rand -base64 32`)
-pnpm db:dev        # terminal 1: PostgreSQL dev (PGlite) di port 5432
-pnpm db:migrate    # terminal 2: jalankan migrasi Drizzle
-pnpm dev           # http://localhost:3000 (atau `pnpm dev --port 3001`)
+# Isi BETTER_AUTH_SECRET dan CRON_SECRET di .env (mis. `openssl rand -base64 32`)
+
+# Terminal 1 — PostgreSQL lokal (PGlite) di port 5432
+pnpm db:dev
+
+# Terminal 2 — Migrasi & server pengembangan
+pnpm db:migrate
+pnpm dev            # http://localhost:3000 (atau `pnpm dev -- --port 3001`)
 ```
 
-Perintah lain:
+### Perintah Verifikasi
 
-- `pnpm test` — unit & integration test (Vitest)
-- `pnpm test:e2e` — end-to-end test (Playwright)
-- `pnpm lint` — linting (ESLint)
-- `pnpm typecheck` — pemeriksaan tipe TypeScript
-- `pnpm build` — build produksi (`next build`)
-- `pnpm start` — jalankan hasil build produksi (`next start`)
+- `pnpm test` — unit & integration test (Vitest + PGlite)
+- `pnpm test:e2e` — end-to-end & audit aksesibilitas axe-core (Playwright, database terisolasi di port `5433`)
+- `pnpm lint` — ESLint
+- `pnpm typecheck` — `next typegen && tsc --noEmit`
+- `pnpm build` — build produksi Next.js
+- `pnpm start` — jalankan build produksi
 
-Lisensi: MIT.
+Untuk pengembangan aplikasi **Android TV & Remote** di direktori `clients/`, lihat [`clients/README.md`](clients/README.md).
+
+---
+
+Lisensi: **MIT**.
