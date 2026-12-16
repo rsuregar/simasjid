@@ -247,6 +247,42 @@ describe('LayarYoutube · mode playlist', () => {
     expect(pemain.dimuat).toEqual(['vid00000002'])
   })
 
+  it('menyembunyikan overlay judul otomatis setelah 5 detik dan memunculkannya kembali saat ganti video', async () => {
+    const pemain = await pasang()
+    act(() => pemain.siap())
+    pemain.total = 170
+    pemain.waktu = 52
+    act(() => pemain.ubahState(1))
+
+    expect(screen.getByTestId('overlay-judul-video')).toHaveAttribute(
+      'data-tampil',
+      'true',
+    )
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000)
+    })
+
+    expect(screen.getByTestId('overlay-judul-video')).toHaveAttribute(
+      'data-tampil',
+      'false',
+    )
+    expect(screen.getByTestId('badge-playlist')).toHaveTextContent(
+      '00:52 / 02:50',
+    )
+    expect(screen.getByTestId('progres-video')).toBeInTheDocument()
+
+    // Pindah ke video berikutnya -> overlay judul muncul lagi sementara
+    act(() => pemain.ubahState(0))
+    expect(screen.getByTestId('overlay-judul-video')).toHaveAttribute(
+      'data-tampil',
+      'true',
+    )
+    expect(screen.getByTestId('judul-video-aktif')).toHaveTextContent(
+      'Al-Mulk ayat 6–11',
+    )
+  })
+
   it('mengulang dari video pertama setelah video terakhir', async () => {
     const pemain = await pasang()
     act(() => pemain.siap())

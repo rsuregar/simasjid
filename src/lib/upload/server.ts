@@ -1,6 +1,5 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { put } from '@vercel/blob'
 
 export const KATEGORI_UPLOAD = [
   'poster',
@@ -62,6 +61,8 @@ export function validasiBerkasUpload(
 }
 
 function direktoriUploadDefault(): string {
+  const dariEnv = process.env.UPLOAD_DIR?.trim()
+  if (dariEnv) return path.resolve(dariEnv)
   return path.join(process.cwd(), '.uploads')
 }
 
@@ -83,6 +84,7 @@ export async function simpanBerkasUpload({
   const nama = `${crypto.randomUUID()}.${ekstensi}`
 
   if (process.env.BLOB_READ_WRITE_TOKEN) {
+    const { put } = await import('@vercel/blob')
     const blob = await put(`${kategori}/${nama}`, buffer, {
       access: 'public',
       contentType,

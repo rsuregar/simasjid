@@ -1,6 +1,6 @@
 # SiMasjid
 
-Aplikasi jadwal salat, layar TV masjid 24/7, dan manajemen takmir _open source_ (lisensi MIT). Dibangun dengan **Next.js 16 (App Router)** untuk **Vercel Hobby**, **Drizzle ORM + PostgreSQL (Neon)**, **Vercel Blob**, dan **Better Auth**.
+Aplikasi jadwal salat, layar TV masjid 24/7, dan manajemen takmir _open source_ (lisensi MIT). Dibangun dengan **Next.js 16 (App Router)**, **Drizzle ORM + PostgreSQL**, dan **Better Auth** — bisa di-deploy gratis di **Vercel Hobby** maupun **mandiri (non-Vercel)** lewat Docker Compose, VPS, Coolify/Dokploy, Railway, atau Mini PC lokal masjid.
 
 Selain versi web (`/tv`, `/admin`, `/remote`, `/`, `/kas`), repositori ini juga menyediakan aplikasi klien **Android TV (APK)** dan **Remote HP (Android APK & PWA)** di direktori [`clients/`](clients/README.md).
 
@@ -70,7 +70,25 @@ Selain versi web (`/tv`, `/admin`, `/remote`, `/`, `/kas`), repositori ini juga 
 
 ---
 
+## Deploy Mandiri / Non-Vercel (Docker, VPS, Coolify, Mini PC)
+
+Tidak harus memakai Vercel. SiMasjid menyediakan [`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml) (PostgreSQL 16 + App + Cron harian otomatis + volume unggahan lokal `/data/uploads`), dan endpoint kesehatan `/api/health`.
+
+```sh
+git clone https://github.com/rsuregar/simasjid.git
+cd simasjid
+cp .env.example .env
+# Isi POSTGRES_PASSWORD, BETTER_AUTH_SECRET, BETTER_AUTH_URL, CRON_SECRET
+docker compose up -d --build
+```
+
+Panduan lengkap untuk **Docker Compose**, **Coolify / Dokploy / Railway / Fly.io**, **VPS Node.js (PM2 / systemd)**, reverse proxy HTTPS (Caddy/Nginx), dan backup tersedia di **[`docs/deploy-mandiri.md`](docs/deploy-mandiri.md)**.
+
+---
+
 ## Dokumentasi & Bantuan
+
+- **[Panduan Deploy Mandiri / Non-Vercel (`docs/deploy-mandiri.md`)](docs/deploy-mandiri.md)** — Docker Compose, VPS Linux (PM2/systemd), Coolify/Dokploy/Railway, reverse proxy HTTPS, cron harian, dan backup.
 
 - **[Panduan Operasional Pengurus (`docs/bantuan.md`)](docs/bantuan.md)** — cara memakai setiap modul (Jadwal, Petugas Jumat, Agenda, Tayangan, Siaran YouTube/Murottal, Pengumuman, Kas, QRIS, Remote TV). Juga tersedia langsung di dalam aplikasi pada menu **Bantuan** (`/admin/bantuan`).
 - **[Panduan Pemasangan TV & Uji Offline (`docs/pasang-tv.md`)](docs/pasang-tv.md)** — pemasangan APK Android TV, konfigurasi Fully Kiosk Browser, cara uji offline, dan pemeliharaan otomatis.

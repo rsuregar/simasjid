@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LayarTv } from '#/components/tv/LayarTv'
+import { bersihkanCacheAyatMurottal } from '#/hooks/tv/useSuaraTv'
 import { IQAMAH_DEFAULT } from '#/lib/jadwal/types'
 import type { JadwalHari } from '#/lib/jadwal/types'
 import type {
@@ -570,5 +571,108 @@ describe('Murottal · overlay kontrol remote', () => {
     )
     await act(async () => {})
     expect(screen.queryByTestId('kontrol-murottal')).not.toBeInTheDocument()
+  })
+})
+
+describe('Murottal · ayat sinkron, equalizer, dan toggle terjemahan', () => {
+  const fetchAyat = () =>
+    vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          suratNomor: 18,
+          nama: 'الكهف',
+          namaLatin: 'Al-Kahf',
+          jumlahAyat: 110,
+          qari: '05',
+          ayat: [
+            {
+              nomorAyat: 1,
+              teksArab: 'اَلْحَمْدُ لِلّٰهِ الَّذِيْٓ اَنْزَلَ عَلٰى عَبْدِهِ الْكِتٰبَ',
+              teksIndonesia: 'Segala puji bagi Allah yang telah menurunkan Kitab.',
+              audioUrl: 'https://cdn.equran.id/audio-partial/05/018001.mp3',
+            },
+            {
+              nomorAyat: 2,
+              teksArab: 'قَيِّمًا لِّيُنْذِرَ بَأْسًا شَدِيْدًا',
+              teksIndonesia: 'Sebagai bimbingan yang lurus.',
+              audioUrl: 'https://cdn.equran.id/audio-partial/05/018002.mp3',
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    )
+
+  beforeEach(() => {
+    bersihkanCacheAyatMurottal()
+    vi.useFakeTimers({ now: SEKARANG })
+    AudioPalsu.semua = []
+    AudioPalsu.galatPlay = null
+    vi.stubGlobal('Audio', AudioPalsu)
+  })
+
+  afterEach(() => {
+    bersihkanCacheAyatMurottal()
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
+
+  it('menampilkan ayat Arab tanpa terjemahan secara bawaan, maju ke ayat berikutnya saat selesai, dan menganimasikan equalizer', async () => {
+    vi.stubGlobal('fetch', fetchAyat())
+    await pasang()
+    await act(async () => {})
+
+    expect(screen.getByTestId('murottal-ayat-badge')).toHaveTextContent(
+      'Ayat 1 / 110',
+    )
+    expect(screen.getByTestId('murottal-ayat-aktif')).toHaveTextContent(
+      'اَلْحَمْدُ لِلّٰهِ',
+    )
+    expect(
+      screen.queryByTestId('murottal-ayat-terjemahan'),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText('Audio: equran.id')).not.toBeInTheDocument()
+    expect(screen.getByTestId('murottal-equalizer')).toHaveAttribute(
+      'data-animasi',
+      'aktif',
+    )
+
+    // Jeda menghentikan animasi equalizer
+    tekan('MediaPlayPause')
+    expect(screen.getByTestId('murottal-equalizer')).toHaveAttribute(
+      'data-animasi',
+      'diam',
+    )
+    tekan('MediaPlayPause')
+    expect(screen.getByTestId('murottal-equalizer')).toHaveAttribute(
+      'data-animasi',
+      'aktif',
+    )
+
+    // Audio ayat 1 selesai -> maju ke ayat 2
+    const audioAyat1 = AudioPalsu.semua.find((a) =>
+      a.src.endsWith('/018001.mp3'),
+    )
+    expect(audioAyat1).toBeDefined()
+    act(() => audioAyat1!.selesai())
+    expect(screen.getByTestId('murottal-ayat-badge')).toHaveTextContent(
+      'Ayat 2 / 110',
+    )
+    expect(screen.getByTestId('murottal-ayat-aktif')).toHaveTextContent(
+      'قَيِّمًا لِّيُنْذِرَ',
+    )
+  })
+
+  it('menampilkan terjemahan ayat bila tampilkanTerjemahanMurottal aktif', async () => {
+    vi.stubGlobal('fetch', fetchAyat())
+    const snap = buatSnapshot()
+    snap.pengaturan.tampilkanTerjemahanMurottal = true
+    await pasang(snap)
+    await act(async () => {})
+
+    expect(screen.getByTestId('murottal-ayat-terjemahan')).toHaveTextContent(
+      'Segala puji bagi Allah yang telah menurunkan Kitab.',
+    )
   })
 })

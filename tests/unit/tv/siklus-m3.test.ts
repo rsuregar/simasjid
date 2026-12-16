@@ -4,6 +4,7 @@ import type { KeadaanTv } from '#/lib/tv/keadaan'
 import {
   DURASI_DUKA_MS,
   DURASI_SLIDE_MS,
+  DURASI_SOROTAN_MS,
   INTERVAL_DUKA_MS,
   PUTARAN_SOROTAN,
   hitungTampilanNormal,
@@ -67,6 +68,7 @@ function buatSnapshot(tambahan: Partial<TvSnapshot> = {}): TvSnapshot {
     pengumuman: tambahan.pengumuman ?? { darurat: null, duka: null },
     siaran: tambahan.siaran ?? [],
     hariBesar: tambahan.hariBesar ?? null,
+    kas: tambahan.kas ?? null,
   }
 }
 
@@ -242,7 +244,8 @@ describe('siklus M3', () => {
       expect(hasilSorot.murottalAktif?.id).toBe(20)
     }
 
-    // 5. Tanpa youtube aktif, murottal aktif mengalahkan normal & mengunci PanelInfo ke 1 slide
+    // 5. Tanpa youtube aktif, murottal aktif mengalahkan normal; secara bawaan
+    // karousel berputar antara slide murottal dan slide info masjid lainnya
     const snapMurottal = buatSnapshot({
       qris: { url: '/qr.png', penerima: 'DKM', ajakan: null },
       hariBesar: {
@@ -262,10 +265,30 @@ describe('siklus M3', () => {
       diLuarSorotMs,
     )
     expect(hasilMurottal.mode).toBe('murottal')
-    expect(hasilMurottal.slides).toEqual([
+    expect(hasilMurottal.slides.map((s) => s.jenis)).toEqual([
+      'murottal',
+      'qris',
+      'haribesar',
+    ])
+
+    // Bila mode "hanya murottal" (murottalPutarKarousel: false), panel dikunci ke 1 slide
+    const snapMurottalFokus = buatSnapshot({
+      ...snapMurottal,
+      pengaturan: {
+        ...snapMurottal.pengaturan,
+        murottalPutarKarousel: false,
+      },
+    })
+    const hasilMurottalFokus = hitungTampilanNormal(
+      snapMurottalFokus,
+      KEADAAN_NORMAL,
+      diLuarSorotMs,
+    )
+    expect(hasilMurottalFokus.mode).toBe('murottal')
+    expect(hasilMurottalFokus.slides).toEqual([
       { id: 'murottal-20', jenis: 'murottal', data: mur },
     ])
-    expect(hasilMurottal.slideIndex).toBe(0)
+    expect(hasilMurottalFokus.slideIndex).toBe(0)
 
     // 6. Setelah siaran selesai, kembali ke mode normal dengan slide reguler
     const hasilNormal = hitungTampilanNormal(
@@ -293,5 +316,74 @@ describe('siklus M3', () => {
     const snapMur = buatSnapshot({ siaran: [mur] })
     const hasilMur = hitungTampilanNormal(snapMur, KEADAAN_MENJELANG, nowMs)
     expect(hasilMur.mode).toBe('normal')
+  })
+
+  it('menampilkan kasSorotan bergantian dengan posterSorotan disertai progres dan indeks', () => {
+    const poster = {
+      id: 1,
+      jenis: 'poster' as const,
+      judul: 'Tabligh Akbar',
+      isi: null,
+      gambarUrl: '/poster.jpg',
+      lebar: 1920,
+      tinggi: 1080,
+      sorot: true,
+      teksArab: null,
+      terjemahan: null,
+      rujukan: null,
+      mulaiTanggal: '2026-12-01',
+      selesaiTanggal: null,
+    }
+    const kas = {
+      saldo: 25_000_000,
+      infaqJumat: { tanggal: '2026-12-04', jumlah: 3_500_000 },
+      sorot: true,
+      bulan: '2026-12',
+      masukBulanIni: 10_000_000,
+      keluarBulanIni: 4_000_000,
+      perPos: [{ nama: 'Kas Umum', saldo: 25_000_000 }],
+    }
+    const snap = buatSnapshot({ tayangan: [poster], kas })
+    // 2 slides di panel (poster + kas) -> siklusPanelMs = 2 * 12_000 * 3 = 72_000
+    // periode = 72_000 + 15_000 = 87_000
+    const siklusPanelMs = 2 * DURASI_SLIDE_MS * PUTARAN_SOROTAN
+    const periode = siklusPanelMs + DURASI_SOROTAN_MS
+    const base = 10 * periode
+
+    // Periode genap (10 % 2 = 0) -> posterSorotan
+    const hPoster = hitungTampilanNormal(
+      snap,
+      KEADAAN_NORMAL,
+      base + siklusPanelMs + 3_000,
+    )
+    expect(hPoster.mode).toBe('posterSorotan')
+    if (hPoster.mode === 'posterSorotan') {
+      expect(hPoster.indeksSorotan).toBe(0)
+      expect(hPoster.totalSorotan).toBe(2)
+      expect(hPoster.progresSorotan).toBeCloseTo(3_000 / DURASI_SOROTAN_MS, 2)
+    }
+
+    // Periode ganjil (11 % 2 = 1) -> kasSorotan
+    const hKas = hitungTampilanNormal(
+      snap,
+      KEADAAN_NORMAL,
+      base + periode + siklusPanelMs + 7_500,
+    )
+    expect(hKas.mode).toBe('kasSorotan')
+    if (hKas.mode === 'kasSorotan') {
+      expect(hKas.kas.saldo).toBe(25_000_000)
+      expect(hKas.indeksSorotan).toBe(1)
+      expect(hKas.totalSorotan).toBe(2)
+      expect(hKas.progresSorotan).toBeCloseTo(0.5, 2)
+    }
+
+    // Bila sorot=false, tidak pernah masuk kasSorotan
+    const snapNonaktif = buatSnapshot({ kas: { ...kas, sorot: false } })
+    const hNonaktif = hitungTampilanNormal(
+      snapNonaktif,
+      KEADAAN_NORMAL,
+      base + periode + siklusPanelMs + 7_500,
+    )
+    expect(hNonaktif.mode).toBe('normal')
   })
 })

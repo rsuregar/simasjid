@@ -32,6 +32,22 @@ export type HasilInfoMurottal = {
   audioUrl: string | null
 }
 
+export type ItemAyatMurottal = {
+  nomorAyat: number
+  teksArab: string
+  teksIndonesia: string
+  audioUrl: string
+}
+
+export type HasilAyatMurottal = {
+  suratNomor: number
+  nama: string
+  namaLatin: string
+  jumlahAyat: number
+  qari: KodeQari
+  ayat: ItemAyatMurottal[]
+}
+
 const QARI_FALLBACK: readonly InfoQari[] = [
   { id: '01', nama: 'Abdullah Al-Juhany' },
   { id: '02', nama: 'Abdul Muhsin Al-Qasim' },
@@ -91,7 +107,7 @@ export type ItemDoa = z.output<typeof SkemaItemDoa>
 
 export type DepsAyatDoa = {
   sdk?: Pick<EQuran, 'getAllSurat' | 'getAyatRange'> &
-    Partial<Pick<EQuran, 'getQariList'>>
+    Partial<Pick<EQuran, 'getQariList' | 'getSurat'>>
   fetchFn?: typeof fetch
   nowMs?: () => number
 }
@@ -296,5 +312,54 @@ export async function ambilInfoMurottal(
     qariList: ambilDaftarQari(deps),
     daftarSurat,
     audioUrl,
+  }
+}
+
+export async function ambilAyatMurottal(
+  suratNomor: number,
+  qariId = '05',
+  deps?: DepsAyatDoa,
+): Promise<HasilAyatMurottal> {
+  if (!Number.isInteger(suratNomor) || suratNomor < 1 || suratNomor > 114) {
+    throw new ValidasiAyatError('Nomor surat harus antara 1 sampai 114')
+  }
+  if (!(KODE_QARI_VALID as readonly string[]).includes(qariId)) {
+    throw new ValidasiAyatError('ID qari harus antara 01 sampai 06')
+  }
+
+  const getSurat = deps?.sdk?.getSurat
+    ? (n: number) => deps.sdk!.getSurat!(n)
+    : (n: number) => equranSdk.getSurat(n)
+
+  let detail: Awaited<ReturnType<EQuran['getSurat']>>
+  try {
+    detail = await getSurat(suratNomor)
+  } catch (err) {
+    throw new Error('Gagal mengambil ayat surat dari equran.id', {
+      cause: err,
+    })
+  }
+
+  const kodeQari = qariId as KodeQari
+  const ayat: ItemAyatMurottal[] = (detail.ayat ?? [])
+    .map((a) => ({
+      nomorAyat: a.nomorAyat,
+      teksArab: a.teksArab.trim(),
+      teksIndonesia: a.teksIndonesia.trim(),
+      audioUrl: (a.audio?.[kodeQari] ?? '').trim(),
+    }))
+    .filter((a) => a.audioUrl !== '' && a.teksArab !== '')
+
+  if (ayat.length === 0) {
+    throw new Error('Audio per ayat tidak tersedia untuk surat ini')
+  }
+
+  return {
+    suratNomor: detail.nomor,
+    nama: detail.nama,
+    namaLatin: detail.namaLatin,
+    jumlahAyat: detail.jumlahAyat,
+    qari: kodeQari,
+    ayat,
   }
 }

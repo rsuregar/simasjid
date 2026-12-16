@@ -12,6 +12,7 @@ import { temaAtauBawaan } from '#/lib/tv/tema'
 import { tambahHari, tanggalDiZona } from '#/lib/waktu/zona'
 import { LayarDarurat } from './LayarDarurat'
 import { LayarDuka } from './LayarDuka'
+import { KasSorotan } from './KasSorotan'
 import { KontrolMurottal } from './KontrolMurottal'
 import { LayarIqamah } from './LayarIqamah'
 import { LayarNormal } from './LayarNormal'
@@ -80,6 +81,7 @@ export function LayarTv({
     toggleBisuMurottal,
     daftarMurottal,
     indeksPlaylist,
+    ayatAktif,
     posisiMurottal,
     durasiMurottal,
     keSuratBerikutnya,
@@ -285,6 +287,24 @@ export function LayarTv({
               ramadan={ramadanAktif}
               basi={basi}
               t={t}
+              progresSorotan={tampilan.progresSorotan}
+              indeksSorotan={tampilan.indeksSorotan}
+              totalSorotan={tampilan.totalSorotan}
+            />
+          ) : tampilan?.mode === 'kasSorotan' ? (
+            <KasSorotan
+              snapshot={snapshot}
+              kas={tampilan.kas}
+              hariIni={hariIni}
+              besok={besok}
+              keadaan={keadaan}
+              nowMs={nowMs}
+              ramadan={ramadanAktif}
+              basi={basi}
+              t={t}
+              progresSorotan={tampilan.progresSorotan}
+              indeksSorotan={tampilan.indeksSorotan}
+              totalSorotan={tampilan.totalSorotan}
             />
           ) : tampilan?.mode === 'youtube' ? (
             <LayarYoutube
@@ -321,6 +341,10 @@ export function LayarTv({
                       bisu: murottalBisu,
                       daftar: daftarMurottal,
                       indeks: indeksPlaylist,
+                      ayatAktif,
+                      tampilkanTerjemahan: Boolean(
+                        snapshot.pengaturan.tampilkanTerjemahanMurottal,
+                      ),
                     }
                   : undefined
               }
@@ -361,6 +385,8 @@ export function LayarTv({
           indeks={indeksPlaylist}
           qari={siaranMurottal?.qariNama || siaranMurottal?.qari || null}
           status={statusMurottal}
+          bisu={murottalBisu}
+          ayatAktif={ayatAktif}
           posisi={posisiMurottal}
           durasi={durasiMurottal}
           onTombol={kontrolMurottal.tekan}

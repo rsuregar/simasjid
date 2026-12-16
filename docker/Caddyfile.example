@@ -1,0 +1,7 @@
+# Contoh konfigurasi Caddy untuk HTTPS otomatis (Let's Encrypt) di VPS.
+# Ganti masjid.contoh.or.id dengan domain masjid Anda.
+
+masjid.contoh.or.id {
+	encode gzip zstd
+	reverse_proxy 127.0.0.1:3000
+}
