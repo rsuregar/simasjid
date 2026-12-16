@@ -305,6 +305,16 @@ export function AdminShell({
               <span>Buka layar TV</span>
               <ExternalLink className="size-3.5" aria-hidden="true" />
             </a>
+            {(sesi.peran.includes('admin') ||
+              sesi.peran.includes('editor')) && (
+              <Link
+                href="/remote"
+                className="mt-1 inline-flex min-h-9 w-full items-center justify-between border-t border-sidebar-border/60 pt-1 text-xs font-medium text-sidebar-muted underline-offset-4 hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass"
+              >
+                <span>Buka Remote TV</span>
+                <ExternalLink className="size-3.5" aria-hidden="true" />
+              </Link>
+            )}
           </div>
 
           <div className="flex items-center justify-between gap-2 px-1">

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { useKontrolMurottal } from '#/hooks/tv/useKontrolMurottal'
 import { useSuaraTv } from '#/hooks/tv/useSuaraTv'
@@ -110,6 +110,38 @@ export function LayarTv({
       lompat: keSuratKe,
     },
   })
+
+  // Terima perintah murottal dari shell Android TV SiMasjid (postMessage).
+  useEffect(() => {
+    if (sebagaiPratinjau) return
+    function onPesan(e: MessageEvent) {
+      const data = e.data as {
+        sumber?: string
+        perintah?: { jenis?: string; payload?: Record<string, unknown> }
+      } | null
+      if (!data || data.sumber !== 'simasjid-tv-shell' || !data.perintah) return
+      const { jenis, payload } = data.perintah
+      if (jenis === 'putar_jeda') togglePlayPauseMurottal()
+      else if (jenis === 'berikutnya') keSuratBerikutnya()
+      else if (jenis === 'sebelumnya') keSuratSebelumnya()
+      else if (jenis === 'bisu') toggleBisuMurottal()
+      else if (
+        jenis === 'lompat_surat' &&
+        typeof payload?.indeks === 'number'
+      ) {
+        keSuratKe(payload.indeks)
+      }
+    }
+    window.addEventListener('message', onPesan)
+    return () => window.removeEventListener('message', onPesan)
+  }, [
+    sebagaiPratinjau,
+    togglePlayPauseMurottal,
+    keSuratBerikutnya,
+    keSuratSebelumnya,
+    toggleBisuMurottal,
+    keSuratKe,
+  ])
 
   const kunciLayar = keadaan
     ? tampilan

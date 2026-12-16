@@ -22,3 +22,6 @@ test-results
 .pnpm-store
 next-env.d.ts
 tsconfig.tsbuildinfo
+clients/node_modules
+clients/apps/*/dist
+clients/apps/*/android

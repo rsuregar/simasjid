@@ -407,10 +407,10 @@ export default async function BerandaAdminPage({
       )}
 
       <div className="grid gap-6 lg:grid-cols-12">
-        <Card className="lg:col-span-7">
+        <Card className="min-w-0 overflow-hidden lg:col-span-7">
           <CardHeader className="pb-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
+              <div className="min-w-0">
                 <CardTitle>
                   <h2 className="text-base font-semibold">
                     Pratinjau layar TV (16:9)
@@ -425,14 +425,16 @@ export default async function BerandaAdminPage({
               </Badge>
             </div>
           </CardHeader>
-          <CardContent className="grid gap-3">
-            <iframe
-              src="/tv?pratinjau=1"
-              title="Pratinjau layar TV"
-              className="aspect-video w-full rounded-lg border border-border bg-[#0E1E16]"
-            />
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-              <p className="min-w-0 truncate">
+          <CardContent className="flex min-w-0 flex-col gap-3">
+            <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-border bg-[#0E1E16]">
+              <iframe
+                src="/tv?pratinjau=1"
+                title="Pratinjau layar TV"
+                className="absolute inset-0 h-full w-full border-0"
+              />
+            </div>
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+              <p className="min-w-0 flex-1 truncate">
                 {runningText
                   ? `Teks berjalan: ${runningText}`
                   : 'Teks berjalan belum diisi'}{' '}
@@ -451,7 +453,7 @@ export default async function BerandaAdminPage({
           </CardContent>
         </Card>
 
-        <Card className="border-primary/25 lg:col-span-5">
+        <Card className="min-w-0 border-primary/25 lg:col-span-5">
           <CardHeader className="pb-3">
             <CardTitle>
               <h2 className="font-serif text-lg font-bold">
