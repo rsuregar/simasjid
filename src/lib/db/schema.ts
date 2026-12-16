@@ -50,6 +50,15 @@ export const masjid = pgTable(
     durasiJumatMenit: integer('durasi_jumat_menit').notNull().default(45),
     runningText: text('running_text').notNull().default(''),
     tampilkanKasPublik: boolean('tampilkan_kas_publik').notNull().default(true),
+    tampilkanKasSorotan: boolean('tampilkan_kas_sorotan')
+      .notNull()
+      .default(false),
+    tampilkanTerjemahanMurottal: boolean('tampilkan_terjemahan_murottal')
+      .notNull()
+      .default(false),
+    murottalPutarKarousel: boolean('murottal_putar_karousel')
+      .notNull()
+      .default(true),
     tema: text('tema').notNull().default('zaitun'),
     fotoLatarUrl: text('foto_latar_url'),
     qrisUrl: text('qris_url'),

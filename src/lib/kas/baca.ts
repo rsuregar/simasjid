@@ -52,6 +52,7 @@ export type DataHalamanKas = {
   ringkasan: RingkasanBulan
   transaksi: TransaksiAdmin[]
   tampilkanKasPublik: boolean
+  tampilkanKasSorotan: boolean
   auditSaldoAwal: Array<{
     posNama: string
     saldoAwalLama: number | null
@@ -274,6 +275,7 @@ export async function muatHalamanKas(
     ringkasan,
     transaksi,
     tampilkanKasPublik: masjid.tampilkanKasPublik,
+    tampilkanKasSorotan: masjid.tampilkanKasSorotan,
     auditSaldoAwal: audit.map(({ waktu, ...a }) => ({
       ...a,
       waktuIso: waktu.toISOString(),

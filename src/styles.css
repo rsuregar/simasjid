@@ -233,6 +233,54 @@ body {
   }
 }
 
+@keyframes tv-eq-bar-1 {
+  0%,
+  100% {
+    transform: scaleY(0.38);
+  }
+  35% {
+    transform: scaleY(0.95);
+  }
+  65% {
+    transform: scaleY(0.52);
+  }
+  85% {
+    transform: scaleY(0.82);
+  }
+}
+
+@keyframes tv-eq-bar-2 {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  30% {
+    transform: scaleY(0.32);
+  }
+  60% {
+    transform: scaleY(0.88);
+  }
+  82% {
+    transform: scaleY(0.46);
+  }
+}
+
+@keyframes tv-eq-bar-3 {
+  0%,
+  100% {
+    transform: scaleY(0.62);
+  }
+  28% {
+    transform: scaleY(0.96);
+  }
+  58% {
+    transform: scaleY(0.36);
+  }
+  80% {
+    transform: scaleY(0.84);
+  }
+}
+
 .tv-layar-transisi {
   animation: tv-fade-in 400ms ease-out;
 }
@@ -245,9 +293,30 @@ body {
   animation: tv-ticker-scroll linear infinite;
 }
 
+.tv-eq-bar {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  will-change: transform;
+}
+
+.tv-eq-aktif .tv-eq-bar-1 {
+  animation: tv-eq-bar-1 1.05s ease-in-out infinite;
+}
+
+.tv-eq-aktif .tv-eq-bar-2 {
+  animation: tv-eq-bar-2 0.85s ease-in-out infinite;
+}
+
+.tv-eq-aktif .tv-eq-bar-3 {
+  animation: tv-eq-bar-3 1.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tv-layar-transisi,
-  .tv-ticker-track {
+  .tv-ticker-track,
+  .tv-eq-aktif .tv-eq-bar-1,
+  .tv-eq-aktif .tv-eq-bar-2,
+  .tv-eq-aktif .tv-eq-bar-3 {
     animation: none;
   }
 }

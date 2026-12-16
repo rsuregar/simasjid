@@ -133,6 +133,11 @@ describe('ringkasanKasTv: saldo dan infaq Jumat (R11)', () => {
     expect(kas).toEqual({
       saldo: 848_000,
       infaqJumat: { tanggal: '2026-12-11', jumlah: 1_000_000 },
+      sorot: false,
+      bulan: '2026-12',
+      masukBulanIni: 1_048_000,
+      keluarBulanIni: 300_000,
+      perPos: [{ nama: 'Kas umum', saldo: 848_000 }],
     })
   })
 

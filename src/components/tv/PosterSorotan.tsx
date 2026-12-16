@@ -14,6 +14,7 @@ import { formatHijriah, formatTanggalPanjang } from '#/lib/waktu/hijriah'
 import { hariDiZona, jamDiZona, tanggalDiZona } from '#/lib/waktu/zona'
 import { BarisJadwal, bangunDaftarJadwal } from './BarisJadwal'
 import { BilahProgres } from './BilahProgres'
+import { IndikatorSorotan } from './IndikatorSorotan'
 import { StatusSinkron } from './StatusSinkron'
 import { cn } from '#/lib/utils'
 
@@ -27,6 +28,9 @@ export type PosterSorotanProps = {
   ramadan: boolean
   basi: { sejak: string } | null
   t: TokenTema
+  progresSorotan?: number
+  indeksSorotan?: number
+  totalSorotan?: number
 }
 
 export function PosterSorotan({
@@ -39,6 +43,9 @@ export function PosterSorotan({
   ramadan,
   basi,
   t,
+  progresSorotan,
+  indeksSorotan = 0,
+  totalSorotan = 1,
 }: PosterSorotanProps) {
   const zona = snapshot.masjid.zonaWaktu
   const jamPenuh = jamDiZona(nowMs, zona)
@@ -115,6 +122,16 @@ export function PosterSorotan({
             {basi && (
               <div className="mt-3.5">
                 <StatusSinkron basi={basi} />
+              </div>
+            )}
+            {progresSorotan !== undefined && (
+              <div className="mt-5">
+                <IndikatorSorotan
+                  label="Sorotan"
+                  progres={progresSorotan}
+                  indeks={indeksSorotan}
+                  total={totalSorotan}
+                />
               </div>
             )}
           </div>
@@ -208,6 +225,15 @@ export function PosterSorotan({
           />
         </div>
       </main>
+
+      {progresSorotan !== undefined && (
+        <IndikatorSorotan
+          label={poster.judul || 'Sorotan'}
+          progres={progresSorotan}
+          indeks={indeksSorotan}
+          total={totalSorotan}
+        />
+      )}
 
       <BarisJadwal
         hariIni={hariIni}

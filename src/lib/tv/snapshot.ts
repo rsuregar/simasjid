@@ -137,6 +137,8 @@ export type TvSnapshot = {
     durasiJumatMenit: number
     runningText: string
     kecepatanTicker?: KecepatanTicker
+    tampilkanTerjemahanMurottal?: boolean
+    murottalPutarKarousel?: boolean
   }
   jadwal: JadwalHari[]
   ramadan: { mulai: string; selesai: string; perkiraan: boolean } | null
@@ -435,6 +437,8 @@ export async function buatSnapshot(
       durasiJumatMenit: m.durasiJumatMenit,
       runningText: m.runningText,
       kecepatanTicker: jadiKecepatanTicker(m.kecepatanTicker),
+      tampilkanTerjemahanMurottal: m.tampilkanTerjemahanMurottal,
+      murottalPutarKarousel: m.murottalPutarKarousel,
     },
     jadwal,
     ramadan: r

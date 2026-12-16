@@ -1,6 +1,6 @@
 # SiMasjid
 
-Aplikasi jadwal salat, layar TV masjid 24/7, dan manajemen takmir _open source_ (lisensi MIT). Dibangun dengan **Next.js 16 (App Router)** untuk **Vercel Hobby**, **Drizzle ORM + PostgreSQL (Neon)**, **Vercel Blob**, dan **Better Auth**.
+Aplikasi jadwal salat, layar TV masjid 24/7, dan manajemen takmir _open source_ (lisensi MIT). Dibangun dengan **Next.js 16 (App Router)**, **Drizzle ORM + PostgreSQL**, dan **Better Auth** — bisa di-deploy gratis di **Vercel Hobby** maupun **mandiri (non-Vercel)** lewat Docker Compose, VPS, Coolify/Dokploy, Railway, atau Mini PC lokal masjid.
 
 Selain versi web (`/tv`, `/admin`, `/remote`, `/`, `/kas`), repositori ini juga menyediakan aplikasi klien **Android TV (APK)** dan **Remote HP (Android APK & PWA)** di direktori [`clients/`](clients/README.md).
 
@@ -25,14 +25,16 @@ Selain versi web (`/tv`, `/admin`, `/remote`, `/`, `/kas`), repositori ini juga 
 
 ### Langkah Deploy
 
-1. **Clone & Buat Proyek di Vercel**
-   Klik tombol **Deploy to Vercel** di atas (atau _fork_ repositori ini lalu impor di Dashboard Vercel).
+1. **Fork & Import Proyek ke Vercel**
+   Klik tombol **Deploy to Vercel** di atas, **atau** *(lebih andal bila muncul galat izin membuat repo di GitHub)*: **Fork** repositori ini ke akun GitHub Anda → buka [vercel.com/new](https://vercel.com/new) → pilih **`simasjid`** di **Import Git Repository** → klik **Import**.
 
 2. **Tambahkan Database Neon (PostgreSQL)**
-   Di Dashboard Vercel proyek Anda → tab **Storage** → **Create Database** → pilih **Neon** (Vercel Marketplace, paket gratis). Variabel `DATABASE_URL` akan terisi otomatis.
+   Di Dashboard Vercel proyek Anda → tab **Storage** → **Create Database** → pilih **Neon** (region **Singapore**, paket gratis). Variabel `DATABASE_URL` akan terisi otomatis.
 
 3. **Tambahkan Vercel Blob (untuk Poster, QRIS, & Foto Tema)**
-   Di tab **Storage** → **Create Database** → pilih **Blob**. Variabel `BLOB_READ_WRITE_TOKEN` akan terisi otomatis.
+   Di tab **Storage** → **Create Database** → pilih **Blob** dengan akses **Public**. Variabel `BLOB_READ_WRITE_TOKEN` akan terisi otomatis.
+
+   > Panduan langkah demi langkah lengkap (Vercel + Neon + Vercel Blob maupun Standalone/Docker/VPS) tersedia di **[`docs/panduan-install.md`](docs/panduan-install.md)**.
 
 4. **Isi Environment Variables**
    Di **Project → Settings → Environment Variables**, tambahkan:
@@ -70,7 +72,26 @@ Selain versi web (`/tv`, `/admin`, `/remote`, `/`, `/kas`), repositori ini juga 
 
 ---
 
+## Deploy Mandiri / Non-Vercel (Docker, VPS, Coolify, Mini PC)
+
+Tidak harus memakai Vercel. SiMasjid menyediakan [`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml) (PostgreSQL 16 + App + Cron harian otomatis + volume unggahan lokal `/data/uploads`), dan endpoint kesehatan `/api/health`.
+
+```sh
+git clone https://github.com/rsuregar/simasjid.git
+cd simasjid
+cp .env.example .env
+# Isi POSTGRES_PASSWORD, BETTER_AUTH_SECRET, BETTER_AUTH_URL, CRON_SECRET
+docker compose up -d --build
+```
+
+Panduan lengkap untuk **Docker Compose**, **Coolify / Dokploy / Railway / Fly.io**, **VPS Node.js (PM2 / systemd)**, reverse proxy HTTPS (Caddy/Nginx), dan backup tersedia di **[`docs/deploy-mandiri.md`](docs/deploy-mandiri.md)**.
+
+---
+
 ## Dokumentasi & Bantuan
+
+- **[Panduan Instalasi Lengkap: Vercel & Standalone (`docs/panduan-install.md`)](docs/panduan-install.md)** — langkah demi langkah deploy via Vercel (Neon + Vercel Blob), Next.js Standalone (Node/PM2/systemd), Docker Compose, dan PaaS non-Vercel.
+- **[Panduan Deploy Mandiri / Non-Vercel (`docs/deploy-mandiri.md`)](docs/deploy-mandiri.md)** — referensi cepat Docker Compose, VPS Linux, reverse proxy HTTPS, dan backup.
 
 - **[Panduan Operasional Pengurus (`docs/bantuan.md`)](docs/bantuan.md)** — cara memakai setiap modul (Jadwal, Petugas Jumat, Agenda, Tayangan, Siaran YouTube/Murottal, Pengumuman, Kas, QRIS, Remote TV). Juga tersedia langsung di dalam aplikasi pada menu **Bantuan** (`/admin/bantuan`).
 - **[Panduan Pemasangan TV & Uji Offline (`docs/pasang-tv.md`)](docs/pasang-tv.md)** — pemasangan APK Android TV, konfigurasi Fully Kiosk Browser, cara uji offline, dan pemeliharaan otomatis.

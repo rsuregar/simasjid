@@ -48,6 +48,9 @@ export default async function PengaturanAdminPage() {
           kecepatanTicker:
             (m.kecepatanTicker as KecepatanTicker | undefined) ?? 'sedang',
           tampilkanKasPublik: m.tampilkanKasPublik,
+          tampilkanKasSorotan: m.tampilkanKasSorotan,
+          tampilkanTerjemahanMurottal: m.tampilkanTerjemahanMurottal,
+          murottalPutarKarousel: m.murottalPutarKarousel,
         }}
         snapshotPratinjau={snapshotPratinjau}
         nowMsAwal={nowMsAwal}

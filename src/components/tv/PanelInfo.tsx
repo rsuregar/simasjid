@@ -1,6 +1,10 @@
 'use client'
 
-import type { StatusMurottal } from '#/hooks/tv/useSuaraTv'
+import type {
+  AyatMurottalAktif,
+  StatusMurottal,
+} from '#/hooks/tv/useSuaraTv'
+import { IkonEqualizer } from './IkonEqualizer'
 import type { SlidePanel } from '#/lib/tv/siklus'
 import type {
   TvAgendaItem,
@@ -73,6 +77,10 @@ export type InfoMurottal = {
   daftar: ItemMurottal[]
   /** Indeks surat yang sedang diputar. */
   indeks: number
+  /** Ayat yang sedang dilantunkan saat pemutaran per-ayat aktif. */
+  ayatAktif?: AyatMurottalAktif | null
+  /** Tampilkan terjemahan bahasa Indonesia di bawah teks Arab ayat. */
+  tampilkanTerjemahan?: boolean
 }
 
 export type PanelInfoProps = {
@@ -367,6 +375,67 @@ function SlideKas({ data, t }: { data: TvKas; t: TokenTema }) {
   )
 }
 
+const ANGKA_ARAB = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'] as const
+
+function angkaArab(n: number): string {
+  return String(n).replace(/\d/g, (d) => ANGKA_ARAB[Number(d)] ?? d)
+}
+
+function kelasUkuranAyat(
+  panjangArab: number,
+  denganTerjemahan: boolean,
+): {
+  arab: string
+  terjemah: string
+} {
+  if (!denganTerjemahan) {
+    if (panjangArab <= 90) {
+      return {
+        arab: 'text-[54px] leading-[1.7] line-clamp-4',
+        terjemah: '',
+      }
+    }
+    if (panjangArab <= 185) {
+      return {
+        arab: 'text-[44px] leading-[1.65] line-clamp-5',
+        terjemah: '',
+      }
+    }
+    if (panjangArab <= 320) {
+      return {
+        arab: 'text-[36px] leading-[1.58] line-clamp-6',
+        terjemah: '',
+      }
+    }
+    return {
+      arab: 'text-[30px] leading-[1.52] line-clamp-7',
+      terjemah: '',
+    }
+  }
+  if (panjangArab <= 90) {
+    return {
+      arab: 'text-[42px] leading-[1.65] line-clamp-3',
+      terjemah: 'text-[22px] leading-[1.42] line-clamp-3',
+    }
+  }
+  if (panjangArab <= 185) {
+    return {
+      arab: 'text-[34px] leading-[1.6] line-clamp-4',
+      terjemah: 'text-[20px] leading-[1.4] line-clamp-3',
+    }
+  }
+  if (panjangArab <= 310) {
+    return {
+      arab: 'text-[29px] leading-[1.52] line-clamp-4',
+      terjemah: 'text-[19px] leading-[1.38] line-clamp-3',
+    }
+  }
+  return {
+    arab: 'text-[25px] leading-[1.48] line-clamp-5',
+    terjemah: 'text-[18px] leading-[1.35] line-clamp-3',
+  }
+}
+
 function SlideMurottal({
   data,
   zona,
@@ -400,6 +469,12 @@ function SlideMurottal({
     daftar.length > 1 ? daftar[(indeks + 1) % daftar.length] : null
   const arab = item ? namaSuratArab(item.suratNomor) : null
   const qari = data.qariNama || data.qari
+  const berbunyi = murottal?.status === 'memutar' && !murottal.bisu
+  const ayatAktif = murottal?.ayatAktif ?? null
+  const tampilkanTerjemahan = Boolean(murottal?.tampilkanTerjemahan)
+  const ukuranAyat = ayatAktif
+    ? kelasUkuranAyat(ayatAktif.teksArab.length, tampilkanTerjemahan)
+    : null
 
   return (
     <div
@@ -408,18 +483,11 @@ function SlideMurottal({
     >
       <div className="flex items-center justify-between gap-4">
         <p className="m-0 flex items-center gap-3.5 text-[28px] leading-[1.3] font-bold tracking-[0.12em] uppercase text-tv-accent">
-          <svg
-            width="30"
-            height="28"
-            viewBox="0 0 30 28"
-            fill="currentColor"
-            aria-hidden="true"
-            className="text-tv-accent-solid"
-          >
-            <rect x="0" y="10" width="6" height="18" rx="2" />
-            <rect x="12" y="0" width="6" height="28" rx="2" />
-            <rect x="24" y="6" width="6" height="22" rx="2" />
-          </svg>
+          <IkonEqualizer
+            aktif={berbunyi}
+            size="lg"
+            testId="murottal-equalizer"
+          />
           Murottal
         </p>
         <p className="m-0 flex items-center gap-3 text-[22px] font-semibold text-tv-muted">
@@ -444,37 +512,103 @@ function SlideMurottal({
       </div>
 
       {item ? (
-        <>
-          <div className="mt-6.5 flex items-center justify-between gap-6">
-            <h2 className="m-0 min-w-0 text-6xl leading-[1.05] font-extrabold tracking-[-0.02em]">
-              {namaItemMurottal(item)}
-            </h2>
-            {arab && (
+        ayatAktif && ukuranAyat ? (
+          <>
+            <div className="mt-4 pb-3.5 border-b border-tv-border flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <div className="flex items-baseline gap-3">
+                  <h2 className="m-0 min-w-0 truncate text-[34px] leading-[1.12] font-extrabold tracking-[-0.02em]">
+                    {namaItemMurottal(item)}
+                  </h2>
+                  {arab && (
+                    <span
+                      lang="ar"
+                      dir="rtl"
+                      className="font-arab shrink-0 text-[36px] leading-[1.15] text-tv-accent"
+                    >
+                      {arab}
+                    </span>
+                  )}
+                </div>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[19px] leading-[1.3] text-tv-muted">
+                  {qari && <span className="font-semibold">{qari}</span>}
+                  {qari && teksSuratAyat(item) && (
+                    <span aria-hidden="true" className="px-0.5">
+                      ·
+                    </span>
+                  )}
+                  {teksSuratAyat(item) && <span>{teksSuratAyat(item)}</span>}
+                </div>
+              </div>
+              <span
+                data-testid="murottal-ayat-badge"
+                className="shrink-0 rounded-full bg-tv-cell border border-tv-border px-3.5 py-1.5 text-[19px] leading-none font-bold text-tv-accent tabular-nums"
+              >
+                Ayat {ayatAktif.nomorAyat} / {ayatAktif.jumlahAyat}
+              </span>
+            </div>
+
+            <div
+              key={ayatAktif.nomorAyat}
+              data-testid="murottal-ayat-aktif"
+              className="flex-1 min-h-0 py-3 flex flex-col justify-center gap-3 overflow-hidden tv-layar-transisi"
+            >
               <p
                 lang="ar"
                 dir="rtl"
-                className="font-arab m-0 shrink-0 text-[64px] leading-[1.2] text-tv-accent"
+                className={cn(
+                  'font-arab m-0 text-right text-tv-text',
+                  ukuranAyat.arab,
+                )}
               >
-                {arab}
+                {ayatAktif.teksArab}{' '}
+                <span className="text-tv-accent">
+                  ﴿{angkaArab(ayatAktif.nomorAyat)}﴾
+                </span>
+              </p>
+              {tampilkanTerjemahan && (
+                <p
+                  data-testid="murottal-ayat-terjemahan"
+                  className={cn('m-0 text-tv-muted', ukuranAyat.terjemah)}
+                >
+                  {ayatAktif.teksIndonesia}
+                </p>
+              )}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="mt-6.5 flex items-center justify-between gap-6">
+              <h2 className="m-0 min-w-0 text-6xl leading-[1.05] font-extrabold tracking-[-0.02em]">
+                {namaItemMurottal(item)}
+              </h2>
+              {arab && (
+                <p
+                  lang="ar"
+                  dir="rtl"
+                  className="font-arab m-0 shrink-0 text-[64px] leading-[1.2] text-tv-accent"
+                >
+                  {arab}
+                </p>
+              )}
+            </div>
+            {teksSuratAyat(item) && (
+              <p className="mt-1.5 mx-0 mb-0 text-2xl leading-[1.35] text-tv-muted">
+                {teksSuratAyat(item)}
               </p>
             )}
-          </div>
-          {teksSuratAyat(item) && (
-            <p className="mt-1.5 mx-0 mb-0 text-2xl leading-[1.35] text-tv-muted">
-              {teksSuratAyat(item)}
-            </p>
-          )}
-          {qari && (
-            <>
-              <p className="mt-6 mx-0 mb-0 text-[22px] leading-[1.3] font-semibold tracking-widest uppercase text-tv-muted">
-                Qari
-              </p>
-              <p className="mt-1 mx-0 mb-0 text-[38px] leading-[1.2] font-bold">
-                {qari}
-              </p>
-            </>
-          )}
-        </>
+            {qari && (
+              <>
+                <p className="mt-6 mx-0 mb-0 text-[22px] leading-[1.3] font-semibold tracking-widest uppercase text-tv-muted">
+                  Qari
+                </p>
+                <p className="mt-1 mx-0 mb-0 text-[38px] leading-[1.2] font-bold">
+                  {qari}
+                </p>
+              </>
+            )}
+          </>
+        )
       ) : (
         <div
           data-testid="murottal-kosong"
@@ -489,12 +623,13 @@ function SlideMurottal({
         </div>
       )}
 
-      <div className="mt-auto pt-4 border-t border-tv-border flex items-baseline justify-between gap-4">
-        <p className="m-0 min-w-0 truncate text-2xl font-semibold">
-          {berikutnya ? `Berikutnya: ${namaItemMurottal(berikutnya)}` : ''}
-        </p>
-        <p className="m-0 shrink-0 text-xl text-tv-muted">Audio: equran.id</p>
-      </div>
+      {berikutnya && (
+        <div className="mt-auto pt-3.5 border-t border-tv-border flex items-baseline justify-between gap-4">
+          <p className="m-0 min-w-0 truncate text-2xl font-semibold">
+            Berikutnya: {namaItemMurottal(berikutnya)}
+          </p>
+        </div>
+      )}
     </div>
   )
 }

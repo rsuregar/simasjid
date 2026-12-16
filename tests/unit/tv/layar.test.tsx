@@ -74,6 +74,7 @@ function buatSnapshot(tambahan: Partial<TvSnapshot> = {}): TvSnapshot {
     pengumuman: tambahan.pengumuman,
     siaran: tambahan.siaran,
     hariBesar: tambahan.hariBesar,
+    kas: tambahan.kas,
   }
 }
 
@@ -821,7 +822,8 @@ describe('LayarTv M3', () => {
       />,
     )
     expect(screen.queryByTestId('aktifkan-suara')).not.toBeInTheDocument()
-    expect(screen.getByText('Audio: equran.id')).toBeInTheDocument()
+    expect(screen.getByTestId('slide-murottal')).toBeInTheDocument()
+    expect(screen.queryByText('Audio: equran.id')).not.toBeInTheDocument()
   })
 
   it('tidak menjeda audio murottal saat pindah ke mode posterSorotan', async () => {
@@ -898,5 +900,45 @@ describe('LayarTv M3', () => {
     rerender(<LayarTv snapshot={snap} nowMs={awal + 37_000} basi={null} />)
     expect(screen.getByTestId('layar-poster-sorotan')).toBeInTheDocument()
     expect(pauseMock).not.toHaveBeenCalled()
+  })
+
+  it('menampilkan layar kas sorotan penuh beserta indikator progres tanpa menjeda murottal', () => {
+    const tsNormal = keEpoch('2027-01-15', '09:00:00', ZONA)
+    const periode = 51_000
+    const awal = tsNormal - (tsNormal % periode)
+    const baseHari = buatSnapshot()
+    const snap = buatSnapshot({
+      jadwal: [
+        { ...baseHari.jadwal[0], tanggal: '2027-01-15' },
+        { ...baseHari.jadwal[1], tanggal: '2027-01-16' },
+      ],
+      kas: {
+        saldo: 42_500_000,
+        infaqJumat: { tanggal: '2027-01-08', jumlah: 3_250_000 },
+        sorot: true,
+        bulan: '2027-01',
+        masukBulanIni: 12_000_000,
+        keluarBulanIni: 4_500_000,
+        perPos: [
+          { nama: 'Kas Umum', saldo: 30_000_000 },
+          { nama: 'Dana Pembangunan', saldo: 12_500_000 },
+        ],
+      },
+    })
+
+    render(<LayarTv snapshot={snap} nowMs={awal + 39_000} basi={null} />)
+    expect(screen.getByTestId('layar-kas-sorotan')).toBeInTheDocument()
+    expect(screen.getByTestId('kas-sorotan-saldo')).toHaveTextContent(
+      '42.500.000',
+    )
+    expect(screen.getByTestId('kas-sorotan-masuk')).toHaveTextContent(
+      '12.000.000',
+    )
+    expect(screen.getByTestId('kas-sorotan-keluar')).toHaveTextContent(
+      '4.500.000',
+    )
+    expect(screen.getByText('Kas Umum')).toBeInTheDocument()
+    expect(screen.getByText('Dana Pembangunan')).toBeInTheDocument()
+    expect(screen.getByTestId('indikator-sorotan')).toBeInTheDocument()
   })
 })

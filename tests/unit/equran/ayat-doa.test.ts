@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   ValidasiAyatError,
+  ambilAyatMurottal,
   ambilDaftarDoa,
   ambilDaftarQari,
   ambilDaftarSurat,
@@ -274,5 +275,64 @@ describe('ambilDaftarQari & ambilInfoMurottal', () => {
       ValidasiAyatError,
     )
     expect(sdk.getAllSurat).not.toHaveBeenCalled()
+  })
+
+  it('ambilAyatMurottal mengembalikan daftar ayat dan audio per ayat untuk qari terpilih', async () => {
+    const sdk = {
+      getAllSurat: vi.fn(),
+      getAyatRange: vi.fn(),
+      getSurat: vi.fn(async () => ({
+        nomor: 1,
+        nama: 'الفاتحة',
+        namaLatin: 'Al-Fatihah',
+        jumlahAyat: 7,
+        tempatTurun: 'Mekah' as const,
+        arti: 'Pembukaan',
+        deskripsi: '...',
+        audioFull: {
+          '01': '',
+          '02': '',
+          '03': '',
+          '04': '',
+          '05': '',
+          '06': '',
+        },
+        ayat: [
+          {
+            nomorAyat: 1,
+            teksArab: 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ',
+            teksLatin: 'Bismillahirrahmanirrahim',
+            teksIndonesia: 'Dengan nama Allah Yang Maha Pengasih.',
+            audio: {
+              '01': 'https://cdn.equran.id/01/001001.mp3',
+              '02': 'https://cdn.equran.id/02/001001.mp3',
+              '03': 'https://cdn.equran.id/03/001001.mp3',
+              '04': 'https://cdn.equran.id/04/001001.mp3',
+              '05': 'https://cdn.equran.id/05/001001.mp3',
+              '06': 'https://cdn.equran.id/06/001001.mp3',
+            },
+          },
+        ],
+        suratSelanjutnya: false as const,
+        suratSebelumnya: false as const,
+      })),
+    }
+
+    const hasil = await ambilAyatMurottal(1, '05', { sdk })
+    expect(hasil.suratNomor).toBe(1)
+    expect(hasil.ayat).toHaveLength(1)
+    expect(hasil.ayat[0]).toEqual({
+      nomorAyat: 1,
+      teksArab: 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ',
+      teksIndonesia: 'Dengan nama Allah Yang Maha Pengasih.',
+      audioUrl: 'https://cdn.equran.id/05/001001.mp3',
+    })
+
+    await expect(ambilAyatMurottal(0, '05', { sdk })).rejects.toBeInstanceOf(
+      ValidasiAyatError,
+    )
+    await expect(ambilAyatMurottal(1, '99', { sdk })).rejects.toBeInstanceOf(
+      ValidasiAyatError,
+    )
   })
 })

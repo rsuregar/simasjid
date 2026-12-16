@@ -96,6 +96,41 @@ export type UseSuaraTvInput = {
 
 export type StatusMurottal = 'memutar' | 'jeda' | 'terblokir'
 
+export type AyatMurottalAktif = {
+  nomorAyat: number
+  jumlahAyat: number
+  teksArab: string
+  teksIndonesia: string
+}
+
+type ItemAyatCache = {
+  nomorAyat: number
+  teksArab: string
+  teksIndonesia: string
+  audioUrl: string
+}
+
+type DataAyatCache = {
+  jumlahAyat: number
+  ayat: ItemAyatCache[]
+}
+
+const TIMEOUT_AYAT_MUROTTAL_MS = 3_500
+const cacheAyatMurottal = new Map<string, DataAyatCache>()
+
+/** Kosongkan cache ayat per surat (dipakai di pengujian). */
+export function bersihkanCacheAyatMurottal(): void {
+  cacheAyatMurottal.clear()
+}
+
+function bisaAmbilAyat(): boolean {
+  if (typeof fetch !== 'function') return false
+  if ('mock' in fetch) return true
+  if (typeof process !== 'undefined' && process.env.VITEST) return false
+  if (typeof window === 'undefined') return false
+  return /^https?:$/.test(window.location.protocol)
+}
+
 export function useSuaraTv({
   snapshot,
   keadaan,
@@ -112,7 +147,9 @@ export function useSuaraTv({
   /** Antrean surat yang diputar, selaras dengan `indeksPlaylist`. */
   daftarMurottal: ItemMurottal[]
   indeksPlaylist: number
-  /** Posisi dan panjang surat yang sedang diputar, dalam detik (0 = belum diketahui). */
+  /** Ayat yang sedang dilantunkan saat pemutaran per-ayat aktif (null bila mode audio penuh). */
+  ayatAktif: AyatMurottalAktif | null
+  /** Posisi dan panjang audio yang sedang diputar, dalam detik (0 = belum diketahui). */
   posisiMurottal: number
   durasiMurottal: number
   keSuratBerikutnya: () => void
@@ -129,13 +166,29 @@ export function useSuaraTv({
     posisi: number
     durasi: number
   }>({ url: null, posisi: 0, durasi: 0 })
+  const [statusAyat, setStatusAyat] = useState<{
+    kunci: string | null
+    keadaan: 'siap' | 'gagal'
+    data: DataAyatCache | null
+  }>({ kunci: null, keadaan: 'gagal', data: null })
+  const [posisiAyat, setPosisiAyat] = useState<{
+    kunci: string | null
+    i: number
+    paksaFull: boolean
+  }>({ kunci: null, i: 0, paksaFull: false })
+  const [posisiPlaylist, setPosisiPlaylist] = useState<{
+    id: number
+    i: number
+  }>({ id: -1, i: 0 })
   const prevRef = useRef<CuplikanKeadaanSuara | null>(null)
   const iqamahDiputarRef = useRef<number | null>(null)
   const audioCtxRef = useRef<AudioContext | null>(null)
   const efekAudioRef = useRef<HTMLAudioElement | null>(null)
   const murottalAudioRef = useRef<HTMLAudioElement | null>(null)
   const murottalUrlRef = useRef<string | null>(null)
+  const preloadAudioRef = useRef<HTMLAudioElement | null>(null)
   const gagalMurottalRef = useRef(0)
+  const gagalAyatRef = useRef(0)
   const timerUlangMurottalRef = useRef<number | null>(null)
   const pendingAksiRef = useRef<AksiSuara | null>(null)
   const timerPengumumanRef = useRef<number | null>(null)
@@ -146,10 +199,6 @@ export function useSuaraTv({
   const siaranMurottal = siaranMurottalAktif(tampilan)
   const daftarPlaylist = ambilItemMurottal(siaranMurottal)
   const panjangPlaylist = daftarPlaylist.length
-  const [posisiPlaylist, setPosisiPlaylist] = useState<{
-    id: number
-    i: number
-  }>({ id: -1, i: 0 })
   const indeksPlaylist =
     panjangPlaylist > 0 &&
     siaranMurottal &&
@@ -157,9 +206,75 @@ export function useSuaraTv({
       ? posisiPlaylist.i % panjangPlaylist
       : 0
   const idSiaranMurottal = siaranMurottal?.id ?? -1
-  const murottalUrl = daftarPlaylist[indeksPlaylist]?.audioUrl ?? null
-  const posisiAudio = waktuMurottal.url === murottalUrl ? waktuMurottal : null
+  const itemAktif = daftarPlaylist[indeksPlaylist] ?? null
+  const murottalUrl = itemAktif?.audioUrl ?? null
   const murottalBerjalanDiMode = Boolean(murottalUrl)
+
+  const suratNomorAktif = itemAktif?.suratNomor ?? null
+  const qariId =
+    siaranMurottal?.qari && /^0[1-6]$/.test(siaranMurottal.qari)
+      ? siaranMurottal.qari
+      : '05'
+  const kunciAyat =
+    !disabled &&
+    murottalBerjalanDiMode &&
+    suratNomorAktif !== null &&
+    bisaAmbilAyat()
+      ? `${suratNomorAktif}:${qariId}`
+      : null
+  const kunciTrack = murottalBerjalanDiMode
+    ? `${idSiaranMurottal}:${indeksPlaylist}:${kunciAyat ?? ''}`
+    : null
+
+  const dariCache = kunciAyat ? cacheAyatMurottal.get(kunciAyat) : undefined
+  const ayatState: {
+    keadaan: 'memuat' | 'siap' | 'gagal'
+    data: DataAyatCache | null
+  } = !kunciAyat
+    ? { keadaan: 'gagal', data: null }
+    : dariCache !== undefined
+      ? { keadaan: 'siap', data: dariCache }
+      : statusAyat.kunci === kunciAyat
+        ? { keadaan: statusAyat.keadaan, data: statusAyat.data }
+        : { keadaan: 'memuat', data: null }
+
+  const paksaFull = posisiAyat.kunci === kunciTrack && posisiAyat.paksaFull
+  const daftarAyatAktif =
+    !paksaFull && ayatState.keadaan === 'siap' && ayatState.data
+      ? ayatState.data.ayat
+      : null
+  const indeksAyat =
+    daftarAyatAktif && posisiAyat.kunci === kunciTrack
+      ? Math.min(Math.max(posisiAyat.i, 0), daftarAyatAktif.length - 1)
+      : 0
+  const itemAyatAktif = daftarAyatAktif?.[indeksAyat] ?? null
+  const ayatAktif: AyatMurottalAktif | null =
+    itemAyatAktif && ayatState.data
+      ? {
+          nomorAyat: itemAyatAktif.nomorAyat,
+          jumlahAyat: ayatState.data.jumlahAyat,
+          teksArab: itemAyatAktif.teksArab,
+          teksIndonesia: itemAyatAktif.teksIndonesia,
+        }
+      : null
+
+  const sedangMemuatAyat =
+    !paksaFull && Boolean(kunciAyat) && ayatState.keadaan === 'memuat'
+  const urlAudioDiputar = sedangMemuatAyat
+    ? null
+    : (itemAyatAktif?.audioUrl ?? murottalUrl)
+  const jumlahAyatDaftar = daftarAyatAktif?.length ?? 0
+  const modePerAyat = daftarAyatAktif !== null && itemAyatAktif !== null
+  const urlAyatBerikutnya =
+    !disabled &&
+    murottalBerjalanDiMode &&
+    daftarAyatAktif &&
+    indeksAyat + 1 < daftarAyatAktif.length
+      ? (daftarAyatAktif[indeksAyat + 1]?.audioUrl ?? null)
+      : null
+
+  const posisiAudio =
+    waktuMurottal.url === urlAudioDiputar ? waktuMurottal : null
   const adaFiturSuara =
     !disabled &&
     (bunyiPengingat !== 'mati' || suaraPengumuman || murottalBerjalanDiMode)
@@ -167,6 +282,7 @@ export function useSuaraTv({
   /** Melupakan kegagalan sebelumnya: dipakai saat surat diganti atau murottal berhenti. */
   const resetGagalMurottal = useCallback(() => {
     gagalMurottalRef.current = 0
+    gagalAyatRef.current = 0
     if (timerUlangMurottalRef.current !== null) {
       window.clearTimeout(timerUlangMurottalRef.current)
       timerUlangMurottalRef.current = null
@@ -346,20 +462,132 @@ export function useSuaraTv({
   }, [disabled, keadaan, nowMs, bunyiPengingat, suaraPengumuman, putarAksi])
 
   useEffect(() => {
-    if (disabled || !murottalBerjalanDiMode || !murottalUrl) {
+    if (!kunciAyat || suratNomorAktif === null) return
+    if (cacheAyatMurottal.has(kunciAyat)) return
+    if (typeof fetch !== 'function') {
+      queueMicrotask(() =>
+        setStatusAyat({ kunci: kunciAyat, keadaan: 'gagal', data: null }),
+      )
+      return
+    }
+
+    let batal = false
+    const ctrl =
+      typeof AbortController !== 'undefined' ? new AbortController() : null
+    const timer =
+      typeof window !== 'undefined' && ctrl
+        ? window.setTimeout(() => ctrl.abort(), TIMEOUT_AYAT_MUROTTAL_MS)
+        : null
+
+    const muat = async () => {
+      try {
+        const res = await fetch(
+          `/api/equran/murottal/ayat?surat=${suratNomorAktif}&qari=${encodeURIComponent(qariId)}`,
+          ctrl ? { signal: ctrl.signal } : undefined,
+        )
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        const json = (await res.json()) as {
+          jumlahAyat?: unknown
+          ayat?: unknown
+        }
+        const daftar = Array.isArray(json.ayat)
+          ? json.ayat.filter(
+              (a): a is ItemAyatCache =>
+                typeof a === 'object' &&
+                a !== null &&
+                typeof (a as { nomorAyat?: unknown }).nomorAyat === 'number' &&
+                typeof (a as { teksArab?: unknown }).teksArab === 'string' &&
+                typeof (a as { teksIndonesia?: unknown }).teksIndonesia ===
+                  'string' &&
+                typeof (a as { audioUrl?: unknown }).audioUrl === 'string' &&
+                (a as { audioUrl: string }).audioUrl !== '',
+            )
+          : []
+        if (daftar.length === 0) throw new Error('Daftar ayat kosong')
+        const jumlahAyat =
+          typeof json.jumlahAyat === 'number' && json.jumlahAyat > 0
+            ? json.jumlahAyat
+            : daftar.length
+        const data: DataAyatCache = { jumlahAyat, ayat: daftar }
+        cacheAyatMurottal.set(kunciAyat, data)
+        if (!batal) {
+          setStatusAyat({ kunci: kunciAyat, keadaan: 'siap', data })
+        }
+      } catch {
+        if (!batal) {
+          setStatusAyat({ kunci: kunciAyat, keadaan: 'gagal', data: null })
+        }
+      } finally {
+        if (timer !== null) window.clearTimeout(timer)
+      }
+    }
+    void muat()
+
+    return () => {
+      batal = true
+      if (timer !== null) window.clearTimeout(timer)
+      ctrl?.abort()
+    }
+  }, [kunciAyat, suratNomorAktif, qariId])
+
+  useEffect(() => {
+    if (!urlAyatBerikutnya || typeof Audio === 'undefined') {
+      preloadAudioRef.current = null
+      return
+    }
+    const pre = new Audio(urlAyatBerikutnya)
+    pre.preload = 'auto'
+    preloadAudioRef.current = pre
+    return () => {
+      preloadAudioRef.current = null
+    }
+  }, [urlAyatBerikutnya])
+
+  useEffect(() => {
+    if (disabled || !murottalBerjalanDiMode) {
       murottalAudioRef.current?.pause()
       resetGagalMurottal()
       queueMicrotask(() => setStatusMurottal('jeda'))
       return
     }
+    if (!urlAudioDiputar) {
+      murottalAudioRef.current?.pause()
+      return
+    }
     if (typeof Audio === 'undefined') return
 
-    if (!murottalAudioRef.current || murottalUrlRef.current !== murottalUrl) {
+    if (
+      !murottalAudioRef.current ||
+      murottalUrlRef.current !== urlAudioDiputar
+    ) {
       murottalAudioRef.current?.pause()
-      const audio = new Audio(murottalUrl)
+      const audio = new Audio(urlAudioDiputar)
       audio.volume = 0.65
-      audio.loop = panjangPlaylist <= 1
+      audio.loop = modePerAyat
+        ? panjangPlaylist <= 1 && jumlahAyatDaftar <= 1
+        : panjangPlaylist <= 1
       audio.addEventListener('ended', () => {
+        if (modePerAyat) {
+          if (indeksAyat + 1 < jumlahAyatDaftar) {
+            setPosisiAyat({
+              kunci: kunciTrack,
+              i: indeksAyat + 1,
+              paksaFull: false,
+            })
+            return
+          }
+          if (panjangPlaylist > 1) {
+            setPosisiPlaylist((prev) => ({
+              id: idSiaranMurottal,
+              i: (prev.id === idSiaranMurottal ? prev.i : 0) + 1,
+            }))
+            return
+          }
+          // Satu surat selesai: ulangi dari ayat pertama.
+          murottalUrlRef.current = null
+          setPosisiAyat({ kunci: kunciTrack, i: 0, paksaFull: false })
+          return
+        }
         if (panjangPlaylist > 1) {
           setPosisiPlaylist((prev) => ({
             id: idSiaranMurottal,
@@ -368,6 +596,24 @@ export function useSuaraTv({
         }
       })
       audio.addEventListener('error', () => {
+        if (modePerAyat) {
+          gagalAyatRef.current += 1
+          if (
+            gagalAyatRef.current < 3 &&
+            indeksAyat + 1 < jumlahAyatDaftar
+          ) {
+            setPosisiAyat({
+              kunci: kunciTrack,
+              i: indeksAyat + 1,
+              paksaFull: false,
+            })
+            return
+          }
+          // Audio per ayat bermasalah: beralih mulus ke audio penuh surat ini.
+          gagalAyatRef.current = 0
+          setPosisiAyat({ kunci: kunciTrack, i: 0, paksaFull: true })
+          return
+        }
         gagalMurottalRef.current += 1
         if (panjangPlaylist > 1 && gagalMurottalRef.current < panjangPlaylist) {
           // Lewati surat yang tak bisa dimuat dan lanjut ke surat berikutnya.
@@ -393,13 +639,14 @@ export function useSuaraTv({
       // Posisi yang bergerak berarti berkasnya sehat.
       audio.addEventListener('timeupdate', () => {
         gagalMurottalRef.current = 0
+        gagalAyatRef.current = 0
       })
       audio.muted = murottalBisu
       audio.addEventListener('play', () => setStatusMurottal('memutar'))
       audio.addEventListener('pause', () => {
         setStatusMurottal((prev) => (prev === 'terblokir' ? prev : 'jeda'))
       })
-      const url = murottalUrl
+      const url = urlAudioDiputar
       const sinkronWaktu = () => {
         const posisi = Math.floor(audio.currentTime) || 0
         const durasi = Number.isFinite(audio.duration)
@@ -415,7 +662,7 @@ export function useSuaraTv({
       audio.addEventListener('loadedmetadata', sinkronWaktu)
       audio.addEventListener('durationchange', sinkronWaktu)
       murottalAudioRef.current = audio
-      murottalUrlRef.current = murottalUrl
+      murottalUrlRef.current = urlAudioDiputar
     }
 
     const audio = murottalAudioRef.current
@@ -444,7 +691,11 @@ export function useSuaraTv({
   }, [
     disabled,
     murottalBerjalanDiMode,
-    murottalUrl,
+    urlAudioDiputar,
+    modePerAyat,
+    indeksAyat,
+    jumlahAyatDaftar,
+    kunciTrack,
     murottalInginPutar,
     murottalBisu,
     panjangPlaylist,
@@ -468,6 +719,7 @@ export function useSuaraTv({
       murottalAudioRef.current?.pause()
       murottalAudioRef.current = null
       murottalUrlRef.current = null
+      preloadAudioRef.current = null
       void audioCtxRef.current?.close().catch(() => {})
       audioCtxRef.current = null
     }
@@ -582,6 +834,7 @@ export function useSuaraTv({
     toggleBisuMurottal,
     daftarMurottal: daftarPlaylist,
     indeksPlaylist,
+    ayatAktif,
     posisiMurottal: posisiAudio?.posisi ?? 0,
     durasiMurottal: posisiAudio?.durasi ?? 0,
     keSuratBerikutnya,
