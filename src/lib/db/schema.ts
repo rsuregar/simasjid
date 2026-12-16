@@ -1118,4 +1118,113 @@ export const programDonasi = pgTable(
 
 export type ProgramDonasi = typeof programDonasi.$inferSelect
 
+export const kajianArsip = pgTable(
+  'kajian_arsip',
+  {
+    id: serial('id').primaryKey(),
+    masjidId: integer('masjid_id')
+      .notNull()
+      .default(1)
+      .references(() => masjid.id, { onDelete: 'cascade' }),
+    judul: text('judul').notNull(),
+    pemateri: text('pemateri').notNull(),
+    kategori: text('kategori').notNull().default('umum'),
+    tanggal: date('tanggal', { mode: 'string' }).notNull(),
+    ringkasan: text('ringkasan'),
+    youtubeUrl: text('youtube_url'),
+    videoId: text('video_id'),
+    materiUrl: text('materi_url'),
+    tampilPublik: boolean('tampil_publik').notNull().default(true),
+    dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index('kajian_arsip_masjid_tgl_idx').on(
+      t.masjidId,
+      t.tampilPublik,
+      t.tanggal,
+    ),
+    check(
+      'kajian_arsip_kategori_check',
+      sql`${t.kategori} in ('fiqih', 'tafsir', 'sirah', 'akidah', 'akhlak', 'umum')`,
+    ),
+  ],
+)
+
+export type KajianArsip = typeof kajianArsip.$inferSelect
+
+export const acaraDaftar = pgTable(
+  'acara_daftar',
+  {
+    id: serial('id').primaryKey(),
+    masjidId: integer('masjid_id')
+      .notNull()
+      .default(1)
+      .references(() => masjid.id, { onDelete: 'cascade' }),
+    slug: text('slug').notNull(),
+    judul: text('judul').notNull(),
+    deskripsi: text('deskripsi'),
+    tanggal: date('tanggal', { mode: 'string' }).notNull(),
+    waktuTeks: text('waktu_teks').notNull(),
+    lokasi: text('lokasi').notNull(),
+    kuota: integer('kuota'),
+    status: text('status').notNull().default('buka'),
+    tampilDiTv: boolean('tampil_di_tv').notNull().default(false),
+    dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('acara_daftar_masjid_slug_idx').on(t.masjidId, t.slug),
+    index('acara_daftar_masjid_status_idx').on(t.masjidId, t.status, t.tanggal),
+    check(
+      'acara_daftar_kuota_check',
+      sql`${t.kuota} is null or ${t.kuota} >= 1`,
+    ),
+    check(
+      'acara_daftar_status_check',
+      sql`${t.status} in ('buka', 'tutup', 'arsip')`,
+    ),
+  ],
+)
+
+export type AcaraDaftar = typeof acaraDaftar.$inferSelect
+
+export const acaraPeserta = pgTable(
+  'acara_peserta',
+  {
+    id: serial('id').primaryKey(),
+    masjidId: integer('masjid_id')
+      .notNull()
+      .default(1)
+      .references(() => masjid.id, { onDelete: 'cascade' }),
+    acaraId: integer('acara_id')
+      .notNull()
+      .references(() => acaraDaftar.id, { onDelete: 'cascade' }),
+    kodeDaftar: text('kode_daftar').notNull(),
+    nama: text('nama').notNull(),
+    kontak: text('kontak'),
+    jumlahOrang: integer('jumlah_orang').notNull().default(1),
+    catatan: text('catatan'),
+    status: text('status').notNull().default('terdaftar'),
+    didaftarPada: timestamp('didaftar_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index('acara_peserta_acara_idx').on(t.masjidId, t.acaraId, t.status),
+    check(
+      'acara_peserta_jumlah_check',
+      sql`${t.jumlahOrang} >= 1 and ${t.jumlahOrang} <= 10`,
+    ),
+    check(
+      'acara_peserta_status_check',
+      sql`${t.status} in ('terdaftar', 'hadir', 'batal')`,
+    ),
+  ],
+)
+
+export type AcaraPeserta = typeof acaraPeserta.$inferSelect
+
 export * from './auth-schema'

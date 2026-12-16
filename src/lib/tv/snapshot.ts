@@ -30,6 +30,8 @@ import { ringkasanPetugasHarianTv } from '#/lib/dkm/publik'
 import type { TvPetugasHarian } from '#/lib/dkm/publik'
 import { ringkasanDonasiTv } from '#/lib/donasi/publik'
 import type { TvProgramDonasi } from '#/lib/donasi/publik'
+import { ringkasanAcaraTv } from '#/lib/kajian/publik'
+import type { TvAcaraDaftar } from '#/lib/kajian/publik'
 import { cariHariBesarTerdekat } from '#/lib/waktu/hari-besar'
 import type { HariBesarIslam } from '#/lib/waktu/hari-besar'
 import { tambahHari, tanggalDiZona } from '#/lib/waktu/zona'
@@ -38,6 +40,7 @@ import type { ZonaWaktu } from '#/lib/waktu/zona'
 export { NAMA_TEMA }
 export type {
   NamaTema,
+  TvAcaraDaftar,
   TvKas,
   TvPetugasHarian,
   TvProgramDonasi,
@@ -174,6 +177,7 @@ export type TvSnapshot = {
   ziswaf?: TvZiswaf | null
   petugasHarian?: TvPetugasHarian | null
   programDonasi?: TvProgramDonasi[]
+  acaraDaftar?: TvAcaraDaftar[]
 }
 
 const jadiTema = (v: string): NamaTema =>
@@ -418,14 +422,21 @@ export async function buatSnapshot(
     })),
   )
 
-  const [hariBesar, hasilKas, hasilZiswaf, hasilPetugasHarian, hasilDonasi] =
-    await Promise.all([
-      Promise.resolve(cariHariBesarTerdekat(hariIni, m.koreksiHijriah)),
-      ringkasanKasTv(db, nowMs, m.id),
-      ringkasanZiswafTv(db, m.id),
-      ringkasanPetugasHarianTv(db, m.id, hariIni, m.tampilkanPetugasHarianTv),
-      ringkasanDonasiTv(db, m.id),
-    ])
+  const [
+    hariBesar,
+    hasilKas,
+    hasilZiswaf,
+    hasilPetugasHarian,
+    hasilDonasi,
+    hasilAcara,
+  ] = await Promise.all([
+    Promise.resolve(cariHariBesarTerdekat(hariIni, m.koreksiHijriah)),
+    ringkasanKasTv(db, nowMs, m.id),
+    ringkasanZiswafTv(db, m.id),
+    ringkasanPetugasHarianTv(db, m.id, hariIni, m.tampilkanPetugasHarianTv),
+    ringkasanDonasiTv(db, m.id),
+    ringkasanAcaraTv(db, m.id, hariIni),
+  ])
 
   const waktuData = [
     m.dibuatPada,
@@ -437,6 +448,7 @@ export async function buatSnapshot(
     hasilZiswaf.terakhirDiubah,
     hasilPetugasHarian.terakhirDiubah,
     hasilDonasi.terakhirDiubah,
+    hasilAcara.terakhirDiubah,
     ...baris.map((b) => b.diambilPada),
     ...agendaRows.map((a) => a.dibuatPada),
     ...tayanganRows.map((t) => t.dibuatPada),
@@ -510,5 +522,6 @@ export async function buatSnapshot(
     ziswaf: hasilZiswaf.ziswaf,
     petugasHarian: hasilPetugasHarian.petugasHarian,
     programDonasi: hasilDonasi.programDonasi,
+    acaraDaftar: hasilAcara.acaraDaftar,
   }
 }

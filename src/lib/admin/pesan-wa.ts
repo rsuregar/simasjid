@@ -138,3 +138,30 @@ export function formatPesanWaPengingatInventaris(input: {
   }
   return baris.join('\n').trim()
 }
+
+export function formatPesanWaAcara(input: {
+  judul: string
+  deskripsi?: string | null
+  tanggal: string
+  waktuTeks: string
+  lokasi: string
+  kuota: number | null
+  terdaftar: number
+  tautanDaftar?: string
+}): string {
+  const sisa =
+    input.kuota !== null ? Math.max(0, input.kuota - input.terdaftar) : null
+  return [
+    `*UNDANGAN & PENDAFTARAN KEGIATAN MASJID*`,
+    `*${input.judul}*`,
+    ...(input.deskripsi ? [input.deskripsi] : []),
+    '',
+    `Tanggal: *${input.tanggal}*`,
+    `Waktu: ${input.waktuTeks}`,
+    `Lokasi: ${input.lokasi}`,
+    sisa !== null
+      ? `Sisa Kuota: *${sisa > 0 ? `${sisa} jamaah` : 'Penuh'}*`
+      : `Terbuka untuk umum`,
+    ...(input.tautanDaftar ? ['', `Daftar di sini: ${input.tautanDaftar}`] : []),
+  ].join('\n')
+}

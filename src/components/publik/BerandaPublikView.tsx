@@ -109,6 +109,12 @@ export function BerandaPublikView({
               >
                 Jadwal salat
               </a>
+              <Link
+                href="/kajian"
+                className="hidden min-h-11 items-center rounded-md px-3 text-sm font-medium text-sidebar-muted transition-colors hover:text-white sm:inline-flex"
+              >
+                Kajian &amp; Acara
+              </Link>
               {kas !== null && (
                 <Link
                   href="/kas"
@@ -703,6 +709,12 @@ export function BerandaPublikView({
               className="inline-flex min-h-11 items-center text-primary hover:underline"
             >
               Layar TV
+            </Link>
+            <Link
+              href="/kajian"
+              className="inline-flex min-h-11 items-center text-primary hover:underline"
+            >
+              Kajian &amp; Acara
             </Link>
             {kas !== null && (
               <Link
