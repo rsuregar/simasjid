@@ -90,3 +90,78 @@ export function normalisasiUrlServer(input: string): string | null {
     return null
   }
 }
+
+export type PayloadQrPairing = {
+  kode: string
+  serverUrl?: string
+}
+
+const POLA_KODE_PAIRING = /^[A-Z0-9]{6}$/
+
+/**
+ * Menyusun payload JSON ringkas yang dikodekan ke QR Code layar pairing Android TV.
+ */
+export function buatPayloadQrPairing(serverUrl: string, kode: string): string {
+  return JSON.stringify({
+    v: 1,
+    serverUrl: normalisasiUrlServer(serverUrl) ?? serverUrl.trim(),
+    kode: kode.trim().toUpperCase(),
+  })
+}
+
+/**
+ * Membaca hasil pindai QR pairing dari kamera HP.
+ * Mendukung payload JSON SiMasjid (`{"v":1,"serverUrl":"...","kode":"A7K9M2"}`),
+ * tautan berparameter `?kode=A7K9M2`, maupun kode polos 6 karakter.
+ */
+export function parsePayloadQrPairing(teks: string): PayloadQrPairing | null {
+  const bersih = teks.trim()
+  if (!bersih) return null
+
+  // 1. Format JSON resmi SiMasjid
+  if (bersih.startsWith('{')) {
+    try {
+      const obj = JSON.parse(bersih) as {
+        kode?: unknown
+        serverUrl?: unknown
+      }
+      if (typeof obj.kode === 'string') {
+        const kode = obj.kode.trim().toUpperCase()
+        if (POLA_KODE_PAIRING.test(kode)) {
+          const serverUrl =
+            typeof obj.serverUrl === 'string'
+              ? (normalisasiUrlServer(obj.serverUrl) ?? undefined)
+              : undefined
+          return { kode, ...(serverUrl ? { serverUrl } : {}) }
+        }
+      }
+    } catch {
+      return null
+    }
+    return null
+  }
+
+  // 2. Format URL dengan query `?kode=...`
+  if (bersih.startsWith('http://') || bersih.startsWith('https://')) {
+    try {
+      const u = new URL(bersih)
+      const qKode = (u.searchParams.get('kode') ?? '').trim().toUpperCase()
+      if (POLA_KODE_PAIRING.test(qKode)) {
+        return {
+          kode: qKode,
+          serverUrl: `${u.protocol}//${u.host}`,
+        }
+      }
+    } catch {
+      return null
+    }
+    return null
+  }
+
+  // 3. Kode polos 6 karakter
+  const kandidat = bersih.toUpperCase()
+  if (POLA_KODE_PAIRING.test(kandidat)) {
+    return { kode: kandidat }
+  }
+  return null
+}
