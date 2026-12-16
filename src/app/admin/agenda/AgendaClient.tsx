@@ -381,7 +381,7 @@ export function AgendaClient({
   const sedangEdit = form.id !== undefined
 
   return (
-    <div className="grid gap-6">
+    <div className="grid min-w-0 gap-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Agenda masjid</h1>
         <p className="text-sm text-muted-foreground">

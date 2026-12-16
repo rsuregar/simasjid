@@ -15,6 +15,8 @@ import {
 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState, useTransition } from 'react'
+import { TombolSalinWa } from '#/components/admin/TombolSalinWa'
+import { formatPesanWaPetugasHarian } from '#/lib/admin/pesan-wa'
 import type { DataHalamanDkm } from '#/lib/dkm/baca'
 import {
   LABEL_WAKTU_HARIAN,
@@ -456,7 +458,19 @@ export function PetugasDkmTabs({
                     />
                   </div>
                 ))}
-                <div className="flex justify-end pt-1">
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                  <TombolSalinWa
+                    teks={formatPesanWaPetugasHarian({
+                      hari: hariAktif,
+                      slots: WAKTU_HARIAN.map((w) => ({
+                        waktu: w,
+                        imam: slotsHari[w].imam || null,
+                        muadzin: slotsHari[w].muadzin || null,
+                      })),
+                    })}
+                    label="Salin Jadwal WA"
+                    className="min-h-11 w-full sm:w-auto"
+                  />
                   <Button
                     type="submit"
                     className="min-h-11 w-full sm:w-auto"
