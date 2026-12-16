@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { buatDbUji } from '../db/helper'
-import { agenda, pengumuman, petugasJumat, tayangan } from '#/lib/db/schema'
+import {
+  agenda,
+  kasPos,
+  pengumuman,
+  petugasJumat,
+  tayangan,
+} from '#/lib/db/schema'
 import { simpanMasjid } from '#/lib/masjid/repo'
 import { buatSnapshot } from '#/lib/tv/snapshot'
 
@@ -19,6 +25,7 @@ const DIBUAT_AWAL = new Date(NOW_MS)
 let uji: Awaited<ReturnType<typeof buatDbUji>>
 beforeEach(async () => {
   uji = await buatDbUji()
+  await uji.db.update(kasPos).set({ dibuatPada: DIBUAT_AWAL })
 })
 afterEach(() => uji.tutup())
 

@@ -5,11 +5,13 @@ import type { SlidePanel } from '#/lib/tv/siklus'
 import type {
   TvAgendaItem,
   TvHariBesar,
+  TvKas,
   TvPetugasJumat,
   TvQris,
   TvSiaranItem,
   TvTayanganItem,
 } from '#/lib/tv/snapshot'
+import { formatRupiah } from '#/lib/kas/format'
 import {
   ambilItemMurottal,
   namaItemMurottal,
@@ -337,6 +339,34 @@ function SlideHariBesar({ data, t }: { data: TvHariBesar; t: TokenTema }) {
   )
 }
 
+function SlideKas({ data, t }: { data: TvKas; t: TokenTema }) {
+  return (
+    <div
+      data-testid="slide-kas"
+      className="flex flex-col justify-between gap-4 flex-1 min-h-0"
+    >
+      <LabelBadge teks="Kas masjid" />
+      <div className="flex flex-col gap-1.5">
+        <p className="m-0 text-lg font-semibold text-tv-muted">
+          Infaq Jumat ini · {formatTanggalPanjang(data.infaqJumat.tanggal)}
+        </p>
+        <p className="m-0 text-[52px] leading-[1.1] font-extrabold tracking-[-0.02em] text-tv-accent tabular-nums">
+          {formatRupiah(data.infaqJumat.jumlah)}
+        </p>
+      </div>
+      <div
+        className="flex flex-col gap-1 pt-3"
+        style={{ borderTop: `1px solid ${t.border}` }}
+      >
+        <p className="m-0 text-lg font-semibold text-tv-muted">Saldo kas</p>
+        <p className="m-0 text-[36px] leading-[1.15] font-extrabold text-tv-text tabular-nums">
+          {formatRupiah(data.saldo)}
+        </p>
+      </div>
+    </div>
+  )
+}
+
 function SlideMurottal({
   data,
   zona,
@@ -550,6 +580,8 @@ export function PanelInfo({
                   <SlideJumat data={s.data} />
                 ) : s.jenis === 'agenda' ? (
                   <SlideAgenda items={s.items} zona={zonaWaktu} t={t} />
+                ) : s.jenis === 'kas' ? (
+                  <SlideKas data={s.data} t={t} />
                 ) : s.jenis === 'qris' ? (
                   <SlideQris data={s.data} />
                 ) : s.jenis === 'haribesar' ? (

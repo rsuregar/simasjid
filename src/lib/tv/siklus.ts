@@ -2,6 +2,7 @@ import type { KeadaanTv } from './keadaan'
 import type {
   TvAgendaItem,
   TvHariBesar,
+  TvKas,
   TvPengumumanDarurat,
   TvPengumumanDuka,
   TvPetugasJumat,
@@ -21,6 +22,7 @@ export type SlidePanel =
   | { id: string; jenis: 'jumat'; data: TvPetugasJumat }
   | { id: string; jenis: 'tayangan'; data: TvTayanganItem }
   | { id: string; jenis: 'agenda'; items: TvAgendaItem[] }
+  | { id: string; jenis: 'kas'; data: TvKas }
   | { id: string; jenis: 'qris'; data: TvQris }
   | { id: 'haribesar'; jenis: 'haribesar'; data: TvHariBesar }
   | { id: string; jenis: 'murottal'; data: TvSiaranItem }
@@ -93,6 +95,14 @@ export function kumpulkanSlide(snapshot: TvSnapshot): SlidePanel[] {
       id: 'agenda',
       jenis: 'agenda',
       items: snapshot.agenda,
+    })
+  }
+
+  if (snapshot.kas) {
+    slides.push({
+      id: 'kas',
+      jenis: 'kas',
+      data: snapshot.kas,
     })
   }
 
