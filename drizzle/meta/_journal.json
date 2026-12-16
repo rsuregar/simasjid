@@ -85,6 +85,13 @@
       "when": 1797431000000,
       "tag": "0011_inventaris",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797432000000,
+      "tag": "0012_ziswaf_kurban",
+      "breakpoints": true
     }
   ]
 }

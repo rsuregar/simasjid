@@ -20,13 +20,25 @@ import type { IqamahMenit, JadwalHari } from '#/lib/jadwal/types'
 import { bacaMasjid } from '#/lib/masjid/repo'
 import { ringkasanKasTv } from '#/lib/kas/publik'
 import type { TvKas } from '#/lib/kas/publik'
+import { ringkasanZiswafTv } from '#/lib/ziswaf/publik'
+import type {
+  TvRingkasanKurban,
+  TvRingkasanZakat,
+  TvZiswaf,
+} from '#/lib/ziswaf/publik'
 import { cariHariBesarTerdekat } from '#/lib/waktu/hari-besar'
 import type { HariBesarIslam } from '#/lib/waktu/hari-besar'
 import { tambahHari, tanggalDiZona } from '#/lib/waktu/zona'
 import type { ZonaWaktu } from '#/lib/waktu/zona'
 
 export { NAMA_TEMA }
-export type { NamaTema, TvKas }
+export type {
+  NamaTema,
+  TvKas,
+  TvRingkasanKurban,
+  TvRingkasanZakat,
+  TvZiswaf,
+}
 
 /** Hari ini + 35 hari. */
 export const HARI_SNAPSHOT = 36
@@ -153,6 +165,7 @@ export type TvSnapshot = {
   siaran?: TvSiaranItem[]
   hariBesar?: TvHariBesar | null
   kas?: TvKas | null
+  ziswaf?: TvZiswaf | null
 }
 
 const jadiTema = (v: string): NamaTema =>
@@ -397,9 +410,10 @@ export async function buatSnapshot(
     })),
   )
 
-  const [hariBesar, hasilKas] = await Promise.all([
+  const [hariBesar, hasilKas, hasilZiswaf] = await Promise.all([
     Promise.resolve(cariHariBesarTerdekat(hariIni, m.koreksiHijriah)),
     ringkasanKasTv(db, nowMs, m.id),
+    ringkasanZiswafTv(db, m.id),
   ])
 
   const waktuData = [
@@ -409,6 +423,7 @@ export async function buatSnapshot(
     r?.diambilPada,
     petugasJumatRow?.diperbaruiPada,
     hasilKas.terakhirDiubah,
+    hasilZiswaf.terakhirDiubah,
     ...baris.map((b) => b.diambilPada),
     ...agendaRows.map((a) => a.dibuatPada),
     ...tayanganRows.map((t) => t.dibuatPada),
@@ -479,5 +494,6 @@ export async function buatSnapshot(
     siaran: siaranItems,
     hariBesar,
     kas: hasilKas.kas,
+    ziswaf: hasilZiswaf.ziswaf,
   }
 }

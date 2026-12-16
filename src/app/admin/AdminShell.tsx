@@ -6,6 +6,7 @@ import {
   CalendarDays,
   Clock,
   ExternalLink,
+  HandHeart,
   HelpCircle,
   Home,
   LogOut,
@@ -57,6 +58,7 @@ export type RuteAdmin =
   | '/admin/kas'
   | '/admin/qris'
   | '/admin/inventaris'
+  | '/admin/ziswaf'
   | '/admin/jadwal'
   | '/admin/pengaturan'
   | '/admin/masjid'
@@ -144,6 +146,13 @@ const DAFTAR_MENU: readonly ItemMenu[] = [
     label: 'Inventaris',
     icon: Package,
     peran: ['admin', 'editor'],
+    grup: 'operasional',
+  },
+  {
+    href: '/admin/ziswaf',
+    label: 'ZISWAF & Kurban',
+    icon: HandHeart,
+    peran: ['admin', 'bendahara'],
     grup: 'operasional',
   },
   {
@@ -286,7 +295,7 @@ export function AdminShell({
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground md:flex">
+    <div className="min-h-screen w-full overflow-x-clip bg-background text-foreground md:flex">
       {menuTerbuka && (
         <div
           aria-hidden="true"
@@ -481,7 +490,7 @@ export function AdminShell({
               : 'min-w-0 flex-1 pb-24 md:pb-8'
           }
         >
-          <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+          <div className="mx-auto w-full min-w-0 max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
             {pathname !== '/admin/bantuan' && (
               <div className="mb-3 flex justify-end">
                 <Link
@@ -493,7 +502,7 @@ export function AdminShell({
                 </Link>
               </div>
             )}
-            <BlurFade delay={0.04} duration={0.25}>
+            <BlurFade delay={0.04} duration={0.25} className="min-w-0">
               {children}
             </BlurFade>
           </div>

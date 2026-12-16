@@ -644,4 +644,266 @@ export const inventarisPerawatan = pgTable(
 
 export type InventarisPerawatan = typeof inventarisPerawatan.$inferSelect
 
+export const zakatPeriode = pgTable(
+  'zakat_periode',
+  {
+    id: serial('id').primaryKey(),
+    masjidId: integer('masjid_id')
+      .notNull()
+      .default(1)
+      .references(() => masjid.id, { onDelete: 'cascade' }),
+    nama: text('nama').notNull(),
+    tahunHijriah: text('tahun_hijriah').notNull(),
+    standarBerasGram: integer('standar_beras_gram').notNull().default(2500),
+    standarUangRp: bigint('standar_uang_rp', { mode: 'number' })
+      .notNull()
+      .default(45000),
+    aktif: boolean('aktif').notNull().default(true),
+    tampilDiTv: boolean('tampil_di_tv').notNull().default(false),
+    dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index('zakat_periode_masjid_idx').on(t.masjidId, t.aktif),
+    check('zakat_periode_beras_check', sql`${t.standarBerasGram} >= 1000`),
+    check('zakat_periode_uang_check', sql`${t.standarUangRp} >= 0`),
+  ],
+)
+
+export type ZakatPeriode = typeof zakatPeriode.$inferSelect
+
+export const zakatTerima = pgTable(
+  'zakat_terima',
+  {
+    id: serial('id').primaryKey(),
+    masjidId: integer('masjid_id')
+      .notNull()
+      .default(1)
+      .references(() => masjid.id, { onDelete: 'cascade' }),
+    periodeId: integer('periode_id')
+      .notNull()
+      .references(() => zakatPeriode.id, { onDelete: 'cascade' }),
+    jenis: text('jenis').notNull().default('fitrah'),
+    bentuk: text('bentuk').notNull().default('beras'),
+    namaMuzakki: text('nama_muzakki').notNull(),
+    jumlahJiwa: integer('jumlah_jiwa').notNull().default(1),
+    beratBerasGram: integer('berat_beras_gram').notNull().default(0),
+    nominalRp: bigint('nominal_rp', { mode: 'number' }).notNull().default(0),
+    tanggal: date('tanggal', { mode: 'string' }).notNull(),
+    catatan: text('catatan'),
+    dicatatOleh: text('dicatat_oleh').notNull(),
+    dicatatOlehNama: text('dicatat_oleh_nama').notNull(),
+    dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    dibatalkanPada: timestamp('dibatalkan_pada', { withTimezone: true }),
+    dibatalkanOleh: text('dibatalkan_oleh'),
+    alasanBatal: text('alasan_batal'),
+  },
+  (t) => [
+    index('zakat_terima_periode_idx').on(t.masjidId, t.periodeId),
+    check(
+      'zakat_terima_jenis_check',
+      sql`${t.jenis} in ('fitrah', 'mal', 'fidyah', 'infak_ramadan')`,
+    ),
+    check(
+      'zakat_terima_bentuk_check',
+      sql`${t.bentuk} in ('beras', 'uang')`,
+    ),
+    check('zakat_terima_jiwa_check', sql`${t.jumlahJiwa} >= 1`),
+    check('zakat_terima_beras_check', sql`${t.beratBerasGram} >= 0`),
+    check('zakat_terima_nominal_check', sql`${t.nominalRp} >= 0`),
+  ],
+)
+
+export type ZakatTerima = typeof zakatTerima.$inferSelect
+
+export const zakatSalur = pgTable(
+  'zakat_salur',
+  {
+    id: serial('id').primaryKey(),
+    masjidId: integer('masjid_id')
+      .notNull()
+      .default(1)
+      .references(() => masjid.id, { onDelete: 'cascade' }),
+    periodeId: integer('periode_id')
+      .notNull()
+      .references(() => zakatPeriode.id, { onDelete: 'cascade' }),
+    namaMustahik: text('nama_mustahik').notNull(),
+    asnaf: text('asnaf').notNull().default('fakir'),
+    beratBerasGram: integer('berat_beras_gram').notNull().default(0),
+    nominalRp: bigint('nominal_rp', { mode: 'number' }).notNull().default(0),
+    tanggal: date('tanggal', { mode: 'string' }).notNull(),
+    status: text('status').notNull().default('tersalurkan'),
+    catatan: text('catatan'),
+    dicatatOleh: text('dicatat_oleh').notNull(),
+    dicatatOlehNama: text('dicatat_oleh_nama').notNull(),
+    dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    dibatalkanPada: timestamp('dibatalkan_pada', { withTimezone: true }),
+    alasanBatal: text('alasan_batal'),
+  },
+  (t) => [
+    index('zakat_salur_periode_idx').on(t.masjidId, t.periodeId),
+    check(
+      'zakat_salur_asnaf_check',
+      sql`${t.asnaf} in ('fakir', 'miskin', 'amil', 'muallaf', 'riqab', 'gharimin', 'fisabilillah', 'ibnu_sabil')`,
+    ),
+    check(
+      'zakat_salur_status_check',
+      sql`${t.status} in ('terjadwal', 'tersalurkan', 'batal')`,
+    ),
+    check('zakat_salur_beras_check', sql`${t.beratBerasGram} >= 0`),
+    check('zakat_salur_nominal_check', sql`${t.nominalRp} >= 0`),
+  ],
+)
+
+export type ZakatSalur = typeof zakatSalur.$inferSelect
+
+export const kurbanPeriode = pgTable(
+  'kurban_periode',
+  {
+    id: serial('id').primaryKey(),
+    masjidId: integer('masjid_id')
+      .notNull()
+      .default(1)
+      .references(() => masjid.id, { onDelete: 'cascade' }),
+    nama: text('nama').notNull(),
+    tahunHijriah: text('tahun_hijriah').notNull(),
+    hargaPatunganSapiRp: bigint('harga_patungan_sapi_rp', { mode: 'number' })
+      .notNull()
+      .default(3000000),
+    hargaKambingRp: bigint('harga_kambing_rp', { mode: 'number' })
+      .notNull()
+      .default(3000000),
+    aktif: boolean('aktif').notNull().default(true),
+    tampilDiTv: boolean('tampil_di_tv').notNull().default(false),
+    dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index('kurban_periode_masjid_idx').on(t.masjidId, t.aktif)],
+)
+
+export type KurbanPeriode = typeof kurbanPeriode.$inferSelect
+
+export const kurbanHewan = pgTable(
+  'kurban_hewan',
+  {
+    id: serial('id').primaryKey(),
+    masjidId: integer('masjid_id')
+      .notNull()
+      .default(1)
+      .references(() => masjid.id, { onDelete: 'cascade' }),
+    periodeId: integer('periode_id')
+      .notNull()
+      .references(() => kurbanPeriode.id, { onDelete: 'cascade' }),
+    kode: text('kode').notNull(),
+    jenis: text('jenis').notNull().default('sapi'),
+    kapasitasPeserta: integer('kapasitas_peserta').notNull().default(7),
+    hargaEstimasiRp: bigint('harga_estimasi_rp', { mode: 'number' }),
+    status: text('status').notNull().default('terbuka'),
+    catatan: text('catatan'),
+    dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('kurban_hewan_periode_kode_unik').on(t.periodeId, t.kode),
+    index('kurban_hewan_periode_idx').on(t.masjidId, t.periodeId),
+    check(
+      'kurban_hewan_jenis_check',
+      sql`${t.jenis} in ('sapi', 'kerbau', 'kambing', 'domba')`,
+    ),
+    check(
+      'kurban_hewan_kapasitas_check',
+      sql`${t.kapasitasPeserta} between 1 and 7`,
+    ),
+    check(
+      'kurban_hewan_status_check',
+      sql`${t.status} in ('terbuka', 'penuh', 'disembelih', 'selesai')`,
+    ),
+  ],
+)
+
+export type KurbanHewan = typeof kurbanHewan.$inferSelect
+
+export const kurbanPeserta = pgTable(
+  'kurban_peserta',
+  {
+    id: serial('id').primaryKey(),
+    masjidId: integer('masjid_id')
+      .notNull()
+      .default(1)
+      .references(() => masjid.id, { onDelete: 'cascade' }),
+    periodeId: integer('periode_id')
+      .notNull()
+      .references(() => kurbanPeriode.id, { onDelete: 'cascade' }),
+    hewanId: integer('hewan_id')
+      .notNull()
+      .references(() => kurbanHewan.id, { onDelete: 'cascade' }),
+    namaPeserta: text('nama_peserta').notNull(),
+    atasNama: text('atas_nama'),
+    kontak: text('kontak'),
+    nominalRp: bigint('nominal_rp', { mode: 'number' }).notNull().default(0),
+    statusBayar: text('status_bayar').notNull().default('belum_lunas'),
+    tanggalDaftar: date('tanggal_daftar', { mode: 'string' }).notNull(),
+    lunasPada: timestamp('lunas_pada', { withTimezone: true }),
+    catatan: text('catatan'),
+    dicatatOleh: text('dicatat_oleh').notNull(),
+    dicatatOlehNama: text('dicatat_oleh_nama').notNull(),
+    dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    dibatalkanPada: timestamp('dibatalkan_pada', { withTimezone: true }),
+    alasanBatal: text('alasan_batal'),
+  },
+  (t) => [
+    index('kurban_peserta_hewan_idx').on(t.masjidId, t.hewanId, t.statusBayar),
+    check(
+      'kurban_peserta_status_check',
+      sql`${t.statusBayar} in ('belum_lunas', 'lunas', 'batal')`,
+    ),
+    check('kurban_peserta_nominal_check', sql`${t.nominalRp} >= 0`),
+  ],
+)
+
+export type KurbanPeserta = typeof kurbanPeserta.$inferSelect
+
+export const kurbanDistribusi = pgTable(
+  'kurban_distribusi',
+  {
+    id: serial('id').primaryKey(),
+    masjidId: integer('masjid_id')
+      .notNull()
+      .default(1)
+      .references(() => masjid.id, { onDelete: 'cascade' }),
+    periodeId: integer('periode_id')
+      .notNull()
+      .references(() => kurbanPeriode.id, { onDelete: 'cascade' }),
+    kelompokPenerima: text('kelompok_penerima').notNull(),
+    jumlahPaket: integer('jumlah_paket').notNull().default(1),
+    estimasiGramPerPaket: integer('estimasi_gram_per_paket')
+      .notNull()
+      .default(1000),
+    status: text('status').notNull().default('terjadwal'),
+    catatan: text('catatan'),
+    dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index('kurban_distribusi_periode_idx').on(t.masjidId, t.periodeId),
+    check('kurban_distribusi_paket_check', sql`${t.jumlahPaket} >= 1`),
+    check(
+      'kurban_distribusi_status_check',
+      sql`${t.status} in ('terjadwal', 'terkirim')`,
+    ),
+  ],
+)
+
+export type KurbanDistribusi = typeof kurbanDistribusi.$inferSelect
+
 export * from './auth-schema'

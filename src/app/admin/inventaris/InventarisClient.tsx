@@ -437,10 +437,10 @@ export function InventarisClient({ data }: { data: DataHalamanInventaris }) {
   const { ringkasan } = data
 
   return (
-    <div className="grid gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="grid min-w-0 gap-6">
+      <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <h1 className="font-serif text-3xl font-bold tracking-tight text-foreground">
+          <h1 className="font-serif text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             Inventaris &amp; Aset Masjid
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -448,8 +448,8 @@ export function InventarisClient({ data }: { data: DataHalamanInventaris }) {
             jadwal perawatan berkala.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button asChild variant="outline" className="min-h-11">
+        <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto sm:shrink-0">
+          <Button asChild variant="outline" className="min-h-11 flex-1 sm:flex-none">
             <a href="/admin/inventaris/ekspor">
               <Download className="size-4" aria-hidden="true" />
               <span>Ekspor CSV</span>
@@ -458,7 +458,7 @@ export function InventarisClient({ data }: { data: DataHalamanInventaris }) {
           <Button
             type="button"
             onClick={bukaModalTambahBarang}
-            className="min-h-11"
+            className="min-h-11 flex-1 sm:flex-none"
           >
             <Plus className="size-4" aria-hidden="true" />
             <span>Tambah barang</span>
@@ -499,8 +499,8 @@ export function InventarisClient({ data }: { data: DataHalamanInventaris }) {
         </Alert>
       )}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <Card>
+      <div className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-5">
+        <Card className="min-w-0">
           <CardHeader className="pb-2">
             <CardDescription>Total Aset</CardDescription>
             <CardTitle className="text-2xl tabular-nums">
@@ -547,10 +547,10 @@ export function InventarisClient({ data }: { data: DataHalamanInventaris }) {
               : ''}
           </CardContent>
         </Card>
-        <Card className="col-span-2 lg:col-span-1">
+        <Card className="col-span-2 min-w-0 lg:col-span-1">
           <CardHeader className="pb-2">
             <CardDescription>Estimasi Nilai</CardDescription>
-            <CardTitle className="text-xl tabular-nums">
+            <CardTitle className="break-words text-xl tabular-nums">
               {formatRupiah(ringkasan.totalNilaiEstimasi)}
             </CardTitle>
           </CardHeader>
@@ -560,29 +560,29 @@ export function InventarisClient({ data }: { data: DataHalamanInventaris }) {
         </Card>
       </div>
 
-      <Tabs defaultValue="aset" className="grid gap-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <TabsList>
-            <TabsTrigger value="aset" className="gap-1.5">
+      <Tabs defaultValue="aset" className="grid min-w-0 gap-5">
+        <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <TabsList className="w-full max-w-full justify-start overflow-x-auto sm:w-fit">
+            <TabsTrigger value="aset" className="shrink-0 gap-1.5 px-2.5 sm:px-3">
               <Package className="size-4" aria-hidden="true" />
-              <span>Daftar Aset ({data.barang.length})</span>
+              <span>Aset ({data.barang.length})</span>
             </TabsTrigger>
-            <TabsTrigger value="peminjaman" className="gap-1.5">
+            <TabsTrigger value="peminjaman" className="shrink-0 gap-1.5 px-2.5 sm:px-3">
               <ArrowLeftRight className="size-4" aria-hidden="true" />
-              <span>Peminjaman ({ringkasan.pinjamanAktif})</span>
+              <span>Pinjam ({ringkasan.pinjamanAktif})</span>
             </TabsTrigger>
-            <TabsTrigger value="perawatan" className="gap-1.5">
+            <TabsTrigger value="perawatan" className="shrink-0 gap-1.5 px-2.5 sm:px-3">
               <Wrench className="size-4" aria-hidden="true" />
-              <span>Perawatan ({data.perawatan.length})</span>
+              <span>Rawat ({data.perawatan.length})</span>
             </TabsTrigger>
           </TabsList>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex w-full flex-wrap gap-2 lg:w-auto">
             <Button
               type="button"
               variant="outline"
               size="sm"
-              className="min-h-10"
+              className="min-h-10 flex-1 sm:flex-none"
               disabled={barangBisaDipinjam.length === 0}
               onClick={() => bukaModalPinjam()}
             >
@@ -593,7 +593,7 @@ export function InventarisClient({ data }: { data: DataHalamanInventaris }) {
               type="button"
               variant="outline"
               size="sm"
-              className="min-h-10"
+              className="min-h-10 flex-1 sm:flex-none"
               disabled={data.barang.length === 0}
               onClick={() => bukaModalPerawatan()}
             >
@@ -603,9 +603,9 @@ export function InventarisClient({ data }: { data: DataHalamanInventaris }) {
           </div>
         </div>
 
-        <TabsContent value="aset" className="grid gap-4">
-          <Card>
-            <CardContent className="grid gap-3 pt-6 sm:grid-cols-3">
+        <TabsContent value="aset" className="grid min-w-0 gap-4">
+          <Card className="min-w-0">
+            <CardContent className="grid min-w-0 gap-3 pt-6 sm:grid-cols-3">
               <div className="relative">
                 <Search
                   className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
@@ -682,11 +682,11 @@ export function InventarisClient({ data }: { data: DataHalamanInventaris }) {
               </CardContent>
             </Card>
           ) : (
-            <div className="grid gap-3">
+            <div className="grid min-w-0 gap-3">
               {barangTersaring.map((b) => (
-                <Card key={b.id} data-testid={`barang-${b.kode}`}>
-                  <CardContent className="flex flex-col gap-4 pt-5 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="flex min-w-0 items-start gap-4">
+                <Card key={b.id} data-testid={`barang-${b.kode}`} className="min-w-0">
+                  <CardContent className="flex min-w-0 flex-col gap-4 pt-5 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="flex min-w-0 items-start gap-3 sm:gap-4">
                       {b.fotoUrl ? (
                         <div className="size-16 shrink-0 overflow-hidden rounded-lg border bg-muted">
                           {/* eslint-disable-next-line @next/next/no-img-element */}

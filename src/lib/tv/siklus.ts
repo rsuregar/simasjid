@@ -7,6 +7,8 @@ import type {
   TvPengumumanDuka,
   TvPetugasJumat,
   TvQris,
+  TvRingkasanKurban,
+  TvRingkasanZakat,
   TvSiaranItem,
   TvSnapshot,
   TvTayanganItem,
@@ -23,6 +25,8 @@ export type SlidePanel =
   | { id: string; jenis: 'tayangan'; data: TvTayanganItem }
   | { id: string; jenis: 'agenda'; items: TvAgendaItem[] }
   | { id: string; jenis: 'kas'; data: TvKas }
+  | { id: 'zakat'; jenis: 'zakat'; data: TvRingkasanZakat }
+  | { id: 'kurban'; jenis: 'kurban'; data: TvRingkasanKurban }
   | { id: string; jenis: 'qris'; data: TvQris }
   | { id: 'haribesar'; jenis: 'haribesar'; data: TvHariBesar }
   | { id: string; jenis: 'murottal'; data: TvSiaranItem }
@@ -117,6 +121,22 @@ export function kumpulkanSlide(snapshot: TvSnapshot): SlidePanel[] {
       id: 'kas',
       jenis: 'kas',
       data: snapshot.kas,
+    })
+  }
+
+  if (snapshot.ziswaf?.zakat) {
+    slides.push({
+      id: 'zakat',
+      jenis: 'zakat',
+      data: snapshot.ziswaf.zakat,
+    })
+  }
+
+  if (snapshot.ziswaf?.kurban) {
+    slides.push({
+      id: 'kurban',
+      jenis: 'kurban',
+      data: snapshot.ziswaf.kurban,
     })
   }
 
