@@ -6,12 +6,15 @@ import {
   CalendarDays,
   Clock,
   ExternalLink,
+  HandHeart,
   Megaphone,
   MonitorPlay,
+  Package,
   Plus,
   QrCode,
   Radio,
   Settings,
+  Target,
   Users,
   Wallet,
 } from 'lucide-react'
@@ -27,6 +30,7 @@ import type { Peran } from '#/lib/auth/peran'
 import { wajibPeranAtauRedirect } from './akses'
 import { db } from '#/lib/db/client'
 import { pengumuman, petugasJumat } from '#/lib/db/schema'
+import { daftarDonasiPublik } from '#/lib/donasi/publik'
 import { muatHalamanKas } from '#/lib/kas/baca'
 import { formatRupiah } from '#/lib/kas/format'
 import { bacaMasjid } from '#/lib/masjid/repo'
@@ -114,6 +118,27 @@ const PINTASAN_CEPAT: readonly TautanCepat[] = [
     peran: ['admin', 'bendahara'],
   },
   {
+    href: '/admin/inventaris',
+    judul: 'Inventaris & aset',
+    keterangan: 'Barang masjid, peminjaman warga, dan jadwal servis.',
+    icon: Package,
+    peran: ['admin', 'editor'],
+  },
+  {
+    href: '/admin/ziswaf',
+    judul: 'ZISWAF & Kurban',
+    keterangan: 'Buku zakat fitrah/maal dan panitia kurban.',
+    icon: HandHeart,
+    peran: ['admin', 'bendahara'],
+  },
+  {
+    href: '/admin/donasi',
+    judul: 'Program donasi',
+    keterangan: 'Progres target pembangunan tertaut ke pos kas.',
+    icon: Target,
+    peran: ['admin', 'bendahara', 'editor'],
+  },
+  {
     href: '/admin/jadwal',
     judul: 'Pengaturan jadwal',
     keterangan: 'Koreksi waktu, iqamah, dan sinkronisasi.',
@@ -159,6 +184,7 @@ async function muatDataBeranda(
     semuaAgenda,
     semuaSiaran,
     dataKas,
+    programDonasi,
   ] = await Promise.all([
     bacaMasjid(db, masjidId),
     daftarPeringatan(db, nowMs, masjidId),
@@ -179,6 +205,7 @@ async function muatDataBeranda(
     bolehLihatKas
       ? muatHalamanKas(db, pengguna, {}, nowMs)
       : Promise.resolve(null),
+    daftarDonasiPublik(db, masjidId),
   ])
 
   const zona = zonaAtauBawaan(m?.zonaWaktu)
@@ -220,6 +247,7 @@ async function muatDataBeranda(
     jumlahAgendaMendatang,
     siaranHariIni,
     dataKas,
+    programDonasi,
   }
 }
 
@@ -230,7 +258,7 @@ export default async function BerandaAdminPage({
 }) {
   const { akses } = await searchParams
   const sesi = await wajibPeranAtauRedirect('admin', 'bendahara', 'editor')
-  const peranPengguna = sesi.user.peran ?? []
+  const peranPengguna = sesi.konteks?.peranDiMasjid ?? sesi.user.peran ?? []
   const bolehKelolaKonten =
     peranPengguna.includes('owner') ||
     peranPengguna.includes('admin') ||
@@ -255,6 +283,7 @@ export default async function BerandaAdminPage({
     jumlahAgendaMendatang,
     siaranHariIni,
     dataKas,
+    programDonasi,
   } = await muatDataBeranda(
     {
       peran: peranPengguna,
@@ -287,7 +316,7 @@ export default async function BerandaAdminPage({
   const qrisTampil = qrisAda && Boolean(masjid?.qrisTampil)
 
   return (
-    <div className="grid gap-6">
+    <div className="grid min-w-0 gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="font-serif text-3xl font-bold tracking-tight text-foreground">
@@ -521,6 +550,16 @@ export default async function BerandaAdminPage({
                   isi={`Saldo ${formatRupiah(dataKas.ringkasan.total.saldoAkhir)} · Masuk ${formatRupiah(dataKas.ringkasan.total.masuk)}`}
                   href="/admin/kas"
                   labelTautan="Kas"
+                  tabular
+                />
+              )}
+
+              {programDonasi.length > 0 && (
+                <BarisRingkasan
+                  judul={`Program donasi aktif (${programDonasi.length})`}
+                  isi={`${programDonasi[0].judul} · ${formatRupiah(programDonasi[0].terkumpulRp)} / ${formatRupiah(programDonasi[0].targetRp)} (${programDonasi[0].persenAktual}%)`}
+                  href="/admin/donasi"
+                  labelTautan="Donasi"
                   tabular
                 />
               )}

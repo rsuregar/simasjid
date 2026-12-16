@@ -13,6 +13,8 @@ import {
 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
+import { TombolSalinWa } from '#/components/admin/TombolSalinWa'
+import { formatPesanWaDonasi } from '#/lib/admin/pesan-wa'
 import type {
   DataHalamanDonasi,
   ProgramDonasiAdminView,
@@ -317,37 +319,46 @@ export function DonasiClient({
                       <CardDescription>{p.deskripsi}</CardDescription>
                     )}
                   </div>
-                  {bisaKelola && (
                     <div className="flex shrink-0 flex-wrap gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
+                      <TombolSalinWa
+                        teks={formatPesanWaDonasi(p)}
+                        label="Salin WA"
                         className="min-h-9"
-                        onClick={() => bukaEdit(p)}
-                      >
-                        <Pencil className="size-3.5" aria-hidden="true" />
-                        <span>Ubah</span>
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="min-h-9 text-muted-foreground hover:text-destructive"
-                        disabled={isPending}
-                        onClick={() => {
-                          startTransition(async () => {
-                            const res = await arsipkanProgramDonasiAction(p.id)
-                            if (!res.ok) return gagal(res.error)
-                            sukses(`Program "${p.judul}" diarsipkan.`)
-                          })
-                        }}
-                      >
-                        <Archive className="size-3.5" aria-hidden="true" />
-                        <span>Arsipkan</span>
-                      </Button>
+                      />
+                      {bisaKelola && (
+                        <>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="min-h-9"
+                            onClick={() => bukaEdit(p)}
+                          >
+                            <Pencil className="size-3.5" aria-hidden="true" />
+                            <span>Ubah</span>
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="min-h-9 text-muted-foreground hover:text-destructive"
+                            disabled={isPending}
+                            onClick={() => {
+                              startTransition(async () => {
+                                const res = await arsipkanProgramDonasiAction(
+                                  p.id,
+                                )
+                                if (!res.ok) return gagal(res.error)
+                                sukses(`Program "${p.judul}" diarsipkan.`)
+                              })
+                            }}
+                          >
+                            <Archive className="size-3.5" aria-hidden="true" />
+                            <span>Arsipkan</span>
+                          </Button>
+                        </>
+                      )}
                     </div>
-                  )}
                 </div>
               </CardHeader>
 

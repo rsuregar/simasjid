@@ -270,7 +270,7 @@ export function JadwalClient({
   }
 
   return (
-    <div className="grid gap-6">
+    <div className="grid min-w-0 gap-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Pengaturan jadwal</h1>
         <p className="text-sm text-muted-foreground">

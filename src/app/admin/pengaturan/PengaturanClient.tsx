@@ -977,7 +977,7 @@ export function PengaturanClient({
   const sebagaiInput = provinsiGagal || kabkotaGagal
 
   return (
-    <div className="grid gap-6">
+    <div className="grid min-w-0 gap-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Pengaturan masjid</h1>
         <p className="text-sm text-muted-foreground">

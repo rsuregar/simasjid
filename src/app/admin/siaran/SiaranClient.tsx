@@ -816,7 +816,7 @@ export function SiaranClient({
   const sedangEdit = form.id !== undefined
 
   return (
-    <div className="grid gap-6">
+    <div className="grid min-w-0 gap-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">
           Siaran kajian & murottal

@@ -24,6 +24,11 @@ export type SnapshotMediaMinimal = {
   qris?: {
     url?: string | null
   } | null
+  programDonasi?: Array<{
+    qris?: {
+      url?: string | null
+    } | null
+  }>
   tayangan?: Array<{
     gambarUrl?: string | null
   }>
@@ -60,6 +65,9 @@ export function ekstrakUrlMediaOffline(
 
   tambah(snapshot.masjid?.fotoLatarUrl)
   tambah(snapshot.qris?.url)
+  for (const d of snapshot.programDonasi ?? []) {
+    tambah(d.qris?.url)
+  }
   for (const t of snapshot.tayangan ?? []) {
     tambah(t.gambarUrl)
   }

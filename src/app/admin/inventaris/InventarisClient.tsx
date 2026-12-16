@@ -15,6 +15,8 @@ import {
 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState, useTransition } from 'react'
+import { TombolSalinWa } from '#/components/admin/TombolSalinWa'
+import { formatPesanWaPengingatInventaris } from '#/lib/admin/pesan-wa'
 import type {
   BarangInventarisView,
   DataHalamanInventaris,
@@ -482,19 +484,41 @@ export function InventarisClient({ data }: { data: DataHalamanInventaris }) {
       {(ringkasan.pinjamanTerlambat > 0 || ringkasan.servisJatuhTempo > 0) && (
         <Alert variant="warning">
           <AlertTriangle className="size-4" aria-hidden="true" />
-          <AlertDescription className="flex flex-wrap gap-x-4 gap-y-1">
-            {ringkasan.pinjamanTerlambat > 0 && (
-              <span>
-                <strong>{ringkasan.pinjamanTerlambat}</strong> peminjaman
-                melewati jatuh tempo pengembalian.
-              </span>
-            )}
-            {ringkasan.servisJatuhTempo > 0 && (
-              <span>
-                <strong>{ringkasan.servisJatuhTempo}</strong> barang mendekati
-                atau melewati jadwal perawatan berkala.
-              </span>
-            )}
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
+              {ringkasan.pinjamanTerlambat > 0 && (
+                <span>
+                  <strong>{ringkasan.pinjamanTerlambat}</strong> peminjaman
+                  melewati jatuh tempo pengembalian.
+                </span>
+              )}
+              {ringkasan.servisJatuhTempo > 0 && (
+                <span>
+                  <strong>{ringkasan.servisJatuhTempo}</strong> barang mendekati
+                  atau melewati jadwal perawatan berkala.
+                </span>
+              )}
+            </div>
+            <TombolSalinWa
+              teks={formatPesanWaPengingatInventaris({
+                pinjamanTerlambat: data.peminjaman
+                  .filter((p) => p.terlambat)
+                  .map((p) => ({
+                    barangNama: p.barangNama,
+                    peminjamNama: p.peminjamNama,
+                    jatuhTempoKembali: p.jatuhTempoKembali,
+                  })),
+                servisJatuhTempo: data.perawatan
+                  .filter((r) => r.jatuhTempo)
+                  .map((r) => ({
+                    barangNama: r.barangNama,
+                    judul: r.judul,
+                    jadwalBerikutnya: r.jadwalBerikutnya,
+                  })),
+              })}
+              label="Salin Pengingat WA"
+              className="min-h-9 shrink-0 bg-background"
+            />
           </AlertDescription>
         </Alert>
       )}

@@ -73,7 +73,7 @@ export function KasClient({
   })
 
   return (
-    <div className="grid gap-6">
+    <div className="grid min-w-0 gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 space-y-1">
           <h1 className="font-serif text-3xl font-bold tracking-tight text-foreground">
@@ -175,7 +175,7 @@ export function KasClient({
           </div>
         </div>
 
-        <TabsContent value="transaksi" className="grid gap-6">
+        <TabsContent value="transaksi" className="grid min-w-0 gap-6">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <KartuKpi
               label="Saldo akhir bulan"

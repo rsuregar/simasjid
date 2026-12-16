@@ -13,6 +13,8 @@ import {
 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
+import { TombolSalinWa } from '#/components/admin/TombolSalinWa'
+import { formatPesanWaKurban, formatPesanWaZakat } from '#/lib/admin/pesan-wa'
 import { formatRupiah } from '#/lib/kas/format'
 import type { DataHalamanZiswaf } from '#/lib/ziswaf/baca'
 import {
@@ -553,6 +555,13 @@ export function ZiswafClient({ data }: { data: DataHalamanZiswaf }) {
                       <Plus className="size-4" aria-hidden="true" />
                       <span>Periode baru</span>
                     </Button>
+                    <TombolSalinWa
+                      teks={formatPesanWaZakat({
+                        periodeNama: periodeZakatAktif.nama,
+                        ...data.zakat.ringkasan,
+                      })}
+                      label="Salin Rekap WA"
+                    />
                   </div>
                 </CardContent>
               </Card>
@@ -925,6 +934,13 @@ export function ZiswafClient({ data }: { data: DataHalamanZiswaf }) {
                       <Plus className="size-4" aria-hidden="true" />
                       <span>Periode baru</span>
                     </Button>
+                    <TombolSalinWa
+                      teks={formatPesanWaKurban({
+                        periodeNama: periodeKurbanAktif.nama,
+                        ...data.kurban.ringkasan,
+                      })}
+                      label="Salin Rekap WA"
+                    />
                   </div>
                 </CardContent>
               </Card>
