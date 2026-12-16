@@ -5,6 +5,7 @@ import type {
   TvKas,
   TvPengumumanDarurat,
   TvPengumumanDuka,
+  TvPetugasHarian,
   TvPetugasJumat,
   TvQris,
   TvRingkasanKurban,
@@ -22,6 +23,7 @@ export const DURASI_DUKA_MS = 20_000
 
 export type SlidePanel =
   | { id: string; jenis: 'jumat'; data: TvPetugasJumat }
+  | { id: 'petugas-harian'; jenis: 'petugasHarian'; data: TvPetugasHarian }
   | { id: string; jenis: 'tayangan'; data: TvTayanganItem }
   | { id: string; jenis: 'agenda'; items: TvAgendaItem[] }
   | { id: string; jenis: 'kas'; data: TvKas }
@@ -97,6 +99,14 @@ export function kumpulkanSlide(snapshot: TvSnapshot): SlidePanel[] {
       id: 'jumat',
       jenis: 'jumat',
       data: snapshot.petugasJumat,
+    })
+  }
+
+  if (snapshot.petugasHarian) {
+    slides.push({
+      id: 'petugas-harian',
+      jenis: 'petugasHarian',
+      data: snapshot.petugasHarian,
     })
   }
 

@@ -8,6 +8,12 @@ import { terapkanKoreksi } from '#/lib/jadwal/koreksi'
 import type { IqamahMenit, JadwalHari } from '#/lib/jadwal/types'
 import { muatKasBeranda } from '#/lib/kas/publik'
 import type { KasBeranda } from '#/lib/kas/publik'
+import {
+  daftarPengurusDkmPublik,
+  resolvePetugasHarian,
+  type PengurusDkmPublik,
+  type TvPetugasHarian,
+} from '#/lib/dkm/publik'
 import { bacaMasjid } from '#/lib/masjid/repo'
 import type { TvAgendaItem, TvPetugasJumat } from '#/lib/tv/snapshot'
 import { tambahHari, tanggalDiZona } from '#/lib/waktu/zona'
@@ -25,6 +31,8 @@ export type BerandaPublik = {
   hariIni: string
   jadwal: JadwalHari[]
   petugasJumat: TvPetugasJumat | null
+  petugasHarian?: TvPetugasHarian | null
+  pengurusDkm?: PengurusDkmPublik[]
   agenda: TvAgendaItem[]
   kas: KasBeranda | null
 }
@@ -45,7 +53,7 @@ export async function muatBerandaPublik(
   const hariIni = tanggalDiZona(nowMs, zona)
   const besok = tambahHari(hariIni, 1)
 
-  const [barisJadwal, kas] = await Promise.all([
+  const [barisJadwal, kas, petugasHarianRes, pengurusDkm] = await Promise.all([
     db
       .select()
       .from(jadwalSalat)
@@ -56,6 +64,8 @@ export async function muatBerandaPublik(
         ),
       ),
     muatKasBeranda(db, nowMs, m.id),
+    resolvePetugasHarian(db, m.id, hariIni),
+    daftarPengurusDkmPublik(db, m.id),
   ])
 
   const olehTanggal = new Map(barisJadwal.map((b) => [b.tanggal, b]))
@@ -148,6 +158,8 @@ export async function muatBerandaPublik(
           tema: petugasJumatRow.tema,
         }
       : null,
+    petugasHarian: petugasHarianRes.data,
+    pengurusDkm,
     agenda: agendaItems,
     kas,
   }

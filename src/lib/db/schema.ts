@@ -53,6 +53,9 @@ export const masjid = pgTable(
     tampilkanKasSorotan: boolean('tampilkan_kas_sorotan')
       .notNull()
       .default(false),
+    tampilkanPetugasHarianTv: boolean('tampilkan_petugas_harian_tv')
+      .notNull()
+      .default(false),
     tampilkanTerjemahanMurottal: boolean('tampilkan_terjemahan_murottal')
       .notNull()
       .default(false),
@@ -905,5 +908,159 @@ export const kurbanDistribusi = pgTable(
 )
 
 export type KurbanDistribusi = typeof kurbanDistribusi.$inferSelect
+
+export const petugasHarianPola = pgTable(
+  'petugas_harian_pola',
+  {
+    id: serial('id').primaryKey(),
+    masjidId: integer('masjid_id')
+      .notNull()
+      .default(1)
+      .references(() => masjid.id, { onDelete: 'cascade' }),
+    hari: integer('hari').notNull(),
+    waktu: text('waktu').notNull(),
+    imam: text('imam'),
+    muadzin: text('muadzin'),
+    diperbaruiPada: timestamp('diperbarui_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('petugas_harian_pola_masjid_hari_waktu_idx').on(
+      t.masjidId,
+      t.hari,
+      t.waktu,
+    ),
+    check('petugas_harian_pola_hari_check', sql`${t.hari} >= 0 and ${t.hari} <= 6`),
+    check(
+      'petugas_harian_pola_waktu_check',
+      sql`${t.waktu} in ('subuh', 'dzuhur', 'ashar', 'maghrib', 'isya')`,
+    ),
+  ],
+)
+
+export type PetugasHarianPola = typeof petugasHarianPola.$inferSelect
+
+export const petugasHarianKhusus = pgTable(
+  'petugas_harian_khusus',
+  {
+    id: serial('id').primaryKey(),
+    masjidId: integer('masjid_id')
+      .notNull()
+      .default(1)
+      .references(() => masjid.id, { onDelete: 'cascade' }),
+    tanggal: date('tanggal', { mode: 'string' }).notNull(),
+    waktu: text('waktu').notNull(),
+    imam: text('imam'),
+    muadzin: text('muadzin'),
+    catatan: text('catatan'),
+    diperbaruiPada: timestamp('diperbarui_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('petugas_harian_khusus_masjid_tgl_waktu_idx').on(
+      t.masjidId,
+      t.tanggal,
+      t.waktu,
+    ),
+    check(
+      'petugas_harian_khusus_waktu_check',
+      sql`${t.waktu} in ('subuh', 'dzuhur', 'ashar', 'maghrib', 'isya')`,
+    ),
+  ],
+)
+
+export type PetugasHarianKhusus = typeof petugasHarianKhusus.$inferSelect
+
+export const piketMarbot = pgTable(
+  'piket_marbot',
+  {
+    id: serial('id').primaryKey(),
+    masjidId: integer('masjid_id')
+      .notNull()
+      .default(1)
+      .references(() => masjid.id, { onDelete: 'cascade' }),
+    namaPetugas: text('nama_petugas').notNull(),
+    hari: integer('hari'),
+    shift: text('shift').notNull().default('Harian'),
+    area: text('area').notNull(),
+    catatan: text('catatan'),
+    aktif: boolean('aktif').notNull().default(true),
+    dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index('piket_marbot_masjid_idx').on(t.masjidId, t.aktif),
+    check(
+      'piket_marbot_hari_check',
+      sql`${t.hari} is null or (${t.hari} >= 0 and ${t.hari} <= 6)`,
+    ),
+  ],
+)
+
+export type PiketMarbot = typeof piketMarbot.$inferSelect
+
+export const piketLog = pgTable(
+  'piket_log',
+  {
+    id: serial('id').primaryKey(),
+    masjidId: integer('masjid_id')
+      .notNull()
+      .default(1)
+      .references(() => masjid.id, { onDelete: 'cascade' }),
+    piketId: integer('piket_id')
+      .notNull()
+      .references(() => piketMarbot.id, { onDelete: 'cascade' }),
+    tanggal: date('tanggal', { mode: 'string' }).notNull(),
+    selesai: boolean('selesai').notNull().default(true),
+    catatan: text('catatan'),
+    dicatatOleh: text('dicatat_oleh').notNull(),
+    dicatatOlehNama: text('dicatat_oleh_nama').notNull(),
+    dicatatPada: timestamp('dicatat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('piket_log_masjid_piket_tgl_idx').on(
+      t.masjidId,
+      t.piketId,
+      t.tanggal,
+    ),
+  ],
+)
+
+export type PiketLog = typeof piketLog.$inferSelect
+
+export const pengurusDkm = pgTable(
+  'pengurus_dkm',
+  {
+    id: serial('id').primaryKey(),
+    masjidId: integer('masjid_id')
+      .notNull()
+      .default(1)
+      .references(() => masjid.id, { onDelete: 'cascade' }),
+    nama: text('nama').notNull(),
+    jabatan: text('jabatan').notNull(),
+    bidang: text('bidang'),
+    periode: text('periode'),
+    fotoUrl: text('foto_url'),
+    urutan: integer('urutan').notNull().default(0),
+    tampilPublik: boolean('tampil_publik').notNull().default(true),
+    dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index('pengurus_dkm_masjid_urutan_idx').on(
+      t.masjidId,
+      t.tampilPublik,
+      t.urutan,
+    ),
+  ],
+)
+
+export type PengurusDkm = typeof pengurusDkm.$inferSelect
 
 export * from './auth-schema'

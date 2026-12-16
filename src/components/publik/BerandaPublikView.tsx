@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { ArrowRight, Calendar, ShieldCheck, Users } from 'lucide-react'
 import { formatJamZona, singkatanZona } from '#/app/admin/format'
 import { LogoSiMasjid } from '#/components/LogoSiMasjid'
+import { LABEL_WAKTU_HARIAN } from '#/lib/dkm/skema'
 import { formatBulanPanjang, formatRupiah } from '#/lib/kas/format'
 import type { BerandaPublik } from '#/lib/publik/beranda'
 import type { WaktuPublik } from '#/lib/publik/waktu-berikutnya'
@@ -50,7 +51,16 @@ export function BerandaPublikView({
   data: BerandaPublik
   berikut: { waktu: WaktuPublik; besok: boolean }
 }) {
-  const { masjid, hariIni, jadwal, petugasJumat, agenda, kas } = data
+  const {
+    masjid,
+    hariIni,
+    jadwal,
+    petugasJumat,
+    petugasHarian,
+    pengurusDkm,
+    agenda,
+    kas,
+  } = data
   const jadwalHariIni = jadwal[0]
   const jadwalBesok = jadwal[1]
   const hijriah = formatHijriah(hariIni, masjid.koreksiHijriah)
@@ -501,6 +511,106 @@ export function BerandaPublikView({
             </section>
           )}
         </div>
+
+        {petugasHarian && (
+          <section aria-labelledby="judul-petugas-harian-publik">
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle>
+                  <h2
+                    id="judul-petugas-harian-publik"
+                    className="flex items-center gap-2 font-serif text-lg font-bold"
+                  >
+                    <Users className="size-4 text-primary" aria-hidden="true" />
+                    <span>Petugas Salat Hari Ini</span>
+                  </h2>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+                  {petugasHarian.slots.map((s) => (
+                    <div
+                      key={s.waktu}
+                      className="rounded-lg border border-border bg-muted/40 p-3"
+                    >
+                      <p className="text-xs font-bold tracking-wider text-primary uppercase">
+                        {LABEL_WAKTU_HARIAN[s.waktu]}
+                      </p>
+                      <p className="mt-1.5 text-xs text-muted-foreground">
+                        Imam
+                      </p>
+                      <p className="text-sm font-semibold text-foreground">
+                        {s.imam || '—'}
+                      </p>
+                      <p className="mt-1.5 text-xs text-muted-foreground">
+                        Muadzin
+                      </p>
+                      <p className="text-sm font-medium text-foreground">
+                        {s.muadzin || '—'}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </section>
+        )}
+
+        {pengurusDkm && pengurusDkm.length > 0 && (
+          <section aria-labelledby="judul-pengurus-dkm">
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle>
+                  <h2
+                    id="judul-pengurus-dkm"
+                    className="flex items-center gap-2 font-serif text-lg font-bold"
+                  >
+                    <Users className="size-4 text-primary" aria-hidden="true" />
+                    <span>Struktur Pengurus DKM</span>
+                  </h2>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {pengurusDkm.map((p) => (
+                    <div
+                      key={p.id}
+                      className="flex items-center gap-3 rounded-lg border border-border bg-card p-3"
+                    >
+                      {p.fotoUrl ? (
+                        <div className="size-12 shrink-0 overflow-hidden rounded-full border bg-muted">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={p.fotoUrl}
+                            alt={p.nama}
+                            className="size-full object-cover"
+                          />
+                        </div>
+                      ) : (
+                        <div className="flex size-12 shrink-0 items-center justify-center rounded-full border bg-muted text-sm font-bold text-muted-foreground">
+                          {p.nama.slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-foreground">
+                          {p.nama}
+                        </p>
+                        <p className="truncate text-xs font-medium text-primary">
+                          {p.jabatan}
+                        </p>
+                        {(p.bidang || p.periode) && (
+                          <p className="truncate text-xs text-muted-foreground">
+                            {[p.bidang, p.periode].filter(Boolean).join(' · ')}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </section>
+        )}
       </main>
 
       <footer className="border-t border-border bg-card">
