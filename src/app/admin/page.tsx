@@ -353,13 +353,31 @@ export default async function BerandaAdminPage({
           <CardContent className="grid gap-2.5">
             {peringatan.map((p) => {
               const targetPetugas = p.kode === 'petugas-jumat-kosong'
-              const bisaPerbaiki = targetPetugas
-                ? bolehKelolaKonten
-                : adalahAdmin
+              const targetInventaris =
+                p.kode === 'inventaris-pinjaman-terlambat' ||
+                p.kode === 'inventaris-servis-jatuh-tempo'
+              const bisaPerbaiki =
+                targetPetugas || targetInventaris
+                  ? bolehKelolaKonten
+                  : adalahAdmin
+              const hrefPerbaiki = targetPetugas
+                ? '/admin/petugas'
+                : targetInventaris
+                  ? '/admin/inventaris'
+                  : '/admin/jadwal'
+              const labelPerbaiki = targetPetugas
+                ? 'Isi petugas Jumat'
+                : targetInventaris
+                  ? 'Buka inventaris'
+                  : 'Periksa jadwal'
               return (
                 <Alert
                   key={p.kode}
-                  variant={targetPetugas ? 'warning' : 'destructive'}
+                  variant={
+                    targetPetugas || p.kode === 'inventaris-servis-jatuh-tempo'
+                      ? 'warning'
+                      : 'destructive'
+                  }
                   className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex items-start gap-2.5">
@@ -376,13 +394,7 @@ export default async function BerandaAdminPage({
                       size="sm"
                       className="min-h-11 shrink-0 bg-card text-foreground"
                     >
-                      <Link
-                        href={
-                          targetPetugas ? '/admin/petugas' : '/admin/jadwal'
-                        }
-                      >
-                        {targetPetugas ? 'Isi petugas Jumat' : 'Periksa jadwal'}
-                      </Link>
+                      <Link href={hrefPerbaiki}>{labelPerbaiki}</Link>
                     </Button>
                   )}
                 </Alert>

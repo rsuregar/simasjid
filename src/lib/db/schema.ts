@@ -508,4 +508,140 @@ export const tvPerintah = pgTable(
 
 export type TvPerintah = typeof tvPerintah.$inferSelect
 
+export const inventarisBarang = pgTable(
+  'inventaris_barang',
+  {
+    id: serial('id').primaryKey(),
+    masjidId: integer('masjid_id')
+      .notNull()
+      .default(1)
+      .references(() => masjid.id, { onDelete: 'cascade' }),
+    kode: text('kode').notNull(),
+    nama: text('nama').notNull(),
+    kategori: text('kategori').notNull().default('lainnya'),
+    jumlah: integer('jumlah').notNull().default(1),
+    satuan: text('satuan').notNull().default('unit'),
+    kondisi: text('kondisi').notNull().default('baik'),
+    lokasi: text('lokasi').notNull().default(''),
+    sumber: text('sumber').notNull().default('kas'),
+    tanggalPerolehan: date('tanggal_perolehan', { mode: 'string' }),
+    nilaiEstimasi: bigint('nilai_estimasi', { mode: 'number' }),
+    fotoUrl: text('foto_url'),
+    catatan: text('catatan'),
+    dibuatOleh: text('dibuat_oleh').notNull(),
+    dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    diperbaruiPada: timestamp('diperbarui_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    diarsipkanPada: timestamp('diarsipkan_pada', { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex('inventaris_barang_masjid_kode_unik').on(t.masjidId, t.kode),
+    index('inventaris_barang_masjid_idx').on(t.masjidId, t.diarsipkanPada),
+    check('inventaris_barang_jumlah_check', sql`${t.jumlah} >= 1`),
+    check(
+      'inventaris_barang_kategori_check',
+      sql`${t.kategori} in ('elektronik', 'pendingin', 'karpet_ibadah', 'jenazah', 'mushaf_buku', 'kebersihan', 'perabot', 'lainnya')`,
+    ),
+    check(
+      'inventaris_barang_kondisi_check',
+      sql`${t.kondisi} in ('baik', 'perlu_perbaikan', 'rusak', 'hilang')`,
+    ),
+    check(
+      'inventaris_barang_sumber_check',
+      sql`${t.sumber} in ('kas', 'wakaf', 'hibah', 'lainnya')`,
+    ),
+  ],
+)
+
+export type InventarisBarang = typeof inventarisBarang.$inferSelect
+
+export const inventarisPeminjaman = pgTable(
+  'inventaris_peminjaman',
+  {
+    id: serial('id').primaryKey(),
+    masjidId: integer('masjid_id')
+      .notNull()
+      .default(1)
+      .references(() => masjid.id, { onDelete: 'cascade' }),
+    barangId: integer('barang_id')
+      .notNull()
+      .references(() => inventarisBarang.id, { onDelete: 'cascade' }),
+    peminjamNama: text('peminjam_nama').notNull(),
+    peminjamKontak: text('peminjam_kontak'),
+    jumlah: integer('jumlah').notNull().default(1),
+    tanggalPinjam: date('tanggal_pinjam', { mode: 'string' }).notNull(),
+    jatuhTempoKembali: date('jatuh_tempo_kembali', { mode: 'string' }),
+    keperluan: text('keperluan'),
+    status: text('status').notNull().default('dipinjam'),
+    dikembalikanPada: timestamp('dikembalikan_pada', { withTimezone: true }),
+    kondisiKembali: text('kondisi_kembali'),
+    catatanKembali: text('catatan_kembali'),
+    dicatatOleh: text('dicatat_oleh').notNull(),
+    dicatatOlehNama: text('dicatat_oleh_nama').notNull(),
+    dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index('inventaris_peminjaman_masjid_status_idx').on(
+      t.masjidId,
+      t.status,
+      t.jatuhTempoKembali,
+    ),
+    index('inventaris_peminjaman_barang_idx').on(t.barangId, t.status),
+    check('inventaris_peminjaman_jumlah_check', sql`${t.jumlah} >= 1`),
+    check(
+      'inventaris_peminjaman_status_check',
+      sql`${t.status} in ('dipinjam', 'kembali', 'batal')`,
+    ),
+    check(
+      'inventaris_peminjaman_kondisi_kembali_check',
+      sql`${t.kondisiKembali} is null or ${t.kondisiKembali} in ('baik', 'perlu_perbaikan', 'rusak', 'hilang')`,
+    ),
+  ],
+)
+
+export type InventarisPeminjaman = typeof inventarisPeminjaman.$inferSelect
+
+export const inventarisPerawatan = pgTable(
+  'inventaris_perawatan',
+  {
+    id: serial('id').primaryKey(),
+    masjidId: integer('masjid_id')
+      .notNull()
+      .default(1)
+      .references(() => masjid.id, { onDelete: 'cascade' }),
+    barangId: integer('barang_id')
+      .notNull()
+      .references(() => inventarisBarang.id, { onDelete: 'cascade' }),
+    judul: text('judul').notNull(),
+    tanggalServis: date('tanggal_servis', { mode: 'string' }).notNull(),
+    jadwalBerikutnya: date('jadwal_berikutnya', { mode: 'string' }),
+    biaya: bigint('biaya', { mode: 'number' }),
+    pelaksana: text('pelaksana'),
+    catatan: text('catatan'),
+    dicatatOleh: text('dicatat_oleh').notNull(),
+    dicatatOlehNama: text('dicatat_oleh_nama').notNull(),
+    dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index('inventaris_perawatan_masjid_jadwal_idx').on(
+      t.masjidId,
+      t.jadwalBerikutnya,
+    ),
+    index('inventaris_perawatan_barang_idx').on(t.barangId, t.tanggalServis),
+    check(
+      'inventaris_perawatan_biaya_check',
+      sql`${t.biaya} is null or ${t.biaya} >= 0`,
+    ),
+  ],
+)
+
+export type InventarisPerawatan = typeof inventarisPerawatan.$inferSelect
+
 export * from './auth-schema'

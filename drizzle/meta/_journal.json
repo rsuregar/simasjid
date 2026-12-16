@@ -78,6 +78,13 @@
       "when": 1797419900000,
       "tag": "0010_murottal_karousel",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797431000000,
+      "tag": "0011_inventaris",
+      "breakpoints": true
     }
   ]
 }

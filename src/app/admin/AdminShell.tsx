@@ -13,6 +13,7 @@ import {
   Menu,
   MonitorPlay,
   MoreHorizontal,
+  Package,
   QrCode,
   Radio,
   Settings,
@@ -55,12 +56,13 @@ export type RuteAdmin =
   | '/admin/pengumuman'
   | '/admin/kas'
   | '/admin/qris'
+  | '/admin/inventaris'
   | '/admin/jadwal'
   | '/admin/pengaturan'
   | '/admin/masjid'
   | '/admin/bantuan'
 
-type GrupMenu = 'ringkasan' | 'konten' | 'keuangan' | 'sistem'
+type GrupMenu = 'ringkasan' | 'konten' | 'keuangan' | 'operasional' | 'sistem'
 
 type ItemMenu = {
   href: RuteAdmin
@@ -75,6 +77,7 @@ const URUTAN_GRUP: readonly { id: GrupMenu; label: string }[] = [
   { id: 'ringkasan', label: 'Ringkasan' },
   { id: 'konten', label: 'Layar & Konten TV' },
   { id: 'keuangan', label: 'Keuangan' },
+  { id: 'operasional', label: 'Operasional & Aset' },
   { id: 'sistem', label: 'Sistem' },
 ]
 
@@ -135,6 +138,13 @@ const DAFTAR_MENU: readonly ItemMenu[] = [
     icon: QrCode,
     peran: ['admin', 'bendahara'],
     grup: 'keuangan',
+  },
+  {
+    href: '/admin/inventaris',
+    label: 'Inventaris',
+    icon: Package,
+    peran: ['admin', 'editor'],
+    grup: 'operasional',
   },
   {
     href: '/admin/jadwal',

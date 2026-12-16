@@ -6,6 +6,7 @@ export const KATEGORI_UPLOAD = [
   'qris',
   'foto-tema',
   'thumbnail-tema',
+  'inventaris',
 ] as const
 
 export type KategoriUpload = (typeof KATEGORI_UPLOAD)[number]
@@ -28,6 +29,7 @@ const BATAS_UKURAN_BYTE: Record<KategoriUpload, number> = {
   poster: 1024 * 1024,
   'foto-tema': 1024 * 1024,
   'thumbnail-tema': 1024 * 1024,
+  inventaris: 1024 * 1024,
 }
 
 const NAMA_BERKAS_AMAN = /^[a-zA-Z0-9._-]+$/

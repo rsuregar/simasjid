@@ -1,6 +1,16 @@
-import { and, eq, gte, lte } from 'drizzle-orm'
+import { and, eq, gte, isNull, lt, lte } from 'drizzle-orm'
 import type { Db } from '#/lib/db/types'
-import { jadwalSalat, petugasJumat } from '#/lib/db/schema'
+import {
+  inventarisBarang,
+  inventarisPeminjaman,
+  inventarisPerawatan,
+  jadwalSalat,
+  petugasJumat,
+} from '#/lib/db/schema'
+import {
+  JENDELA_PENGINGAT_SERVIS_HARI,
+  hitungServisAktifPerBarang,
+} from '#/lib/inventaris/baca'
 import { bacaMasjid } from '#/lib/masjid/repo'
 import { tambahHari, tanggalDiZona } from '#/lib/waktu/zona'
 import type { ZonaWaktu } from '#/lib/waktu/zona'
@@ -9,6 +19,8 @@ export type KodePeringatan =
   | 'jadwal-cadangan'
   | 'sinkron-gagal'
   | 'petugas-jumat-kosong'
+  | 'inventaris-pinjaman-terlambat'
+  | 'inventaris-servis-jatuh-tempo'
 
 export type Peringatan = {
   kode: KodePeringatan
@@ -93,6 +105,61 @@ export async function daftarPeringatan(
         pesan: 'Petugas Jumat ini belum diisi',
       })
     }
+  }
+
+  const [pinjamTerlambat, barangAktif, semuaPerawatan] = await Promise.all([
+    db
+      .select({ id: inventarisPeminjaman.id })
+      .from(inventarisPeminjaman)
+      .where(
+        and(
+          eq(inventarisPeminjaman.masjidId, m.id),
+          eq(inventarisPeminjaman.status, 'dipinjam'),
+          lt(inventarisPeminjaman.jatuhTempoKembali, hariIni),
+        ),
+      ),
+    db
+      .select({ id: inventarisBarang.id })
+      .from(inventarisBarang)
+      .where(
+        and(
+          eq(inventarisBarang.masjidId, m.id),
+          isNull(inventarisBarang.diarsipkanPada),
+        ),
+      ),
+    db
+      .select({
+        barangId: inventarisPerawatan.barangId,
+        tanggalServis: inventarisPerawatan.tanggalServis,
+        jadwalBerikutnya: inventarisPerawatan.jadwalBerikutnya,
+      })
+      .from(inventarisPerawatan)
+      .where(eq(inventarisPerawatan.masjidId, m.id)),
+  ])
+
+  if (pinjamTerlambat.length > 0) {
+    hasil.push({
+      kode: 'inventaris-pinjaman-terlambat',
+      pesan: `${pinjamTerlambat.length} peminjaman inventaris melewati jatuh tempo pengembalian`,
+    })
+  }
+
+  const aktifIds = new Set(barangAktif.map((b) => b.id))
+  const batasServis = tambahHari(hariIni, JENDELA_PENGINGAT_SERVIS_HARI)
+  const servisPerBarang = hitungServisAktifPerBarang(
+    semuaPerawatan.filter((p) => aktifIds.has(p.barangId)),
+  )
+  let jumlahServisJatuhTempo = 0
+  for (const info of servisPerBarang.values()) {
+    if (info.servisBerikutnya && info.servisBerikutnya <= batasServis) {
+      jumlahServisJatuhTempo += 1
+    }
+  }
+  if (jumlahServisJatuhTempo > 0) {
+    hasil.push({
+      kode: 'inventaris-servis-jatuh-tempo',
+      pesan: `${jumlahServisJatuhTempo} barang inventaris mendekati atau melewati jadwal perawatan berkala`,
+    })
   }
 
   return hasil
