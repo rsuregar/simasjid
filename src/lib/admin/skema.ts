@@ -118,3 +118,11 @@ export const SkemaKecepatanTicker = z.object({
 })
 
 export type InputKecepatanTicker = z.infer<typeof SkemaKecepatanTicker>
+
+export const SkemaTampilkanKas = z.object({
+  tampilkan: z.boolean({
+    error: 'Status tampilkan kas publik tidak valid',
+  }),
+})
+
+export type InputTampilkanKas = z.infer<typeof SkemaTampilkanKas>

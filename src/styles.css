@@ -5,6 +5,9 @@
 @import '@fontsource/plus-jakarta-sans/600.css';
 @import '@fontsource/plus-jakarta-sans/700.css';
 @import '@fontsource/plus-jakarta-sans/800.css';
+@import '@fontsource/source-serif-4/400.css';
+@import '@fontsource/source-serif-4/600.css';
+@import '@fontsource/source-serif-4/700.css';
 @import '@fontsource/amiri/400.css';
 @import '@fontsource/amiri/700.css';
 
@@ -52,30 +55,72 @@ body {
   margin: 0;
 }
 
-/* Tema shadcn/ui bawaan (neutral). Hanya dipakai halaman admin/setup/masuk. */
+/* Sistem desain Pualam & Zaitun untuk portal publik, admin, masuk, dan setup. */
 :root {
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --surface-canvas: #f5f4ee;
+  --surface-card: #ffffff;
+  --surface-subtle: #eceae2;
+  --surface-sidebar: #132b20;
+  --surface-sidebar-hover: #1b3c2d;
+  --surface-sidebar-active: #214d39;
+  --surface-hero-start: #153527;
+  --surface-hero-end: #0e231a;
+  --text-primary: #15201b;
+  --text-secondary: #47554d;
+  --text-muted: #5e6d65;
+  --text-on-dark: #f4f1e8;
+  --text-on-dark-muted: #b7c8bf;
+  --brand-primary: #185c3e;
+  --brand-primary-hover: #124830;
+  --brand-primary-soft: #e7f3ec;
+  --accent-brass: #c99b45;
+  --accent-brass-text: #825d15;
+  --accent-brass-soft: #fbf4e4;
+  --accent-brass-border: #e8d4a6;
+  --border-default: #dfe2da;
+  --border-strong: #c4cac0;
+  --border-dark: #274b3b;
+  --semantic-masuk-fg: #146c43;
+  --semantic-masuk-bg: #e8f7ef;
+  --semantic-masuk-border: #b6e3cc;
+  --semantic-keluar-fg: #b42318;
+  --semantic-keluar-bg: #fef0ee;
+  --semantic-keluar-border: #f7c6c0;
+  --semantic-pindah-fg: #1d4ed8;
+  --semantic-pindah-bg: #edf3ff;
+  --semantic-pindah-border: #c3d7fe;
+  --semantic-warning-fg: #8a5300;
+  --semantic-warning-bg: #fef7e6;
+  --semantic-warning-border: #f2d49b;
+  --semantic-danger-fg: #b42318;
+  --semantic-danger-bg: #fef2f2;
+  --semantic-danger-border: #f5c2c0;
+
+  /* Pemetaan variabel shadcn/ui ke token Pualam & Zaitun. */
+  --background: var(--surface-canvas);
+  --foreground: var(--text-primary);
+  --card: var(--surface-card);
+  --card-foreground: var(--text-primary);
+  --popover: var(--surface-card);
+  --popover-foreground: var(--text-primary);
+  --primary: var(--brand-primary);
+  --primary-foreground: #ffffff;
+  --secondary: var(--surface-subtle);
+  --secondary-foreground: var(--text-primary);
+  --muted: var(--surface-subtle);
+  --muted-foreground: var(--text-muted);
+  --accent: var(--brand-primary-soft);
+  --accent-foreground: var(--text-primary);
+  --destructive: var(--semantic-danger-fg);
+  --border: var(--border-default);
+  --input: var(--border-default);
+  --ring: var(--brand-primary);
 }
 
 @theme inline {
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Source Serif 4', Georgia, serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -98,6 +143,24 @@ body {
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-sidebar: var(--surface-sidebar);
+  --color-sidebar-foreground: var(--text-on-dark);
+  --color-sidebar-muted: var(--text-on-dark-muted);
+  --color-sidebar-accent: var(--surface-sidebar-active);
+  --color-sidebar-hover: var(--surface-sidebar-hover);
+  --color-sidebar-border: var(--border-dark);
+  --color-brass: var(--accent-brass);
+  --color-brass-text: var(--accent-brass-text);
+  --color-brass-soft: var(--accent-brass-soft);
+  --color-brass-border: var(--accent-brass-border);
+  --color-masuk: var(--semantic-masuk-fg);
+  --color-masuk-bg: var(--semantic-masuk-bg);
+  --color-keluar: var(--semantic-keluar-fg);
+  --color-keluar-bg: var(--semantic-keluar-bg);
+  --color-pindah: var(--semantic-pindah-fg);
+  --color-pindah-bg: var(--semantic-pindah-bg);
+  --color-warning: var(--semantic-warning-fg);
+  --color-warning-bg: var(--semantic-warning-bg);
 }
 
 @layer base {
@@ -105,7 +168,7 @@ body {
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background font-sans text-foreground antialiased;
   }
 }
 

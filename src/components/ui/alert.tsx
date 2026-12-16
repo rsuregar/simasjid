@@ -8,9 +8,13 @@ const alertVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-card text-card-foreground',
+        default: 'border-border bg-card text-card-foreground',
         destructive:
-          'border-red-300 bg-red-50 text-red-800 *:data-[slot=alert-description]:text-red-800 [&>svg]:text-current',
+          'border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-bg)] text-[var(--semantic-danger-fg)] *:data-[slot=alert-description]:text-[var(--semantic-danger-fg)] [&>svg]:text-current',
+        warning:
+          'border-[var(--semantic-warning-border)] bg-[var(--semantic-warning-bg)] text-[var(--semantic-warning-fg)] *:data-[slot=alert-description]:text-[var(--semantic-warning-fg)] [&>svg]:text-current',
+        success:
+          'border-[var(--semantic-masuk-border)] bg-[var(--semantic-masuk-bg)] text-[var(--semantic-masuk-fg)] *:data-[slot=alert-description]:text-[var(--semantic-masuk-fg)] [&>svg]:text-current',
       },
     },
     defaultVariants: {

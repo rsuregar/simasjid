@@ -9,6 +9,7 @@ import {
   jalankanSimpanKecepatanTicker,
   jalankanSimpanPengaturanSuara,
   jalankanSimpanProfilMasjid,
+  jalankanSimpanTampilkanKas,
   jalankanSimpanTema,
   jalankanSimpanTemaThumbnail,
 } from '#/lib/admin/aksi'
@@ -160,6 +161,22 @@ export async function simpanKecepatanTickerAction(
     return {
       ok: false,
       error: pesanGalat(err, 'Gagal menyimpan kecepatan teks berjalan'),
+    }
+  }
+}
+
+export async function simpanTampilkanKasAction(
+  input: unknown,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const auth = await sesiAdminAtauError()
+  if (!auth.ok) return { ok: false, error: auth.error }
+  try {
+    await jalankanSimpanTampilkanKas(db, auth.pengguna, input)
+    return { ok: true }
+  } catch (err) {
+    return {
+      ok: false,
+      error: pesanGalat(err, 'Gagal menyimpan pengaturan kas publik'),
     }
   }
 }

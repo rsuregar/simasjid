@@ -18,13 +18,15 @@ import { hitungJadwal } from '#/lib/jadwal/hitung'
 import { terapkanKoreksi } from '#/lib/jadwal/koreksi'
 import type { IqamahMenit, JadwalHari } from '#/lib/jadwal/types'
 import { bacaMasjid } from '#/lib/masjid/repo'
+import { ringkasanKasTv } from '#/lib/kas/publik'
+import type { TvKas } from '#/lib/kas/publik'
 import { cariHariBesarTerdekat } from '#/lib/waktu/hari-besar'
 import type { HariBesarIslam } from '#/lib/waktu/hari-besar'
 import { tambahHari, tanggalDiZona } from '#/lib/waktu/zona'
 import type { ZonaWaktu } from '#/lib/waktu/zona'
 
 export { NAMA_TEMA }
-export type { NamaTema }
+export type { NamaTema, TvKas }
 
 /** Hari ini + 35 hari. */
 export const HARI_SNAPSHOT = 36
@@ -148,6 +150,7 @@ export type TvSnapshot = {
   }
   siaran?: TvSiaranItem[]
   hariBesar?: TvHariBesar | null
+  kas?: TvKas | null
 }
 
 const jadiTema = (v: string): NamaTema =>
@@ -219,13 +222,13 @@ export async function buatSnapshot(
   }
 
   const petugasJumatRow = jumatTanggal
-    ? (
+    ? ((
         await db
           .select()
           .from(petugasJumat)
           .where(eq(petugasJumat.tanggal, jumatTanggal))
           .limit(1)
-      ).at(0) ?? null
+      ).at(0) ?? null)
     : null
 
   const agendaRows = await db
@@ -316,8 +319,8 @@ export async function buatSnapshot(
       (k.daftar.length > 0 || (!k.url && k.suratNomor)),
   )
   let ambilAudioFallback:
-    | ((suratNomor: number, qariId: string) => Promise<string | null>)
-    | null = null
+    ((suratNomor: number, qariId: string) => Promise<string | null>) | null =
+    null
   if (butuhFallbackMurottal) {
     try {
       const { ambilInfoMurottal } = await import('#/lib/equran/ayat-doa')
@@ -368,7 +371,10 @@ export async function buatSnapshot(
     })),
   )
 
-  const hariBesar = cariHariBesarTerdekat(hariIni, m.koreksiHijriah)
+  const [hariBesar, hasilKas] = await Promise.all([
+    Promise.resolve(cariHariBesarTerdekat(hariIni, m.koreksiHijriah)),
+    ringkasanKasTv(db, nowMs),
+  ])
 
   const waktuData = [
     m.dibuatPada,
@@ -376,6 +382,7 @@ export async function buatSnapshot(
     m.qrisDiperbaruiPada,
     r?.diambilPada,
     petugasJumatRow?.diperbaruiPada,
+    hasilKas.terakhirDiubah,
     ...baris.map((b) => b.diambilPada),
     ...agendaRows.map((a) => a.dibuatPada),
     ...tayanganRows.map((t) => t.dibuatPada),
@@ -443,5 +450,6 @@ export async function buatSnapshot(
     },
     siaran: siaranItems,
     hariBesar,
+    kas: hasilKas.kas,
   }
 }

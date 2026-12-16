@@ -1,6 +1,8 @@
 'use client'
 
+import { Check, CheckCircle2, MapPin, AlertCircle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { LogoSiMasjid } from '#/components/LogoSiMasjid'
 import { useWilayahQuery } from '#/hooks/useWilayahQuery'
 import { SkemaSetup } from '#/lib/setup/skema'
 import { zonaDariProvinsi } from '#/lib/waktu/zona'
@@ -34,7 +36,7 @@ const LABEL_ZONA: Record<ZonaWaktu, string> = {
 }
 
 const kelasSelect =
-  'h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm dark:bg-input/30'
+  'min-h-11 w-full rounded-md border border-input bg-card px-3 py-2 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm'
 
 const angka = (s: string) =>
   s.trim() === '' ? NaN : Number(s.replace(',', '.'))
@@ -176,217 +178,308 @@ export function SetupClient() {
   const sebagaiInput = provinsiGagal || kabkotaGagal
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <p className="text-sm text-muted-foreground">
+    <main className="min-h-screen bg-background px-4 py-8 sm:px-6">
+      <div className="mx-auto max-w-3xl space-y-6">
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <LogoSiMasjid size={36} />
+            <span className="font-serif text-lg font-bold tracking-tight text-foreground">
+              Pengaturan awal SiMasjid
+            </span>
+          </div>
+          <span className="rounded-full border border-border bg-accent px-3 py-1 text-xs font-semibold text-primary">
             Langkah {langkah + 1} dari 3
-          </p>
-          <CardTitle>
-            <h1 ref={judul} tabIndex={-1} className="text-xl outline-none">
-              {JUDUL[langkah]}
-            </h1>
-          </CardTitle>
-          <CardDescription>
-            {langkah === 0 &&
-              'Akun ini menjadi admin pertama dan satu-satunya dari setup'}
-            {langkah === 1 && 'Nama dan alamat tampil di layar TV'}
-            {langkah === 2 && 'Dipakai untuk mengambil jadwal salat'}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={kirim} noValidate className="grid gap-4">
-            {galat && (
-              <Alert
-                variant="destructive"
-                ref={pesan}
-                tabIndex={-1}
-                className="outline-none focus-visible:ring-2"
+          </span>
+        </header>
+
+        <ol
+          aria-label="Tahapan pengaturan awal"
+          className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-card p-3 shadow-xs sm:gap-4 sm:px-5"
+        >
+          {JUDUL.map((namaLangkah, idx) => {
+            const selesai = idx < langkah
+            const aktif = idx === langkah
+            return (
+              <li
+                key={namaLangkah}
+                aria-current={aktif ? 'step' : undefined}
+                className="flex items-center gap-2 text-xs sm:text-sm"
               >
-                <AlertDescription>{galat}</AlertDescription>
-              </Alert>
-            )}
-
-            {langkah === 0 && (
-              <>
-                <Kolom id="nama" label="Nama lengkap">
-                  <Input
-                    id="nama"
-                    autoComplete="name"
-                    required
-                    value={f.nama}
-                    onChange={ubah('nama')}
-                  />
-                </Kolom>
-                <Kolom id="email" label="Email">
-                  <Input
-                    id="email"
-                    type="email"
-                    autoComplete="email"
-                    required
-                    value={f.email}
-                    onChange={ubah('email')}
-                  />
-                </Kolom>
-                <Kolom id="kata-sandi" label="Kata sandi (minimal 10 karakter)">
-                  <Input
-                    id="kata-sandi"
-                    type="password"
-                    autoComplete="new-password"
-                    required
-                    value={f.kataSandi}
-                    onChange={ubah('kataSandi')}
-                  />
-                </Kolom>
-              </>
-            )}
-
-            {langkah === 1 && (
-              <>
-                <Kolom id="nama-masjid" label="Nama masjid">
-                  <Input
-                    id="nama-masjid"
-                    required
-                    value={f.namaMasjid}
-                    onChange={ubah('namaMasjid')}
-                  />
-                </Kolom>
-                <Kolom id="alamat" label="Alamat">
-                  <Input
-                    id="alamat"
-                    autoComplete="street-address"
-                    required
-                    value={f.alamat}
-                    onChange={ubah('alamat')}
-                  />
-                </Kolom>
-              </>
-            )}
-
-            {langkah === 2 && (
-              <>
-                {sebagaiInput && (
-                  <Alert>
-                    <AlertDescription>{PESAN_DAFTAR_GAGAL}</AlertDescription>
-                  </Alert>
-                )}
-                <Kolom id="provinsi" label="Provinsi">
-                  {provinsiGagal ? (
-                    <Input
-                      id="provinsi"
-                      value={f.provinsi}
-                      onChange={(e) => pilihProvinsi(e.target.value)}
-                    />
-                  ) : (
-                    <select
-                      id="provinsi"
-                      className={kelasSelect}
-                      disabled={provinsi === null}
-                      value={f.provinsi}
-                      onChange={(e) => pilihProvinsi(e.target.value)}
-                    >
-                      <option value="">
-                        {provinsi === null
-                          ? 'Memuat daftar…'
-                          : 'Pilih provinsi'}
-                      </option>
-                      {(provinsi ?? []).map((p) => (
-                        <option key={p}>{p}</option>
-                      ))}
-                    </select>
-                  )}
-                </Kolom>
-                <Kolom id="kabkota" label="Kabupaten atau kota">
-                  {provinsiGagal || kabkotaGagal ? (
-                    <Input
-                      id="kabkota"
-                      value={f.kabkota}
-                      onChange={ubah('kabkota')}
-                    />
-                  ) : (
-                    <select
-                      id="kabkota"
-                      className={kelasSelect}
-                      disabled={kabkota.length === 0}
-                      value={f.kabkota}
-                      onChange={ubah('kabkota')}
-                    >
-                      <option value="">Pilih kabupaten atau kota</option>
-                      {kabkota.map((k) => (
-                        <option key={k}>{k}</option>
-                      ))}
-                    </select>
-                  )}
-                </Kolom>
-                <div className="grid grid-cols-2 gap-4">
-                  <Kolom id="lat" label="Lintang">
-                    <Input
-                      id="lat"
-                      inputMode="decimal"
-                      required
-                      value={f.lat}
-                      onChange={ubah('lat')}
-                    />
-                  </Kolom>
-                  <Kolom id="lng" label="Bujur">
-                    <Input
-                      id="lng"
-                      inputMode="decimal"
-                      required
-                      value={f.lng}
-                      onChange={ubah('lng')}
-                    />
-                  </Kolom>
-                </div>
-                <div className="grid gap-1">
-                  <Button type="button" variant="outline" onClick={pakaiLokasi}>
-                    Pakai lokasi saya
-                  </Button>
-                  {infoLokasi && (
-                    <p role="status" className="text-sm text-muted-foreground">
-                      {infoLokasi}
-                    </p>
-                  )}
-                </div>
-                <Kolom id="zona" label="Zona waktu">
-                  <select
-                    id="zona"
-                    className={kelasSelect}
-                    value={f.zonaWaktu}
-                    onChange={ubah('zonaWaktu')}
-                  >
-                    {ZONA.map((z) => (
-                      <option key={z} value={z}>
-                        {LABEL_ZONA[z]}
-                      </option>
-                    ))}
-                  </select>
-                </Kolom>
-              </>
-            )}
-
-            <div className="flex justify-between gap-2">
-              {langkah > 0 ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    setGalat(null)
-                    setLangkah(langkah - 1)
-                  }}
+                <span
+                  aria-hidden="true"
+                  className={
+                    selesai
+                      ? 'flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground'
+                      : aktif
+                        ? 'flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-brass bg-sidebar text-xs font-bold text-sidebar-foreground'
+                        : 'flex size-7 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-xs font-semibold text-muted-foreground'
+                  }
                 >
-                  Kembali
-                </Button>
-              ) : (
-                <span />
+                  {selesai ? <Check className="size-3.5" /> : idx + 1}
+                </span>
+                <span
+                  className={
+                    aktif
+                      ? 'truncate font-semibold text-foreground'
+                      : selesai
+                        ? 'truncate font-medium text-foreground'
+                        : 'truncate text-muted-foreground'
+                  }
+                >
+                  {idx + 1}. {namaLangkah}
+                </span>
+              </li>
+            )
+          })}
+        </ol>
+
+        <Card className="mx-auto w-full max-w-xl shadow-sm">
+          <CardHeader>
+            <CardTitle>
+              <h1
+                ref={judul}
+                tabIndex={-1}
+                className="font-serif text-2xl font-bold tracking-tight outline-none"
+              >
+                {JUDUL[langkah]}
+              </h1>
+            </CardTitle>
+            <CardDescription>
+              {langkah === 0 &&
+                'Akun ini menjadi admin pertama dan satu-satunya dari setup'}
+              {langkah === 1 && 'Nama dan alamat tampil di layar TV'}
+              {langkah === 2 &&
+                'Dipakai untuk mengambil jadwal salat otomatis dari Kemenag RI sesuai kota/kabupaten masjid.'}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={kirim} noValidate className="grid gap-4">
+              {galat && (
+                <Alert
+                  variant="destructive"
+                  ref={pesan}
+                  tabIndex={-1}
+                  className="outline-none focus-visible:ring-2"
+                >
+                  <AlertCircle className="size-4" aria-hidden="true" />
+                  <AlertDescription>{galat}</AlertDescription>
+                </Alert>
               )}
-              <Button type="submit" disabled={memproses}>
-                {langkah < 2 ? 'Lanjutkan' : 'Selesaikan setup'}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+
+              {langkah === 0 && (
+                <>
+                  <Kolom id="nama" label="Nama lengkap">
+                    <Input
+                      id="nama"
+                      autoComplete="name"
+                      required
+                      className="min-h-11"
+                      value={f.nama}
+                      onChange={ubah('nama')}
+                    />
+                  </Kolom>
+                  <Kolom id="email" label="Email">
+                    <Input
+                      id="email"
+                      type="email"
+                      autoComplete="email"
+                      required
+                      className="min-h-11"
+                      value={f.email}
+                      onChange={ubah('email')}
+                    />
+                  </Kolom>
+                  <Kolom
+                    id="kata-sandi"
+                    label="Kata sandi (minimal 10 karakter)"
+                  >
+                    <Input
+                      id="kata-sandi"
+                      type="password"
+                      autoComplete="new-password"
+                      required
+                      className="min-h-11"
+                      value={f.kataSandi}
+                      onChange={ubah('kataSandi')}
+                    />
+                  </Kolom>
+                </>
+              )}
+
+              {langkah === 1 && (
+                <>
+                  <Kolom id="nama-masjid" label="Nama masjid">
+                    <Input
+                      id="nama-masjid"
+                      required
+                      className="min-h-11"
+                      value={f.namaMasjid}
+                      onChange={ubah('namaMasjid')}
+                    />
+                  </Kolom>
+                  <Kolom id="alamat" label="Alamat">
+                    <Input
+                      id="alamat"
+                      autoComplete="street-address"
+                      required
+                      className="min-h-11"
+                      value={f.alamat}
+                      onChange={ubah('alamat')}
+                    />
+                  </Kolom>
+                </>
+              )}
+
+              {langkah === 2 && (
+                <>
+                  {sebagaiInput && (
+                    <Alert variant="warning">
+                      <AlertCircle className="size-4" aria-hidden="true" />
+                      <AlertDescription>{PESAN_DAFTAR_GAGAL}</AlertDescription>
+                    </Alert>
+                  )}
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Kolom id="provinsi" label="Provinsi">
+                      {provinsiGagal ? (
+                        <Input
+                          id="provinsi"
+                          className="min-h-11"
+                          value={f.provinsi}
+                          onChange={(e) => pilihProvinsi(e.target.value)}
+                        />
+                      ) : (
+                        <select
+                          id="provinsi"
+                          className={kelasSelect}
+                          disabled={provinsi === null}
+                          value={f.provinsi}
+                          onChange={(e) => pilihProvinsi(e.target.value)}
+                        >
+                          <option value="">
+                            {provinsi === null
+                              ? 'Memuat daftar…'
+                              : 'Pilih provinsi'}
+                          </option>
+                          {(provinsi ?? []).map((p) => (
+                            <option key={p}>{p}</option>
+                          ))}
+                        </select>
+                      )}
+                    </Kolom>
+                    <Kolom id="kabkota" label="Kabupaten atau kota">
+                      {provinsiGagal || kabkotaGagal ? (
+                        <Input
+                          id="kabkota"
+                          className="min-h-11"
+                          value={f.kabkota}
+                          onChange={ubah('kabkota')}
+                        />
+                      ) : (
+                        <select
+                          id="kabkota"
+                          className={kelasSelect}
+                          disabled={kabkota.length === 0}
+                          value={f.kabkota}
+                          onChange={ubah('kabkota')}
+                        >
+                          <option value="">Pilih kabupaten atau kota</option>
+                          {kabkota.map((k) => (
+                            <option key={k}>{k}</option>
+                          ))}
+                        </select>
+                      )}
+                    </Kolom>
+                  </div>
+                  <div className="grid gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-11 w-full"
+                      onClick={pakaiLokasi}
+                    >
+                      <MapPin className="size-4" aria-hidden="true" />
+                      <span>Pakai lokasi saya</span>
+                    </Button>
+                    {infoLokasi && (
+                      <div
+                        role="status"
+                        className="flex items-center gap-2 rounded-lg border border-[var(--semantic-masuk-border)] bg-[var(--semantic-masuk-bg)] px-3 py-2 text-sm text-[var(--semantic-masuk-fg)]"
+                      >
+                        <CheckCircle2
+                          className="size-4 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>{infoLokasi}</span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <Kolom id="lat" label="Lintang">
+                      <Input
+                        id="lat"
+                        inputMode="decimal"
+                        required
+                        className="min-h-11 tabular-nums"
+                        value={f.lat}
+                        onChange={ubah('lat')}
+                      />
+                    </Kolom>
+                    <Kolom id="lng" label="Bujur">
+                      <Input
+                        id="lng"
+                        inputMode="decimal"
+                        required
+                        className="min-h-11 tabular-nums"
+                        value={f.lng}
+                        onChange={ubah('lng')}
+                      />
+                    </Kolom>
+                  </div>
+                  <Kolom id="zona" label="Zona waktu">
+                    <select
+                      id="zona"
+                      className={kelasSelect}
+                      value={f.zonaWaktu}
+                      onChange={ubah('zonaWaktu')}
+                    >
+                      {ZONA.map((z) => (
+                        <option key={z} value={z}>
+                          {LABEL_ZONA[z]}
+                        </option>
+                      ))}
+                    </select>
+                  </Kolom>
+                </>
+              )}
+
+              <div className="flex justify-between gap-2 pt-2">
+                {langkah > 0 ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-11 px-5"
+                    onClick={() => {
+                      setGalat(null)
+                      setLangkah(langkah - 1)
+                    }}
+                  >
+                    Kembali
+                  </Button>
+                ) : (
+                  <span />
+                )}
+                <Button
+                  type="submit"
+                  className="min-h-11 px-6"
+                  disabled={memproses}
+                >
+                  {langkah < 2 ? 'Lanjutkan' : 'Selesaikan setup'}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
     </main>
   )
 }

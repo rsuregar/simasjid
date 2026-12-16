@@ -4,8 +4,11 @@ import { drizzle as drizzlePglite } from 'drizzle-orm/pglite'
 import { migrate as migratePglite } from 'drizzle-orm/pglite/migrator'
 import { drizzle as drizzlePg } from 'drizzle-orm/postgres-js'
 import { migrate as migratePg } from 'drizzle-orm/postgres-js/migrator'
+import { eq } from 'drizzle-orm'
 import postgres from 'postgres'
 import * as schema from '#/lib/db/schema'
+import { user } from '#/lib/db/auth-schema'
+import { buatPengguna } from '#/lib/auth/auth'
 import { hitungJadwal } from '#/lib/jadwal/hitung'
 import type { EquranClient } from '#/lib/jadwal/sinkron'
 import { selesaikanSetup, sudahSetup } from '#/lib/setup/setup'
@@ -22,6 +25,24 @@ const DATA_SETUP: InputSetup = {
   lat: -5.147665,
   lng: 119.432732,
   zonaWaktu: 'Asia/Makassar',
+}
+
+const DATA_BENDAHARA = {
+  nama: 'Bendahara Uji',
+  email: 'bendahara@simasjid.test',
+  kataSandi: 'sandi-bendahara-e2e-1',
+  peran: ['bendahara'] as 'bendahara'[],
+}
+
+async function pastikanBendahara(db: Parameters<typeof buatPengguna>[0]) {
+  const [ada] = await db
+    .select({ id: user.id })
+    .from(user)
+    .where(eq(user.email, DATA_BENDAHARA.email))
+    .limit(1)
+  if (!ada) {
+    await buatPengguna(db, DATA_BENDAHARA)
+  }
 }
 
 const equranMock: EquranClient = {
@@ -51,6 +72,7 @@ export default async function globalSetup() {
     if (!(await sudahSetup(db))) {
       await selesaikanSetup(db, DATA_SETUP, equranMock)
     }
+    await pastikanBendahara(db)
     return async () => {
       await klien.end()
     }
@@ -68,6 +90,7 @@ export default async function globalSetup() {
   const db = drizzlePglite(pglite, { schema })
   await migratePglite(db, { migrationsFolder: './drizzle' })
   await selesaikanSetup(db, DATA_SETUP, equranMock)
+  await pastikanBendahara(db)
 
   return async () => {
     await server.stop()

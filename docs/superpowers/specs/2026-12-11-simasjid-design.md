@@ -271,7 +271,7 @@ Tabel Better Auth (`user`, `session`, `account`, `verification`) dibuat sesuai d
 
 | Tabel | Kolom penting | Catatan |
 |---|---|---|
-| `masjid` | nama, alamat, logo_url, provinsi, kabkota, lat, lng, zona_waktu, koreksi_hijriah, koreksi_menit (jsonb per waktu), iqamah_menit (jsonb per waktu), durasi_salat_menit, durasi_jumat_menit, running_text, tampilkan_kas_publik, tema, foto_latar_url, bunyi_pengingat ('mati' \| 'bip' \| 'nada', default 'mati'), suara_pengumuman (bool, default false), qris_url, qris_penerima, qris_ajakan, qris_tampil (bool) | Tepat **satu baris** |
+| `masjid` | nama, alamat, logo_url, provinsi, kabkota, lat, lng, zona_waktu, koreksi_hijriah, koreksi_menit (jsonb per waktu), iqamah_menit (jsonb per waktu), durasi_salat_menit, durasi_jumat_menit, running_text, tampilkan_kas_publik, tema, foto_latar_url, **tema_thumbnails** (jsonb per tema), **kecepatan_ticker** (`'lambat'` \| `'sedang'` \| `'cepat'`, default `'sedang'`), bunyi_pengingat ('mati' \| 'bip' \| 'nada', default 'mati'), suara_pengumuman (bool, default false), qris_url, qris_penerima, qris_ajakan, qris_tampil (bool), qris_diperbarui_pada, qris_diperbarui_oleh, sinkron_berhasil_pada, sinkron_gagal_sejak | Tepat **satu baris** (`id = 1`) |
 | `jadwal_salat` | tanggal (PK), imsak, subuh, terbit, dzuhur, ashar, maghrib, isya, sumber (`kemenag`\|`hitung`), diambil_pada | Mentah, tanpa koreksi |
 | `ramadan` | tahun_hijriah (PK), mulai, selesai, perkiraan, diambil_pada | Dari endpoint imsakiyah |
 | `petugas_jumat` | tanggal (unik, harus Jumat), khatib, imam, muadzin, tema | |
@@ -280,8 +280,10 @@ Tabel Better Auth (`user`, `session`, `account`, `verification`) dibuat sesuai d
 | `siaran` | jenis (`youtube`\|`murottal`), judul, pemateri (opsional), video_id, url, is_siaran_langsung (bool), qari (`01`–`06`), qari_nama, surat_nomor, surat_nama, **daftar** (jsonb, daftar putar maksimal 30 item: `{videoId, judul}` atau `{suratNomor, suratNama}`), mulai (timestamptz), selesai (timestamptz), berulang (`tidak`\|`harian`\|`mingguan`), berulang_sampai (tanggal, opsional), aktif, dihapus_pada, dibuat_pada | Jendela tayang tidak boleh tumpang tindih, termasuk perulangan (dicek saat simpan). Item pertama `daftar` disalin ke kolom tunggal (video_id, surat_nomor, surat_nama); `daftar` kosong = siaran tunggal, dibaca sebagai playlist satu item |
 | `pengumuman` | jenis (`darurat`\|`duka`), judul, isi, nama_almarhum, keterangan_duka, mulai (timestamptz), selesai (timestamptz), dibuat_oleh, dihentikan_pada | Hanya satu `darurat` aktif pada satu waktu |
 | `kas_pos` | nama, saldo_awal (bigint), saldo_awal_tanggal, urutan, aktif | Seed: "Kas umum". Contoh lain: "Dana pembangunan", "Rekening bank" [Pemilik: beberapa pos] |
-| `kas_kategori` | nama, jenis (`masuk`\|`keluar`), aktif | Seed: Infaq Jumat, Kotak amal, Donatur, Listrik & air, Kebersihan, Honor petugas, Kegiatan, Lain-lain |
-| `kas_transaksi` | id (uuid dari klien), tanggal, jenis (`masuk`\|`keluar`\|`pindah`), jumlah (bigint rupiah, > 0), pos_id, pos_tujuan_id (hanya `pindah`), kategori_id (kosong untuk `pindah`), keterangan, dibuat_oleh, dibuat_pada, dibatalkan_pada, dibatalkan_oleh, alasan_batal | **Tidak bisa diedit atau dihapus** (A3) |
+| `kas_kategori` | nama, jenis (`masuk`\|`keluar`), **kode** (text unik opsional), aktif | Seed: Infaq Jumat (`kode: 'infaq_jumat'`, dipakai kalkulasi Infaq Jumat di TV), Kotak amal, Donatur, Listrik & air, Kebersihan, Honor petugas, Kegiatan, Lain-lain |
+| `kas_transaksi` | id (uuid dari klien), tanggal, jenis (`masuk`\|`keluar`\|`pindah`), jumlah (bigint rupiah, > 0), pos_id, pos_tujuan_id (hanya `pindah`), kategori_id (kosong untuk `pindah`), keterangan, dibuat_oleh, **dibuat_oleh_nama**, dibuat_pada, dibatalkan_pada, dibatalkan_oleh, **dibatalkan_oleh_nama**, alasan_batal | **Tidak bisa diedit atau dihapus** (A3); ditegakkan di DB melalui trigger `kas_transaksi_tak_berubah` (menolak `DELETE` & mutasi kolom inti, hanya mengizinkan satu kali transisi pembatalan) |
+| `audit_kas_pos` | pos_id, saldo_awal_lama, saldo_awal_baru, tanggal_lama, tanggal_baru, oleh_user_id, oleh_nama, waktu | Jejak perubahan saldo awal pos oleh admin |
+| `audit_qris` | qris_url, qris_penerima, qris_ajakan, qris_tampil, oleh_user_id, oleh_nama, waktu | Jejak perubahan gambar dan pengaturan QRIS infaq |
 
 Aturan kas:
 - Salah input dikoreksi dengan **membatalkan** transaksi (wajib menyertakan alasan) lalu
@@ -415,14 +417,13 @@ Running text adalah satu isian di halaman yang sama, maksimal 300 karakter.
   - jumlah, dengan format ribuan saat mengetik dan `inputmode="numeric"`;
   - kategori (tidak ada untuk pindah pos);
   - keterangan.
-- Ekspor CSV per bulan (rincian lengkap, hanya untuk pengurus).
-- Pengaturan pos (nama, saldo awal, aktif) dan kategori.
+- Ekspor CSV per bulan (`/admin/kas/ekspor?bulan=YYYY-MM`; rincian lengkap termasuk kolom pembatalan & BOM UTF-8 untuk Excel, hanya untuk pengurus).
+- Pengaturan pos (nama, saldo awal, aktif) dan kategori pada tab **"Pos dan kategori"**, disertai tabel ringkasan saldo per pos dan petunjuk pada kategori `Infaq Jumat` (*"Dipakai untuk angka Infaq Jumat di TV"*).
 
 Aturan tampilan "Kas Jumat ini" di TV dan publik:
-- **Infaq Jumat ini** = jumlah transaksi kategori "Infaq Jumat" pada Jumat terakhir.
+- **Infaq Jumat ini** = jumlah transaksi kategori ber-kode `infaq_jumat` (`Infaq Jumat`) pada Jumat terakhir.
 - **Saldo** = saldo akhir saat ini, dijumlahkan dari semua pos aktif.
-- Bisa dimatikan admin dengan sakelar "Tampilkan kas ke publik". Sakelar ini menyembunyikan kas di
-  TV, di `/`, dan di `/kas` sekaligus (`/kas` lalu menampilkan "Laporan kas tidak dipublikasikan").
+- Bisa dimatikan admin dengan sakelar **"Kas publik"** (`#tampilkan-kas-publik`) di `/admin/pengaturan`. Sakelar ini menyembunyikan kas di slide **"Kas Jumat ini"** panel info TV, di `/`, dan di `/kas` sekaligus (`/kas` lalu tetap mengembalikan status 200 dengan teks `"Laporan kas tidak dipublikasikan."`).
 
 1. Transaksi tidak punya aksi edit atau hapus. Aksi "Batalkan transaksi" membuka dialog yang wajib
    diisi alasan (`action.confirm`). Setelah dibatalkan, baris tampil dicoret dengan alasan dan nama
@@ -456,11 +457,11 @@ Admin tidak bisa menonaktifkan dirinya sendiri, dan tidak bisa menurunkan peran 
 
 ### 8.8 Halaman publik (`/` dan `/kas`)
 
-Halaman ringan, di-render di server dan di-cache CDN dengan tag yang sama (`tv`). Isinya:
+Halaman ringan, di-render di server dengan sistem desain **Pualam & Zaitun** (yang juga diterapkan pada shell admin `/admin`, `/masuk`, dan `/setup`) serta di-cache via `unstable_cache` dengan tag yang sama (`tv`) sehingga pembaruan admin otomatis menyegarkan `/`, `/kas`, dan `/api/tv`. Isinya:
 - jadwal hari ini dengan waktu berikutnya disorot (bukan dengan warna saja: ada label "Berikutnya");
 - petugas Jumat;
 - agenda 14 hari;
-- ringkasan kas bulan ini.
+- ringkasan kas bulan ini (dan tautan ke `/tv`).
 
 `/kas` berisi laporan per bulan: **total per kategori per pos** (masuk, keluar, saldo awal dan akhir
 per pos). Rincian per transaksi dan isi keterangan tidak pernah tampil di publik, karena keterangan
@@ -1000,21 +1001,15 @@ Pembaruan versi: masjid menekan "Sync fork" di GitHub, dan Vercel otomatis deplo
 | M4 | Kas + ekspor CSV, halaman publik | Kriteria §8.6, §8.8 lulus |
 | M5 | README deploy, dokumentasi bantuan, uji aksesibilitas, uji di 2 masjid | Orang yang belum pernah melihat proyek berhasil deploy ≤ 30 menit hanya dengan README |
 
-### Status implementasi (12 Desember 2026)
+### Status implementasi (16 Desember 2026)
 
-- **M1 sampai M3**: rute dan modulnya sudah ada di cabang `m1` beserta tes unit dan e2e, termasuk
-  siaran YouTube (satu video dan playlist), murottal (satu surat dan playlist) dengan overlay kontrol
-  remote TV, Ramadan dan hari besar, bunyi pengingat, dan pengumuman suara. Uji di TV nyata (§9.5;
-  7 hari pada M1) belum tercatat di dokumen ini.
-- **Belum dikerjakan di M3**: penyimpanan audio murottal 7 hari oleh service worker (§9.2d), yang
-  menunggu `cdn.equran.id` mengirim header CORS. Selama itu service worker hanya menyimpan respons
-  audio yang kebetulan dimuat utuh.
-- **M4** (kas, ekspor CSV, halaman publik) dan **M5** (README deploy final, dokumentasi bantuan, uji
-  aksesibilitas menyeluruh, uji di 2 masjid): belum dimulai.
+- **M1 sampai M4**: rute, modul, pengujian unit, serta pengujian E2E Playwright (termasuk determinisme jam layar TV) sudah selesai di cabang `m1`. Mencakup jadwal Kemenag + cadangan lokal, petugas Jumat, agenda, tayangan & poster sorotan, QRIS, running text, pengumuman darurat/duka, siaran YouTube (tunggal & playlist), murottal dengan kontrol remote TV, Ramadan & hari besar, bunyi pengingat, pengumuman suara, kas & ekspor CSV (`/admin/kas`, `/admin/kas/ekspor`), halaman publik (`/` dan `/kas`), slide kas di TV, serta penerapan sistem desain **Pualam & Zaitun** pada shell admin, portal publik, dan autentikasi. Uji di TV nyata (§9.5; 7 hari pada M1) belum tercatat di dokumen ini.
+- **Belum dikerjakan di M3 (browser web)**: penyimpanan audio murottal 7 hari oleh service worker (§9.2d), yang menunggu `cdn.equran.id` mengirim header CORS. Selama itu service worker hanya menyimpan respons audio yang kebetulan dimuat utuh. Kebutuhan offline penuh + audio bebas CORS untuk layar TV kini dipecahkan melalui spesifikasi aplikasi native pada [PRD SiMasjid Android TV & Remote (Android/PWA)](./2026-12-16-simasjid-android-tv-remote-prd.md).
+- **M5** (README deploy final, dokumentasi bantuan, uji aksesibilitas menyeluruh, uji di 2 masjid): belum selesai.
 - **Perbedaan dari rancangan awal** (dicatat agar pemilik bisa menolaknya): jadwal siaran memakai
-  waktu mulai dan selesai dengan perulangan harian/mingguan (bukan pilihan hari majemuk), dan
+  waktu mulai dan selesai dengan perulangan harian/mingguan (bukan pilihan hari majemuk),
   kegagalan pemutar YouTube ditampilkan sebagai kartu di area video (bukan kembali ke tata letak
-  normal). §7, §8.10, dan §9.2c sudah disesuaikan.
+  normal), dan pengurutan/penyimpanan `kas_transaksi` menegakkan imutabilitas via trigger DB PostgreSQL `kas_transaksi_tak_berubah`. §7, §8.6, §8.8, §8.10, dan §9.2c sudah disesuaikan.
 
 ### Catatan fitur lanjutan (pasca-M1 / multi-masjid)
 
@@ -1025,15 +1020,8 @@ Pembaruan versi: masjid menekan "Sync fork" di GitHub, dan Vercel otomatis deplo
 - **Dampak arsitektur yang perlu disiapkan saat fase ini dimulai** (mengubah asumsi awal §5.1 dan §7 yang masih mengasumsikan `masjid` satu baris `id=1`):
   - Tambah peran `owner` dan tabel/relasi keanggotaan `pengguna_masjid` (atau `masjid_id` per peran/pengguna) beserta batas maksimal 3 masjid per `owner` yang ditegakkan di server.
   - Tambah kolom `masjid_id` pada tabel terkait (`jadwal_salat`, `ramadan`, petugas, agenda, tayangan, kas, dll.), rute/slug atau pemilih masjid untuk TV (`/tv` / `/api/tv`), serta tag invalidasi cache CDN per masjid (mis. `tv:<masjidId>`).
-- **[Pemilik] Remote murottal dari HP** (mockup "Remote HP" di kanvas desain, artboard 74445a777d2e):
-  pengurus yang sedang masuk mengendalikan murottal di TV dari HP, yaitu putar/jeda, surat sebelumnya
-  dan berikutnya, memilih surat dari playlist, dan bisu. **Ditunda ke aplikasi mobile versi
-  berikutnya; tidak dibangun di v1.** Aturan yang sudah diputuskan: hanya pengguna yang masuk dengan
-  peran Admin atau Editor yang boleh mengirim perintah (bukan tautan terbuka atau PIN). Kontrol lewat
-  remote TV (§9.2d) sudah ada dan tidak bergantung pada fitur ini. Catatan desain, belum diputuskan:
-  TV hanya melakukan polling `/api/tv` yang di-cache CDN, jadi perintah yang terasa langsung butuh
-  jalur terpisah tanpa cache (misalnya polling ringan atau server-sent events) beserta batas laju dan
-  catatan siapa mengirim perintah.
+- **[Pemilik] Remote murottal dari HP & Aplikasi Android TV**:
+  pengurus yang sedang masuk mengendalikan murottal, volume, darurat, dan sinkronisasi TV dari HP (Android APK maupun Web PWA), serta aplikasi khusus Android TV / STB (selaras stack `erapor-cbt`). **Ditunda ke repositori/aplikasi klien pasca-M5; tidak dibangun di v1 web.** Spesifikasi produk, model data tambahan (`tv_perangkat`, `tv_pairing`, `tv_perintah`), arsitektur *Two-Step CDN Signal* untuk kuota Vercel Hobby & Neon Free, serta opsi LAN Direct disusun lengkap pada **[PRD SiMasjid Android TV & Remote (Android/PWA)](./2026-12-16-simasjid-android-tv-remote-prd.md)**. Aturan dasar tetap mengikat: hanya pengguna yang masuk dengan peran `admin` atau `editor` yang boleh mengirim perintah (bukan tautan terbuka atau PIN), disertai batas laju dan audit log.
 
 ## 15. Risiko, asumsi, dan cara mengujinya
 

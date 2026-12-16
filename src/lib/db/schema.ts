@@ -1,15 +1,19 @@
 import { sql } from 'drizzle-orm'
 import {
+  bigint,
   boolean,
   check,
   date,
   doublePrecision,
+  index,
   integer,
   jsonb,
   pgTable,
   serial,
   text,
   timestamp,
+  uniqueIndex,
+  uuid,
 } from 'drizzle-orm/pg-core'
 import type { ItemPlaylist } from '#/lib/siaran/playlist'
 import type { IqamahMenit, KoreksiMenit } from '#/lib/jadwal/types'
@@ -254,5 +258,94 @@ export const siaran = pgTable(
 )
 
 export type Siaran = typeof siaran.$inferSelect
+
+export const kasPos = pgTable('kas_pos', {
+  id: serial('id').primaryKey(),
+  nama: text('nama').notNull(),
+  saldoAwal: bigint('saldo_awal', { mode: 'number' }).notNull().default(0),
+  saldoAwalTanggal: date('saldo_awal_tanggal', { mode: 'string' }),
+  urutan: integer('urutan').notNull().default(0),
+  aktif: boolean('aktif').notNull().default(true),
+  dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+})
+
+export type KasPos = typeof kasPos.$inferSelect
+
+export const kasKategori = pgTable(
+  'kas_kategori',
+  {
+    id: serial('id').primaryKey(),
+    nama: text('nama').notNull(),
+    jenis: text('jenis').notNull(),
+    kode: text('kode').unique(),
+    aktif: boolean('aktif').notNull().default(true),
+    dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    check('kas_kategori_jenis_check', sql`${t.jenis} in ('masuk', 'keluar')`),
+    uniqueIndex('kas_kategori_nama_jenis_unik').on(t.nama, t.jenis),
+  ],
+)
+
+export type KasKategori = typeof kasKategori.$inferSelect
+
+export const kasTransaksi = pgTable(
+  'kas_transaksi',
+  {
+    id: uuid('id').primaryKey(),
+    tanggal: date('tanggal', { mode: 'string' }).notNull(),
+    jenis: text('jenis').notNull(),
+    jumlah: bigint('jumlah', { mode: 'number' }).notNull(),
+    posId: integer('pos_id')
+      .notNull()
+      .references(() => kasPos.id),
+    posTujuanId: integer('pos_tujuan_id').references(() => kasPos.id),
+    kategoriId: integer('kategori_id').references(() => kasKategori.id),
+    keterangan: text('keterangan'),
+    dibuatOleh: text('dibuat_oleh').notNull(),
+    dibuatOlehNama: text('dibuat_oleh_nama').notNull(),
+    dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    dibatalkanPada: timestamp('dibatalkan_pada', { withTimezone: true }),
+    dibatalkanOleh: text('dibatalkan_oleh'),
+    dibatalkanOlehNama: text('dibatalkan_oleh_nama'),
+    alasanBatal: text('alasan_batal'),
+  },
+  (t) => [
+    index('kas_transaksi_tanggal_idx').on(t.tanggal),
+    check(
+      'kas_transaksi_jenis_check',
+      sql`${t.jenis} in ('masuk', 'keluar', 'pindah')`,
+    ),
+    check('kas_transaksi_jumlah_check', sql`${t.jumlah} > 0`),
+    check(
+      'kas_transaksi_bentuk_check',
+      sql`(${t.jenis} = 'pindah' and ${t.posTujuanId} is not null and ${t.posTujuanId} <> ${t.posId} and ${t.kategoriId} is null) or (${t.jenis} in ('masuk', 'keluar') and ${t.kategoriId} is not null and ${t.posTujuanId} is null)`,
+    ),
+    check(
+      'kas_transaksi_batal_check',
+      sql`(${t.dibatalkanPada} is null and ${t.dibatalkanOleh} is null and ${t.dibatalkanOlehNama} is null and ${t.alasanBatal} is null) or (${t.dibatalkanPada} is not null and ${t.dibatalkanOleh} is not null and ${t.dibatalkanOlehNama} is not null and ${t.alasanBatal} is not null)`,
+    ),
+  ],
+)
+
+export type KasTransaksi = typeof kasTransaksi.$inferSelect
+
+export const auditKasPos = pgTable('audit_kas_pos', {
+  id: serial('id').primaryKey(),
+  posId: integer('pos_id').notNull(),
+  saldoAwalLama: bigint('saldo_awal_lama', { mode: 'number' }),
+  saldoAwalBaru: bigint('saldo_awal_baru', { mode: 'number' }).notNull(),
+  tanggalLama: date('tanggal_lama', { mode: 'string' }),
+  tanggalBaru: date('tanggal_baru', { mode: 'string' }),
+  olehUserId: text('oleh_user_id'),
+  olehNama: text('oleh_nama'),
+  waktu: timestamp('waktu', { withTimezone: true }).notNull().defaultNow(),
+})
 
 export * from './auth-schema'

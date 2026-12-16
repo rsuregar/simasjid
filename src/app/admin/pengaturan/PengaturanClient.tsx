@@ -1,6 +1,7 @@
 'use client'
 
-import { Volume2 } from 'lucide-react'
+import Link from 'next/link'
+import { ExternalLink, Volume2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LayarNormal } from '#/components/tv/LayarNormal'
@@ -13,6 +14,7 @@ import {
   SkemaKecepatanTicker,
   SkemaPengaturanSuara,
   SkemaProfilMasjid,
+  SkemaTampilkanKas,
   SkemaTema,
   ZONA_WAKTU,
 } from '#/lib/admin/skema'
@@ -52,6 +54,7 @@ import {
   simpanKecepatanTickerAction,
   simpanPengaturanSuaraAction,
   simpanProfilMasjidAction,
+  simpanTampilkanKasAction,
   simpanTemaAction,
   simpanTemaThumbnailAction,
 } from '../actions'
@@ -126,6 +129,7 @@ export type PengaturanAwal = {
   bunyiPengingat?: BunyiPengingat
   suaraPengumuman?: boolean
   kecepatanTicker?: KecepatanTicker
+  tampilkanKasPublik?: boolean
 }
 
 type ProfilFormState = {
@@ -445,6 +449,15 @@ export function PengaturanClient({
   )
   const [menyimpanSuara, setMenyimpanSuara] = useState(false)
 
+  const [awalTampilkanKas, setAwalTampilkanKas] = useState<boolean>(
+    awal.tampilkanKasPublik ?? true,
+  )
+  const [tampilkanKasPublik, setTampilkanKasPublik] = useState<boolean>(
+    awal.tampilkanKasPublik ?? true,
+  )
+  const [galatKasPublik, setGalatKasPublik] = useState<string | null>(null)
+  const [menyimpanKasPublik, setMenyimpanKasPublik] = useState(false)
+
   const [statusUmum, setStatusUmum] = useState('')
 
   const ringkasanProfilRef = useRef<HTMLDivElement>(null)
@@ -466,7 +479,13 @@ export function PengaturanClient({
   const isDirtySuara =
     bunyiPengingat !== awalBunyiPengingat ||
     suaraPengumuman !== awalSuaraPengumuman
-  const isDirty = isDirtyProfil || isDirtyTema || isDirtyTicker || isDirtySuara
+  const isDirtyKasPublik = tampilkanKasPublik !== awalTampilkanKas
+  const isDirty =
+    isDirtyProfil ||
+    isDirtyTema ||
+    isDirtyTicker ||
+    isDirtySuara ||
+    isDirtyKasPublik
 
   useDirtyGuard(
     isDirty,
@@ -641,6 +660,46 @@ export function PengaturanClient({
       )
     } finally {
       setMenyimpanSuara(false)
+    }
+  }
+
+  async function kirimTampilkanKas(e: React.FormEvent) {
+    e.preventDefault()
+    if (menyimpanKasPublik) return
+    const valid = SkemaTampilkanKas.safeParse({ tampilkan: tampilkanKasPublik })
+    if (!valid.success) {
+      setGalatKasPublik(
+        valid.error.issues[0]?.message ?? 'Pengaturan kas publik tidak valid',
+      )
+      return
+    }
+
+    setMenyimpanKasPublik(true)
+    setGalatKasPublik(null)
+    setStatusUmum('')
+    try {
+      const res = await simpanTampilkanKasAction({
+        tampilkan: tampilkanKasPublik,
+      })
+      if (!res.ok) {
+        setGalatKasPublik(res.error)
+        return
+      }
+      setAwalTampilkanKas(tampilkanKasPublik)
+      setStatusUmum(
+        tampilkanKasPublik
+          ? 'Kas masjid ditampilkan di portal publik dan TV'
+          : 'Kas masjid disembunyikan dari portal publik dan TV',
+      )
+      router.refresh()
+    } catch (err) {
+      setGalatKasPublik(
+        err instanceof Error
+          ? err.message
+          : 'Gagal menyimpan pengaturan kas publik',
+      )
+    } finally {
+      setMenyimpanKasPublik(false)
     }
   }
 
@@ -1634,6 +1693,81 @@ export function PengaturanClient({
               >
                 {menyimpanSuara ? 'Menyimpan…' : 'Simpan pengaturan suara'}
               </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle>
+                <h2 className="text-base font-semibold">Kas publik</h2>
+              </CardTitle>
+              <CardDescription>
+                Kontrol visibilitas ringkasan kas pada portal jamaah dan layar
+                TV.
+              </CardDescription>
+            </div>
+            <span
+              className={
+                tampilkanKasPublik
+                  ? 'rounded-full border border-[var(--semantic-masuk-border)] bg-[var(--semantic-masuk-bg)] px-3 py-1 text-xs font-semibold text-[var(--semantic-masuk-fg)]'
+                  : 'rounded-full border border-border bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground'
+              }
+            >
+              {tampilkanKasPublik ? 'Aktif di TV & Beranda' : 'Disembunyikan'}
+            </span>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={kirimTampilkanKas} noValidate className="grid gap-4">
+            {galatKasPublik && (
+              <Alert variant="destructive" role="alert">
+                <AlertDescription>{galatKasPublik}</AlertDescription>
+              </Alert>
+            )}
+
+            <div className="flex min-h-11 items-center justify-between gap-4 rounded-lg border border-border p-4">
+              <div className="grid gap-1">
+                <Label htmlFor="tampilkan-kas-publik">
+                  Tampilkan kas ke publik
+                </Label>
+                <span className="text-xs text-muted-foreground">
+                  Menampilkan ringkasan kas di layar TV, halaman utama (/), dan
+                  laporan (/kas)
+                </span>
+              </div>
+              <Switch
+                id="tampilkan-kas-publik"
+                checked={tampilkanKasPublik}
+                onCheckedChange={(checked) => {
+                  setTampilkanKasPublik(checked)
+                  setGalatKasPublik(null)
+                }}
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Button
+                type="submit"
+                className="min-h-11 w-full sm:w-auto"
+                aria-busy={menyimpanKasPublik}
+              >
+                {menyimpanKasPublik ? 'Menyimpan…' : 'Simpan pengaturan kas'}
+              </Button>
+              {awalTampilkanKas && (
+                <Link
+                  href="/kas"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+                >
+                  <span>Buka laporan kas publik</span>
+                  <ExternalLink className="size-4" aria-hidden="true" />
+                </Link>
+              )}
             </div>
           </form>
         </CardContent>

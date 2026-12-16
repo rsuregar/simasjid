@@ -1,0 +1,54 @@
+import { db } from '#/lib/db/client'
+import { muatHalamanKas } from '#/lib/kas/baca'
+import { wajibPeranAtauRedirect } from '../akses'
+import { KasClient } from './KasClient'
+
+export const dynamic = 'force-dynamic'
+
+function parseIdOpsional(nilai: string | undefined): number | undefined {
+  if (!nilai || !/^\d+$/.test(nilai)) return undefined
+  const n = Number(nilai)
+  return Number.isSafeInteger(n) && n > 0 ? n : undefined
+}
+
+async function muatData(
+  pengguna: { peran: string[]; nonaktifPada: Date | null },
+  query: { bulan?: string; posId?: number; kategoriId?: number },
+) {
+  return muatHalamanKas(db, pengguna, query, Date.now())
+}
+
+export default async function KasAdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    bulan?: string
+    posId?: string
+    kategoriId?: string
+  }>
+}) {
+  const params = await searchParams
+  const sesi = await wajibPeranAtauRedirect('admin', 'bendahara')
+  const peran = sesi.user.peran ?? []
+  const pengguna = {
+    peran,
+    nonaktifPada: sesi.user.nonaktifPada ?? null,
+  }
+
+  const posTerpilih = parseIdOpsional(params.posId)
+  const kategoriTerpilih = parseIdOpsional(params.kategoriId)
+  const data = await muatData(pengguna, {
+    bulan: params.bulan,
+    posId: posTerpilih,
+    kategoriId: kategoriTerpilih,
+  })
+
+  return (
+    <KasClient
+      data={data}
+      bisaUbahSaldoAwal={peran.includes('admin')}
+      posTerpilih={posTerpilih}
+      kategoriTerpilih={kategoriTerpilih}
+    />
+  )
+}

@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
-import { loginAdmin, tungguAnimasiSelesai } from './bantu'
+import { loginAdmin, pastikanTvModeNormal, tungguAnimasiSelesai } from './bantu'
 
 function formatInputLokalWita(epochMs: number): string {
   const parts = new Intl.DateTimeFormat('sv-SE', {
@@ -119,6 +119,7 @@ test.describe('Alur Siaran, Pengaturan Suara/Ticker & Layar TV M3', () => {
     ).toBe(true)
 
     // 4. Verifikasi /tv merender kanvas dan LayarYoutube (bila tidak sedang iqamah/salat/menjelang)
+    await pastikanTvModeNormal(page)
     await page.goto('/tv')
     await expect(page.getByTestId('tv-kanvas')).toBeVisible()
     await expect(
