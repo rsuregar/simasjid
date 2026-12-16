@@ -1,6 +1,5 @@
 'use server'
 
-import { z } from 'zod'
 import {
   bacaJadwal7Hari,
   jalankanAmbilUlangJadwal,
@@ -13,42 +12,13 @@ import {
   jalankanSimpanTema,
   jalankanSimpanTemaThumbnail,
 } from '#/lib/admin/aksi'
-import type { PenggunaSesi } from '#/lib/admin/aksi'
-import { wajibPeran } from '#/lib/auth/sesi'
 import { db } from '#/lib/db/client'
 import { ambilKabkota, ambilProvinsi } from '#/lib/equran/client'
 import type { JadwalHari } from '#/lib/jadwal/types'
+import { pesanGalat, sesiPeranAtauError } from './sesi-aksi'
 
-async function sesiAdminAtauError(): Promise<
-  { ok: true; pengguna: PenggunaSesi } | { ok: false; error: string }
-> {
-  try {
-    const sesi = await wajibPeran('admin')
-    return {
-      ok: true,
-      pengguna: {
-        id: sesi.user.id,
-        nama: sesi.user.name,
-        peran: sesi.user.peran ?? [],
-        nonaktifPada: sesi.user.nonaktifPada ?? null,
-      },
-    }
-  } catch (err) {
-    if (err instanceof Response && err.status === 403) {
-      return { ok: false, error: 'Dilarang' }
-    }
-    throw err
-  }
-}
-
-function pesanGalat(err: unknown, fallback: string): string {
-  if (err instanceof z.ZodError) {
-    return err.issues[0]?.message ?? 'Isian tidak valid'
-  }
-  if (err instanceof Error && err.message) {
-    return err.message
-  }
-  return fallback
+async function sesiAdminAtauError() {
+  return sesiPeranAtauError('admin')
 }
 
 export async function simpanJadwalPengaturanAction(
@@ -60,7 +30,11 @@ export async function simpanJadwalPengaturanAction(
   if (!auth.ok) return { ok: false, error: auth.error }
   try {
     await jalankanSimpanJadwalPengaturan(db, auth.pengguna, input)
-    const jadwal7Hari = await bacaJadwal7Hari(db, Date.now())
+    const jadwal7Hari = await bacaJadwal7Hari(
+      db,
+      Date.now(),
+      auth.pengguna.masjidId,
+    )
     return { ok: true, jadwal7Hari }
   } catch (err) {
     return {
@@ -190,7 +164,11 @@ export async function ambilUlangJadwalAction(): Promise<
     return { ok: false, alasan: auth.error, jadwal7Hari: [] }
   }
   const hasil = await jalankanAmbilUlangJadwal(db, auth.pengguna)
-  const jadwal7Hari = await bacaJadwal7Hari(db, Date.now())
+  const jadwal7Hari = await bacaJadwal7Hari(
+    db,
+    Date.now(),
+    auth.pengguna.masjidId,
+  )
   if (!hasil.ok) {
     return { ok: false, alasan: hasil.alasan, jadwal7Hari }
   }

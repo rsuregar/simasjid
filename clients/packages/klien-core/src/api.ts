@@ -43,6 +43,7 @@ export type HasilPairingStatus =
       deviceId: string
       deviceToken: string
       nama: string
+      masjidSlug?: string
     }
 
 export type StatusTerakhirTv = {

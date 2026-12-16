@@ -286,11 +286,11 @@ export function deteksiBentrokSiaran(
   return null
 }
 
-export async function daftarSiaran(db: Db) {
+export async function daftarSiaran(db: Db, masjidId: number = 1) {
   return db
     .select()
     .from(siaran)
-    .where(isNull(siaran.dihapusPada))
+    .where(and(eq(siaran.masjidId, masjidId), isNull(siaran.dihapusPada)))
     .orderBy(asc(siaran.mulai), asc(siaran.id))
 }
 
@@ -301,19 +301,26 @@ export async function simpanSiaran(
   deps?: DepsAksi,
 ) {
   pastikanPeran(pengguna, 'admin', 'editor')
+  const masjidId = deps?.masjidId ?? pengguna?.masjidId ?? 1
   const data = SkemaSiaran.parse(input)
 
   if (data.id !== undefined) {
     const [ada] = await db
       .select({ id: siaran.id })
       .from(siaran)
-      .where(and(eq(siaran.id, data.id), isNull(siaran.dihapusPada)))
+      .where(
+        and(
+          eq(siaran.id, data.id),
+          eq(siaran.masjidId, masjidId),
+          isNull(siaran.dihapusPada),
+        ),
+      )
     if (!ada) {
       throw new Error('Siaran tidak ditemukan')
     }
   }
 
-  const m = await bacaMasjid(db)
+  const m = await bacaMasjid(db, masjidId)
   const zona = (m?.zonaWaktu as ZonaWaktu | undefined) ?? 'Asia/Makassar'
   const berulangSampai = data.berulang !== 'tidak' ? data.berulangSampai : null
 
@@ -321,7 +328,13 @@ export async function simpanSiaran(
     const aktifLain = await db
       .select()
       .from(siaran)
-      .where(and(isNull(siaran.dihapusPada), eq(siaran.aktif, true)))
+      .where(
+        and(
+          eq(siaran.masjidId, masjidId),
+          isNull(siaran.dihapusPada),
+          eq(siaran.aktif, true),
+        ),
+      )
 
     const bentrok = deteksiBentrokSiaran(
       {
@@ -403,7 +416,13 @@ export async function simpanSiaran(
     const hasil = await db
       .update(siaran)
       .set(nilai)
-      .where(and(eq(siaran.id, data.id), isNull(siaran.dihapusPada)))
+      .where(
+        and(
+          eq(siaran.id, data.id),
+          eq(siaran.masjidId, masjidId),
+          isNull(siaran.dihapusPada),
+        ),
+      )
       .returning()
     const updated = hasil.at(0)
     if (!updated) {
@@ -411,11 +430,14 @@ export async function simpanSiaran(
     }
     baris = updated
   } else {
-    const [baru] = await db.insert(siaran).values(nilai).returning()
+    const [baru] = await db
+      .insert(siaran)
+      .values({ ...nilai, masjidId })
+      .returning()
     baris = baru
   }
 
-  await segarkanDefault(deps)
+  await segarkanDefault(deps, masjidId)
   return { ok: true as const, baris }
 }
 
@@ -426,23 +448,36 @@ export async function ubahAktifSiaran(
   deps?: DepsAksi,
 ) {
   pastikanPeran(pengguna, 'admin', 'editor')
+  const masjidId = deps?.masjidId ?? pengguna?.masjidId ?? 1
   const { id, aktif } = SkemaUbahAktif.parse(input)
 
   const [ada] = await db
     .select()
     .from(siaran)
-    .where(and(eq(siaran.id, id), isNull(siaran.dihapusPada)))
+    .where(
+      and(
+        eq(siaran.id, id),
+        eq(siaran.masjidId, masjidId),
+        isNull(siaran.dihapusPada),
+      ),
+    )
   if (!ada) {
     throw new Error('Siaran tidak ditemukan')
   }
 
   if (aktif) {
-    const m = await bacaMasjid(db)
+    const m = await bacaMasjid(db, masjidId)
     const zona = (m?.zonaWaktu as ZonaWaktu | undefined) ?? 'Asia/Makassar'
     const aktifLain = await db
       .select()
       .from(siaran)
-      .where(and(isNull(siaran.dihapusPada), eq(siaran.aktif, true)))
+      .where(
+        and(
+          eq(siaran.masjidId, masjidId),
+          isNull(siaran.dihapusPada),
+          eq(siaran.aktif, true),
+        ),
+      )
 
     const bentrok = deteksiBentrokSiaran(
       {
@@ -463,10 +498,16 @@ export async function ubahAktifSiaran(
   const [baris] = await db
     .update(siaran)
     .set({ aktif })
-    .where(and(eq(siaran.id, id), isNull(siaran.dihapusPada)))
+    .where(
+      and(
+        eq(siaran.id, id),
+        eq(siaran.masjidId, masjidId),
+        isNull(siaran.dihapusPada),
+      ),
+    )
     .returning()
 
-  await segarkanDefault(deps)
+  await segarkanDefault(deps, masjidId)
   return { ok: true as const, baris }
 }
 
@@ -477,12 +518,19 @@ export async function hapusSiaran(
   deps?: DepsAksi,
 ) {
   pastikanPeran(pengguna, 'admin', 'editor')
+  const masjidId = deps?.masjidId ?? pengguna?.masjidId ?? 1
   const validId = SkemaId.parse(id)
   await db
     .update(siaran)
     .set({ dihapusPada: new Date(deps?.nowMs ?? Date.now()) })
-    .where(and(eq(siaran.id, validId), isNull(siaran.dihapusPada)))
+    .where(
+      and(
+        eq(siaran.id, validId),
+        eq(siaran.masjidId, masjidId),
+        isNull(siaran.dihapusPada),
+      ),
+    )
 
-  await segarkanDefault(deps)
+  await segarkanDefault(deps, masjidId)
   return { ok: true as const }
 }

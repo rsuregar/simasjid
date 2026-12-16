@@ -24,9 +24,10 @@ export function OPTIONS(request: Request) {
 export async function GET(request: Request) {
   try {
     const pengguna = await bacaPenggunaApiRemote(request)
-    pastikanPenggunaRemote(pengguna, 'admin', 'editor')
+    const aktor = pastikanPenggunaRemote(pengguna, 'admin', 'editor')
+    const masjidId = aktor.masjidId ?? 1
     const nowMs = Date.now()
-    const snapshot = await buatSnapshot(db, nowMs)
+    const snapshot = await buatSnapshot(db, nowMs, masjidId)
     if (!snapshot) {
       return jsonRemote(
         request,
@@ -68,7 +69,7 @@ export async function GET(request: Request) {
         : null
     const siaranMurottal = siaranMurottalAktif(tampilan)
     const playlistMurottal = ambilItemMurottal(siaranMurottal)
-    const kunci = await apakahTerkunciSalatSekarang(db, nowMs)
+    const kunci = await apakahTerkunciSalatSekarang(db, nowMs, masjidId)
 
     return jsonRemote(request, {
       masjid: {

@@ -1,4 +1,4 @@
-import { between, gte } from 'drizzle-orm'
+import { and, between, eq, gte } from 'drizzle-orm'
 import type { Db } from '#/lib/db/types'
 import { jadwalSalat, ramadan } from '#/lib/db/schema'
 import * as equran from '#/lib/equran/client'
@@ -36,7 +36,12 @@ async function sinkronBulan(
   const ada = await db
     .select({ tanggal: jadwalSalat.tanggal, sumber: jadwalSalat.sumber })
     .from(jadwalSalat)
-    .where(between(jadwalSalat.tanggal, hari[0], hari[hari.length - 1]))
+    .where(
+      and(
+        eq(jadwalSalat.masjidId, m.id),
+        between(jadwalSalat.tanggal, hari[0], hari[hari.length - 1]),
+      ),
+    )
   const kemenag = ada.filter((r) => r.sumber === 'kemenag').length
   if (!paksa && kemenag === hari.length) return 'dilewati'
 
@@ -57,11 +62,19 @@ async function sinkronBulan(
 
   await db.transaction(async (tx) => {
     for (const j of dariKemenag) {
-      const baris = { ...j, sumber: 'kemenag' as const, diambilPada: now }
+      const baris = {
+        ...j,
+        masjidId: m.id,
+        sumber: 'kemenag' as const,
+        diambilPada: now,
+      }
       await tx
         .insert(jadwalSalat)
         .values(baris)
-        .onConflictDoUpdate({ target: jadwalSalat.tanggal, set: baris })
+        .onConflictDoUpdate({
+          target: [jadwalSalat.masjidId, jadwalSalat.tanggal],
+          set: baris,
+        })
     }
     // Cadangan hanya untuk hari tanpa baris sama sekali.
     const terisi = new Set([
@@ -73,6 +86,7 @@ async function sinkronBulan(
         .insert(jadwalSalat)
         .values({
           ...hitungJadwal(tanggal, m.lat, m.lng, m.zonaWaktu as never),
+          masjidId: m.id,
           sumber: 'hitung',
           diambilPada: now,
         })
@@ -90,8 +104,9 @@ async function jalankan(
   client: EquranClient,
   paksa: boolean,
   lokasiBerubah: boolean,
+  masjidId: number = 1,
 ): Promise<HasilSinkron> {
-  const m = await bacaMasjid(db)
+  const m = await bacaMasjid(db, masjidId)
   if (!m) throw new Error('Masjid belum diatur')
   const now = new Date(nowMs)
 
@@ -100,7 +115,10 @@ async function jalankan(
     await db
       .delete(jadwalSalat)
       .where(
-        gte(jadwalSalat.tanggal, tanggalDiZona(nowMs, m.zonaWaktu as never)),
+        and(
+          eq(jadwalSalat.masjidId, m.id),
+          gte(jadwalSalat.tanggal, tanggalDiZona(nowMs, m.zonaWaktu as never)),
+        ),
       )
   }
 
@@ -146,6 +164,7 @@ async function jalankan(
     gagal
       ? { sinkronGagalSejak: m.sinkronGagalSejak ?? now }
       : { sinkronBerhasilPada: now, sinkronGagalSejak: null },
+    m.id,
   )
   return { bulan, ramadan: hasilRamadan }
 }
@@ -154,8 +173,9 @@ export function sinkronJadwal(
   db: Db,
   nowMs: number,
   client: EquranClient = equran,
+  masjidId: number = 1,
 ): Promise<HasilSinkron> {
-  return jalankan(db, nowMs, client, false, false)
+  return jalankan(db, nowMs, client, false, false, masjidId)
 }
 
 /**
@@ -167,7 +187,14 @@ export function ambilUlang(
   db: Db,
   nowMs: number,
   client: EquranClient = equran,
-  opsi: { lokasiBerubah?: boolean } = {},
+  opsi: { lokasiBerubah?: boolean; masjidId?: number } = {},
 ): Promise<HasilSinkron> {
-  return jalankan(db, nowMs, client, true, opsi.lokasiBerubah ?? false)
+  return jalankan(
+    db,
+    nowMs,
+    client,
+    true,
+    opsi.lokasiBerubah ?? false,
+    opsi.masjidId ?? 1,
+  )
 }

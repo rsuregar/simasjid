@@ -24,7 +24,7 @@ import {
 import { daftarSiaran, siaranDalamJendela } from '#/lib/admin/aksi-m3'
 import { daftarPeringatan } from '#/lib/admin/peringatan'
 import type { Peran } from '#/lib/auth/peran'
-import { wajibPeran } from '#/lib/auth/sesi'
+import { wajibPeranAtauRedirect } from './akses'
 import { db } from '#/lib/db/client'
 import { pengumuman, petugasJumat } from '#/lib/db/schema'
 import { muatHalamanKas } from '#/lib/kas/baca'
@@ -144,11 +144,12 @@ const LABEL_BUNYI_PENGINGAT: Record<string, string> = {
 }
 
 async function muatDataBeranda(
-  pengguna: { peran: string[]; nonaktifPada: Date | null },
+  pengguna: { peran: string[]; nonaktifPada: Date | null; masjidId: number },
   bolehLihatKas: boolean,
 ) {
   const nowMs = Date.now()
   const now = new Date(nowMs)
+  const { masjidId } = pengguna
 
   const [
     m,
@@ -159,18 +160,22 @@ async function muatDataBeranda(
     semuaSiaran,
     dataKas,
   ] = await Promise.all([
-    bacaMasjid(db),
-    daftarPeringatan(db, nowMs),
+    bacaMasjid(db, masjidId),
+    daftarPeringatan(db, nowMs, masjidId),
     db
       .select()
       .from(pengumuman)
       .where(
-        and(isNull(pengumuman.dihentikanPada), gt(pengumuman.selesai, now)),
+        and(
+          eq(pengumuman.masjidId, masjidId),
+          isNull(pengumuman.dihentikanPada),
+          gt(pengumuman.selesai, now),
+        ),
       )
       .orderBy(desc(pengumuman.mulai), desc(pengumuman.id)),
-    daftarTayangan(db),
-    daftarAgenda(db),
-    daftarSiaran(db),
+    daftarTayangan(db, masjidId),
+    daftarAgenda(db, masjidId),
+    daftarSiaran(db, masjidId),
     bolehLihatKas
       ? muatHalamanKas(db, pengguna, {}, nowMs)
       : Promise.resolve(null),
@@ -184,7 +189,12 @@ async function muatDataBeranda(
     ? await db
         .select()
         .from(petugasJumat)
-        .where(eq(petugasJumat.tanggal, jumatBerikutnya))
+        .where(
+          and(
+            eq(petugasJumat.masjidId, masjidId),
+            eq(petugasJumat.tanggal, jumatBerikutnya),
+          ),
+        )
         .limit(1)
     : [undefined]
 
@@ -219,13 +229,18 @@ export default async function BerandaAdminPage({
   searchParams: Promise<{ akses?: string }>
 }) {
   const { akses } = await searchParams
-  const sesi = await wajibPeran('admin', 'bendahara', 'editor')
+  const sesi = await wajibPeranAtauRedirect('admin', 'bendahara', 'editor')
   const peranPengguna = sesi.user.peran ?? []
   const bolehKelolaKonten =
-    peranPengguna.includes('admin') || peranPengguna.includes('editor')
+    peranPengguna.includes('owner') ||
+    peranPengguna.includes('admin') ||
+    peranPengguna.includes('editor')
   const bolehKelolaKas =
-    peranPengguna.includes('admin') || peranPengguna.includes('bendahara')
-  const adalahAdmin = peranPengguna.includes('admin')
+    peranPengguna.includes('owner') ||
+    peranPengguna.includes('admin') ||
+    peranPengguna.includes('bendahara')
+  const adalahAdmin =
+    peranPengguna.includes('owner') || peranPengguna.includes('admin')
 
   const {
     nowMs,
@@ -241,9 +256,20 @@ export default async function BerandaAdminPage({
     siaranHariIni,
     dataKas,
   } = await muatDataBeranda(
-    { peran: peranPengguna, nonaktifPada: sesi.user.nonaktifPada ?? null },
+    {
+      peran: peranPengguna,
+      nonaktifPada: sesi.user.nonaktifPada ?? null,
+      masjidId: sesi.masjidId,
+    },
     bolehKelolaKas,
   )
+
+  const urlTv =
+    masjid && masjid.id !== 1 ? `/tv/${masjid.slug}` : '/tv'
+  const urlTvPratinjau =
+    masjid && masjid.id !== 1
+      ? `/tv/${masjid.slug}?pratinjau=1`
+      : '/tv?pratinjau=1'
 
   const pintasanTerlihat = PINTASAN_CEPAT.filter((item) =>
     peranPengguna.some((p) => (item.peran as readonly string[]).includes(p)),
@@ -276,7 +302,7 @@ export default async function BerandaAdminPage({
 
         <div className="flex flex-wrap items-center gap-2.5">
           <Button asChild variant="outline" className="min-h-11">
-            <a href="/tv" target="_blank" rel="noopener noreferrer">
+            <a href={urlTv} target="_blank" rel="noopener noreferrer">
               <ExternalLink className="size-4" aria-hidden="true" />
               <span>Buka layar TV</span>
             </a>
@@ -428,7 +454,7 @@ export default async function BerandaAdminPage({
           <CardContent className="flex min-w-0 flex-col gap-3">
             <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-border bg-[#0E1E16]">
               <iframe
-                src="/tv?pratinjau=1"
+                src={urlTvPratinjau}
                 title="Pratinjau layar TV"
                 className="absolute inset-0 h-full w-full border-0"
               />

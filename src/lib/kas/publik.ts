@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm'
 import type { Db } from '#/lib/db/types'
 import { auditKasPos, kasTransaksi } from '#/lib/db/schema'
 import type { KasPos } from '#/lib/db/schema'
@@ -56,21 +57,28 @@ type DasarKas = {
 }
 
 /** `null` bila masjid belum diatur atau kas tidak dipublikasikan. */
-async function muatDasar(db: Db, nowMs: number): Promise<DasarKas | null> {
-  const masjid = await bacaMasjid(db)
+async function muatDasar(
+  db: Db,
+  nowMs: number,
+  masjidId: number = 1,
+): Promise<DasarKas | null> {
+  const masjid = await bacaMasjid(db, masjidId)
   if (!masjid || !masjid.tampilkanKasPublik) return null
   const zona = masjid.zonaWaktu as ZonaWaktu
   return {
     zona,
     hariIni: tanggalDiZona(nowMs, zona),
-    pos: await muatPos(db),
-    kategori: kategoriHitung(await muatKategori(db)),
-    transaksi: await muatTransaksiHitung(db),
+    pos: await muatPos(db, masjidId),
+    kategori: kategoriHitung(await muatKategori(db, masjidId)),
+    transaksi: await muatTransaksiHitung(db, undefined, masjidId),
   }
 }
 
 /** Hanya stempel waktu dan tanggal; tidak ada keterangan atau nama siapa pun. */
-async function muatPeristiwa(db: Db): Promise<PeristiwaKas[]> {
+async function muatPeristiwa(
+  db: Db,
+  masjidId: number = 1,
+): Promise<PeristiwaKas[]> {
   const transaksi = await db
     .select({
       tanggal: kasTransaksi.tanggal,
@@ -78,6 +86,7 @@ async function muatPeristiwa(db: Db): Promise<PeristiwaKas[]> {
       dibatalkanPada: kasTransaksi.dibatalkanPada,
     })
     .from(kasTransaksi)
+    .where(eq(kasTransaksi.masjidId, masjidId))
   const audit = await db
     .select({
       tanggalLama: auditKasPos.tanggalLama,
@@ -85,6 +94,7 @@ async function muatPeristiwa(db: Db): Promise<PeristiwaKas[]> {
       waktu: auditKasPos.waktu,
     })
     .from(auditKasPos)
+    .where(eq(auditKasPos.masjidId, masjidId))
 
   const peristiwa: PeristiwaKas[] = []
   for (const t of transaksi) {
@@ -109,12 +119,13 @@ async function muatPeristiwa(db: Db): Promise<PeristiwaKas[]> {
 export async function ringkasanKasTv(
   db: Db,
   nowMs: number,
+  masjidId: number = 1,
 ): Promise<{ kas: TvKas | null; terakhirDiubah: Date | null }> {
-  const dasar = await muatDasar(db, nowMs)
+  const dasar = await muatDasar(db, nowMs, masjidId)
   if (!dasar) return { kas: null, terakhirDiubah: null }
 
   const waktu = [
-    ...(await muatPeristiwa(db)).map((p) => p.waktu.getTime()),
+    ...(await muatPeristiwa(db, masjidId)).map((p) => p.waktu.getTime()),
     ...dasar.pos.map((p) => p.dibuatPada.getTime()),
   ]
   return {
@@ -133,8 +144,9 @@ export async function ringkasanKasTv(
 export async function muatKasBeranda(
   db: Db,
   nowMs: number,
+  masjidId: number = 1,
 ): Promise<KasBeranda | null> {
-  const dasar = await muatDasar(db, nowMs)
+  const dasar = await muatDasar(db, nowMs, masjidId)
   if (!dasar) return null
   const bulan = bulanDari(dasar.hariIni)
   const { total } = ringkasanBulan(dasar.pos, dasar.transaksi, bulan)
@@ -151,11 +163,12 @@ export async function muatLaporanKasPublik(
   db: Db,
   bulanDiminta: string | undefined,
   nowMs: number,
+  masjidId: number = 1,
 ): Promise<LaporanKasPublik | null> {
-  const dasar = await muatDasar(db, nowMs)
+  const dasar = await muatDasar(db, nowMs, masjidId)
   if (!dasar) return null
   const bulanIni = bulanDari(dasar.hariIni)
-  const bulanTersedia = await muatBulanTersedia(db, bulanIni)
+  const bulanTersedia = await muatBulanTersedia(db, bulanIni, masjidId)
   const bulan = pilihBulan(bulanDiminta, bulanTersedia, bulanIni)
   return {
     bulan,
@@ -167,6 +180,10 @@ export async function muatLaporanKasPublik(
       dasar.transaksi,
       bulan,
     ),
-    diperbaruiPada: diperbaruiPada(bulan, await muatPeristiwa(db), dasar.zona),
+    diperbaruiPada: diperbaruiPada(
+      bulan,
+      await muatPeristiwa(db, masjidId),
+      dasar.zona,
+    ),
   }
 }

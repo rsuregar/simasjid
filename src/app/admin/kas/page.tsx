@@ -12,7 +12,7 @@ function parseIdOpsional(nilai: string | undefined): number | undefined {
 }
 
 async function muatData(
-  pengguna: { peran: string[]; nonaktifPada: Date | null },
+  pengguna: { peran: string[]; nonaktifPada: Date | null; masjidId: number },
   query: { bulan?: string; posId?: number; kategoriId?: number },
 ) {
   return muatHalamanKas(db, pengguna, query, Date.now())
@@ -33,6 +33,7 @@ export default async function KasAdminPage({
   const pengguna = {
     peran,
     nonaktifPada: sesi.user.nonaktifPada ?? null,
+    masjidId: sesi.masjidId,
   }
 
   const posTerpilih = parseIdOpsional(params.posId)
@@ -46,7 +47,7 @@ export default async function KasAdminPage({
   return (
     <KasClient
       data={data}
-      bisaUbahSaldoAwal={peran.includes('admin')}
+      bisaUbahSaldoAwal={peran.includes('admin') || peran.includes('owner')}
       posTerpilih={posTerpilih}
       kategoriTerpilih={kategoriTerpilih}
     />

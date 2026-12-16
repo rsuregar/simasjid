@@ -169,8 +169,9 @@ const jadiKecepatanTicker = (v: string): KecepatanTicker =>
 export async function buatSnapshot(
   db: Db,
   nowMs: number,
+  masjidId: number = 1,
 ): Promise<TvSnapshot | null> {
-  const m = await bacaMasjid(db)
+  const m = await bacaMasjid(db, masjidId)
   if (!m) return null
   const zona = m.zonaWaktu as ZonaWaktu
   const hariIni = tanggalDiZona(nowMs, zona)
@@ -180,7 +181,11 @@ export async function buatSnapshot(
     .select()
     .from(jadwalSalat)
     .where(
-      and(gte(jadwalSalat.tanggal, hariIni), lte(jadwalSalat.tanggal, akhir)),
+      and(
+        eq(jadwalSalat.masjidId, m.id),
+        gte(jadwalSalat.tanggal, hariIni),
+        lte(jadwalSalat.tanggal, akhir),
+      ),
     )
   const ada = new Map(baris.map((b) => [b.tanggal, b]))
 
@@ -226,7 +231,12 @@ export async function buatSnapshot(
         await db
           .select()
           .from(petugasJumat)
-          .where(eq(petugasJumat.tanggal, jumatTanggal))
+          .where(
+            and(
+              eq(petugasJumat.masjidId, m.id),
+              eq(petugasJumat.tanggal, jumatTanggal),
+            ),
+          )
           .limit(1)
       ).at(0) ?? null)
     : null
@@ -234,7 +244,13 @@ export async function buatSnapshot(
   const agendaRows = await db
     .select()
     .from(agenda)
-    .where(and(isNull(agenda.dihapusPada), eq(agenda.tayangDiTv, true)))
+    .where(
+      and(
+        eq(agenda.masjidId, m.id),
+        isNull(agenda.dihapusPada),
+        eq(agenda.tayangDiTv, true),
+      ),
+    )
 
   const agendaItems: TvAgendaItem[] = agendaDalam7Hari(
     agendaRows,
@@ -255,6 +271,7 @@ export async function buatSnapshot(
     .from(tayangan)
     .where(
       and(
+        eq(tayangan.masjidId, m.id),
         isNull(tayangan.dihapusPada),
         eq(tayangan.aktif, true),
         lte(tayangan.mulaiTanggal, hariIni),
@@ -297,6 +314,7 @@ export async function buatSnapshot(
     .from(pengumuman)
     .where(
       and(
+        eq(pengumuman.masjidId, m.id),
         isNull(pengumuman.dihentikanPada),
         lte(pengumuman.mulai, nowDate),
         gt(pengumuman.selesai, nowDate),
@@ -310,7 +328,13 @@ export async function buatSnapshot(
   const siaranRows = await db
     .select()
     .from(siaran)
-    .where(and(isNull(siaran.dihapusPada), eq(siaran.aktif, true)))
+    .where(
+      and(
+        eq(siaran.masjidId, m.id),
+        isNull(siaran.dihapusPada),
+        eq(siaran.aktif, true),
+      ),
+    )
 
   const kejadianSiaran = siaranDalamJendela(siaranRows, hariIni, zona, 2)
   const butuhFallbackMurottal = kejadianSiaran.some(
@@ -373,7 +397,7 @@ export async function buatSnapshot(
 
   const [hariBesar, hasilKas] = await Promise.all([
     Promise.resolve(cariHariBesarTerdekat(hariIni, m.koreksiHijriah)),
-    ringkasanKasTv(db, nowMs),
+    ringkasanKasTv(db, nowMs, m.id),
   ])
 
   const waktuData = [

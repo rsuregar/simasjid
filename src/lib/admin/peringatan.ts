@@ -20,8 +20,9 @@ const DUA_HARI_MS = 2 * 86_400_000
 export async function daftarPeringatan(
   db: Db,
   nowMs: number,
+  masjidId: number = 1,
 ): Promise<Peringatan[]> {
-  const m = await bacaMasjid(db)
+  const m = await bacaMasjid(db, masjidId)
   if (!m) return []
 
   const zona = m.zonaWaktu as ZonaWaktu
@@ -32,7 +33,11 @@ export async function daftarPeringatan(
     .select({ tanggal: jadwalSalat.tanggal, sumber: jadwalSalat.sumber })
     .from(jadwalSalat)
     .where(
-      and(gte(jadwalSalat.tanggal, hariIni), lte(jadwalSalat.tanggal, akhir)),
+      and(
+        eq(jadwalSalat.masjidId, m.id),
+        gte(jadwalSalat.tanggal, hariIni),
+        lte(jadwalSalat.tanggal, akhir),
+      ),
     )
 
   const sumberByTanggal = new Map(baris.map((b) => [b.tanggal, b.sumber]))
@@ -75,7 +80,12 @@ export async function daftarPeringatan(
     const [petugas] = await db
       .select({ khatib: petugasJumat.khatib })
       .from(petugasJumat)
-      .where(eq(petugasJumat.tanggal, tanggalJumat))
+      .where(
+        and(
+          eq(petugasJumat.masjidId, m.id),
+          eq(petugasJumat.tanggal, tanggalJumat),
+        ),
+      )
       .limit(1)
     if (!petugas || petugas.khatib.trim() === '') {
       hasil.push({

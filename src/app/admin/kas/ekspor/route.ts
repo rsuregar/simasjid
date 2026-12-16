@@ -4,6 +4,7 @@ import { ambilSesi } from '#/lib/auth/sesi'
 import { db } from '#/lib/db/client'
 import { bulanValid } from '#/lib/kas/baca'
 import { buatBerkasCsvKas } from '#/lib/kas/ekspor'
+import { bacaKonteksAdmin } from '#/lib/masjid/konteks'
 
 export async function GET(request: Request) {
   const sesi = await ambilSesi()
@@ -14,11 +15,17 @@ export async function GET(request: Request) {
     )
   }
 
+  const konteks = await bacaKonteksAdmin(db, sesi)
+  if (!konteks) {
+    return NextResponse.json({ error: 'Dilarang' }, { status: 403 })
+  }
+
   const pengguna = {
     id: sesi.user.id,
     nama: sesi.user.name,
-    peran: sesi.user.peran ?? [],
+    peran: konteks.peranDiMasjid,
     nonaktifPada: sesi.user.nonaktifPada ?? null,
+    masjidId: konteks.masjidId,
   }
   if (!punyaPeran(pengguna, 'admin', 'bendahara')) {
     return NextResponse.json({ error: 'Dilarang' }, { status: 403 })

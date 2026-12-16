@@ -7,11 +7,11 @@ import { PengumumanClient } from './PengumumanClient'
 
 export const dynamic = 'force-dynamic'
 
-async function muatDataPengumuman() {
+async function muatDataPengumuman(masjidId: number) {
   const nowMs = Date.now()
   const [m, daftar] = await Promise.all([
-    bacaMasjid(db),
-    daftarPengumuman(db, nowMs),
+    bacaMasjid(db, masjidId),
+    daftarPengumuman(db, nowMs, masjidId),
   ])
 
   const zona = zonaAtauBawaan(m?.zonaWaktu)
@@ -19,9 +19,9 @@ async function muatDataPengumuman() {
 }
 
 export default async function PengumumanAdminPage() {
-  await wajibPeranAtauRedirect('admin', 'editor')
+  const sesi = await wajibPeranAtauRedirect('admin', 'editor')
 
-  const { nowMs, daftar, zona } = await muatDataPengumuman()
+  const { nowMs, daftar, zona } = await muatDataPengumuman(sesi.masjidId)
 
   return (
     <PengumumanClient

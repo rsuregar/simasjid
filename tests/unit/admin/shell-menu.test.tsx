@@ -9,6 +9,9 @@ vi.mock('next/navigation', () => ({
 vi.mock('#/lib/auth/klien', () => ({
   authClient: { signOut: vi.fn(async () => {}) },
 }))
+vi.mock('#/app/admin/actions-masjid', () => ({
+  pilihMasjidAktifAction: vi.fn(async () => ({ ok: true, masjidId: 1 })),
+}))
 
 beforeAll(() => {
   vi.stubGlobal(
@@ -75,10 +78,19 @@ describe('menu AdminShell', () => {
       cleanup()
       tampil(peran)
       expect(adaTautan('Bantuan')).toBe(true)
+      expect(adaTautan('Kelola Masjid')).toBe(false)
       const tautanCaraKerja = screen.getByRole('link', { name: 'Cara kerja' })
       expect(tautanCaraKerja.getAttribute('href')).toBe(
         '/admin/bantuan#beranda',
       )
     }
+  })
+
+  it('owner: melihat Kelola Masjid dan seluruh menu operasional', () => {
+    tampil(['owner'])
+    expect(adaTautan('Kelola Masjid')).toBe(true)
+    expect(adaTautan('Pengaturan')).toBe(true)
+    expect(adaTautan('Kas')).toBe(true)
+    expect(adaTautan('Tayangan')).toBe(true)
   })
 })

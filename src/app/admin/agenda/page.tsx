@@ -7,17 +7,20 @@ import { AgendaClient } from './AgendaClient'
 
 export const dynamic = 'force-dynamic'
 
-async function muatDataAgenda() {
+async function muatDataAgenda(masjidId: number) {
   const nowMs = Date.now()
-  const [m, daftar] = await Promise.all([bacaMasjid(db), daftarAgenda(db)])
+  const [m, daftar] = await Promise.all([
+    bacaMasjid(db, masjidId),
+    daftarAgenda(db, masjidId),
+  ])
   const zona = zonaAtauBawaan(m?.zonaWaktu)
   return { nowMs, daftar, zona }
 }
 
 export default async function AgendaAdminPage() {
-  await wajibPeranAtauRedirect('admin', 'editor')
+  const sesi = await wajibPeranAtauRedirect('admin', 'editor')
 
-  const { nowMs, daftar, zona } = await muatDataAgenda()
+  const { nowMs, daftar, zona } = await muatDataAgenda(sesi.masjidId)
 
   return (
     <AgendaClient

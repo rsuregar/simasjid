@@ -51,8 +51,12 @@ function hariPekan(tanggal: string): number {
   return new Date(`${tanggal}T12:00:00Z`).getUTCDay()
 }
 
-export async function daftarPetugasJumat(db: Db) {
-  return db.select().from(petugasJumat).orderBy(asc(petugasJumat.tanggal))
+export async function daftarPetugasJumat(db: Db, masjidId: number = 1) {
+  return db
+    .select()
+    .from(petugasJumat)
+    .where(eq(petugasJumat.masjidId, masjidId))
+    .orderBy(asc(petugasJumat.tanggal))
 }
 
 export async function simpanPetugasJumat(
@@ -62,12 +66,14 @@ export async function simpanPetugasJumat(
   deps?: DepsAksi,
 ) {
   pastikanPeran(pengguna, 'admin', 'editor')
+  const masjidId = deps?.masjidId ?? pengguna?.masjidId ?? 1
   const data = SkemaPetugasJumat.parse(input)
   const waktu = new Date(deps?.nowMs ?? Date.now())
 
   const [baris] = await db
     .insert(petugasJumat)
     .values({
+      masjidId,
       tanggal: data.tanggal,
       khatib: data.khatib,
       imam: data.imam,
@@ -76,7 +82,7 @@ export async function simpanPetugasJumat(
       diperbaruiPada: waktu,
     })
     .onConflictDoUpdate({
-      target: petugasJumat.tanggal,
+      target: [petugasJumat.masjidId, petugasJumat.tanggal],
       set: {
         khatib: data.khatib,
         imam: data.imam,
@@ -87,7 +93,7 @@ export async function simpanPetugasJumat(
     })
     .returning()
 
-  await segarkanDefault(deps)
+  await segarkanDefault(deps, masjidId)
   return { ok: true as const, baris }
 }
 
@@ -98,17 +104,22 @@ export async function hapusPetugasJumat(
   deps?: DepsAksi,
 ) {
   pastikanPeran(pengguna, 'admin', 'editor')
+  const masjidId = deps?.masjidId ?? pengguna?.masjidId ?? 1
   const validId = SkemaId.parse(id)
-  await db.delete(petugasJumat).where(eq(petugasJumat.id, validId))
-  await segarkanDefault(deps)
+  await db
+    .delete(petugasJumat)
+    .where(
+      and(eq(petugasJumat.id, validId), eq(petugasJumat.masjidId, masjidId)),
+    )
+  await segarkanDefault(deps, masjidId)
   return { ok: true as const }
 }
 
-export async function daftarAgenda(db: Db) {
+export async function daftarAgenda(db: Db, masjidId: number = 1) {
   return db
     .select()
     .from(agenda)
-    .where(isNull(agenda.dihapusPada))
+    .where(and(eq(agenda.masjidId, masjidId), isNull(agenda.dihapusPada)))
     .orderBy(asc(agenda.mulai), asc(agenda.id))
 }
 
@@ -119,6 +130,7 @@ export async function simpanAgenda(
   deps?: DepsAksi,
 ) {
   pastikanPeran(pengguna, 'admin', 'editor')
+  const masjidId = deps?.masjidId ?? pengguna?.masjidId ?? 1
   const data = SkemaAgenda.parse(input)
 
   const nilai = {
@@ -138,18 +150,27 @@ export async function simpanAgenda(
     const hasil = await db
       .update(agenda)
       .set(nilai)
-      .where(and(eq(agenda.id, data.id), isNull(agenda.dihapusPada)))
+      .where(
+        and(
+          eq(agenda.id, data.id),
+          eq(agenda.masjidId, masjidId),
+          isNull(agenda.dihapusPada),
+        ),
+      )
       .returning()
     baris = hasil.at(0)
     if (!baris) {
       throw new Error('Agenda tidak ditemukan')
     }
   } else {
-    const [baru] = await db.insert(agenda).values(nilai).returning()
+    const [baru] = await db
+      .insert(agenda)
+      .values({ ...nilai, masjidId })
+      .returning()
     baris = baru
   }
 
-  await segarkanDefault(deps)
+  await segarkanDefault(deps, masjidId)
   return { ok: true as const, baris }
 }
 
@@ -160,12 +181,19 @@ export async function hapusAgenda(
   deps?: DepsAksi,
 ) {
   pastikanPeran(pengguna, 'admin', 'editor')
+  const masjidId = deps?.masjidId ?? pengguna?.masjidId ?? 1
   const validId = SkemaId.parse(id)
   await db
     .update(agenda)
     .set({ dihapusPada: new Date(deps?.nowMs ?? Date.now()) })
-    .where(and(eq(agenda.id, validId), isNull(agenda.dihapusPada)))
-  await segarkanDefault(deps)
+    .where(
+      and(
+        eq(agenda.id, validId),
+        eq(agenda.masjidId, masjidId),
+        isNull(agenda.dihapusPada),
+      ),
+    )
+  await segarkanDefault(deps, masjidId)
   return { ok: true as const }
 }
 
@@ -250,11 +278,11 @@ export function agendaDalam7Hari(
   return agendaDalamHari(rows, hariIni, zona, sekarangMs, 7)
 }
 
-export async function daftarTayangan(db: Db) {
+export async function daftarTayangan(db: Db, masjidId: number = 1) {
   return db
     .select()
     .from(tayangan)
-    .where(isNull(tayangan.dihapusPada))
+    .where(and(eq(tayangan.masjidId, masjidId), isNull(tayangan.dihapusPada)))
     .orderBy(asc(tayangan.urutan), asc(tayangan.id))
 }
 
@@ -265,6 +293,7 @@ export async function simpanTayangan(
   deps?: DepsAksi,
 ) {
   pastikanPeran(pengguna, 'admin', 'editor')
+  const masjidId = deps?.masjidId ?? pengguna?.masjidId ?? 1
   const data = SkemaTayangan.parse(input)
 
   const nilai = {
@@ -288,7 +317,13 @@ export async function simpanTayangan(
     const hasil = await db
       .update(tayangan)
       .set(nilai)
-      .where(and(eq(tayangan.id, data.id), isNull(tayangan.dihapusPada)))
+      .where(
+        and(
+          eq(tayangan.id, data.id),
+          eq(tayangan.masjidId, masjidId),
+          isNull(tayangan.dihapusPada),
+        ),
+      )
       .returning()
     baris = hasil.at(0)
     if (!baris) {
@@ -298,16 +333,16 @@ export async function simpanTayangan(
     const [maks] = await db
       .select({ nilai: max(tayangan.urutan) })
       .from(tayangan)
-      .where(isNull(tayangan.dihapusPada))
+      .where(and(eq(tayangan.masjidId, masjidId), isNull(tayangan.dihapusPada)))
     const urutanBerikutnya = (maks?.nilai ?? -1) + 1
     const [baru] = await db
       .insert(tayangan)
-      .values({ ...nilai, urutan: urutanBerikutnya })
+      .values({ ...nilai, masjidId, urutan: urutanBerikutnya })
       .returning()
     baris = baru
   }
 
-  await segarkanDefault(deps)
+  await segarkanDefault(deps, masjidId)
   return { ok: true as const, baris }
 }
 
@@ -318,6 +353,7 @@ export async function aturUrutanTayangan(
   deps?: DepsAksi,
 ) {
   pastikanPeran(pengguna, 'admin', 'editor')
+  const masjidId = deps?.masjidId ?? pengguna?.masjidId ?? 1
   const { ids } = SkemaUrutanTayangan.parse(input)
 
   await db.transaction(async (tx) => {
@@ -325,11 +361,17 @@ export async function aturUrutanTayangan(
       await tx
         .update(tayangan)
         .set({ urutan: index })
-        .where(and(eq(tayangan.id, id), isNull(tayangan.dihapusPada)))
+        .where(
+          and(
+            eq(tayangan.id, id),
+            eq(tayangan.masjidId, masjidId),
+            isNull(tayangan.dihapusPada),
+          ),
+        )
     }
   })
 
-  await segarkanDefault(deps)
+  await segarkanDefault(deps, masjidId)
   return { ok: true as const }
 }
 
@@ -340,19 +382,26 @@ export async function ubahAktifTayangan(
   deps?: DepsAksi,
 ) {
   pastikanPeran(pengguna, 'admin', 'editor')
+  const masjidId = deps?.masjidId ?? pengguna?.masjidId ?? 1
   const { id, aktif } = SkemaUbahAktif.parse(input)
 
   const hasil = await db
     .update(tayangan)
     .set({ aktif })
-    .where(and(eq(tayangan.id, id), isNull(tayangan.dihapusPada)))
+    .where(
+      and(
+        eq(tayangan.id, id),
+        eq(tayangan.masjidId, masjidId),
+        isNull(tayangan.dihapusPada),
+      ),
+    )
     .returning()
   const baris = hasil.at(0)
   if (!baris) {
     throw new Error('Tayangan tidak ditemukan')
   }
 
-  await segarkanDefault(deps)
+  await segarkanDefault(deps, masjidId)
   return { ok: true as const, baris }
 }
 
@@ -363,12 +412,19 @@ export async function hapusTayangan(
   deps?: DepsAksi,
 ) {
   pastikanPeran(pengguna, 'admin', 'editor')
+  const masjidId = deps?.masjidId ?? pengguna?.masjidId ?? 1
   const validId = SkemaId.parse(id)
   await db
     .update(tayangan)
     .set({ dihapusPada: new Date(deps?.nowMs ?? Date.now()) })
-    .where(and(eq(tayangan.id, validId), isNull(tayangan.dihapusPada)))
-  await segarkanDefault(deps)
+    .where(
+      and(
+        eq(tayangan.id, validId),
+        eq(tayangan.masjidId, masjidId),
+        isNull(tayangan.dihapusPada),
+      ),
+    )
+  await segarkanDefault(deps, masjidId)
   return { ok: true as const }
 }
 
@@ -379,9 +435,14 @@ export async function simpanRunningText(
   deps?: DepsAksi,
 ) {
   pastikanPeran(pengguna, 'admin', 'editor')
+  const masjidId = deps?.masjidId ?? pengguna?.masjidId ?? 1
   const data = SkemaRunningText.parse(input)
-  const masjid = await simpanMasjid(db, { runningText: data.runningText })
-  await segarkanDefault(deps)
+  const masjid = await simpanMasjid(
+    db,
+    { runningText: data.runningText },
+    masjidId,
+  )
+  await segarkanDefault(deps, masjidId)
   return { ok: true as const, masjid }
 }
 
@@ -392,21 +453,27 @@ export async function simpanQris(
   deps?: DepsAksi,
 ) {
   pastikanPeran(pengguna, 'admin', 'bendahara')
+  const masjidId = deps?.masjidId ?? pengguna?.masjidId ?? 1
   const data = SkemaQris.parse(input)
   const waktu = new Date(deps?.nowMs ?? Date.now())
   const olehNama = pengguna?.nama ?? pengguna?.id ?? null
 
   const masjid = await db.transaction(async (tx) => {
-    const diperbarui = await simpanMasjid(tx as unknown as Db, {
-      qrisUrl: data.qrisUrl,
-      qrisPenerima: data.qrisPenerima,
-      qrisAjakan: data.qrisAjakan,
-      qrisTampil: data.qrisTampil,
-      qrisDiperbaruiPada: waktu,
-      qrisDiperbaruiOleh: olehNama,
-    })
+    const diperbarui = await simpanMasjid(
+      tx as unknown as Db,
+      {
+        qrisUrl: data.qrisUrl,
+        qrisPenerima: data.qrisPenerima,
+        qrisAjakan: data.qrisAjakan,
+        qrisTampil: data.qrisTampil,
+        qrisDiperbaruiPada: waktu,
+        qrisDiperbaruiOleh: olehNama,
+      },
+      masjidId,
+    )
 
     await tx.insert(auditQris).values({
+      masjidId,
       qrisUrl: data.qrisUrl,
       qrisPenerima: data.qrisPenerima,
       qrisAjakan: data.qrisAjakan,
@@ -419,20 +486,27 @@ export async function simpanQris(
     return diperbarui
   })
 
-  await segarkanDefault(deps)
+  await segarkanDefault(deps, masjidId)
   return { ok: true as const, masjid }
 }
 
-export async function daftarPengumuman(db: Db, nowMs?: number) {
+export async function daftarPengumuman(
+  db: Db,
+  nowMs?: number,
+  masjidId: number = 1,
+) {
   const query = db.select().from(pengumuman)
   if (nowMs !== undefined) {
     const batas = new Date(nowMs - 30 * 86_400_000)
     return query
-      .where(gte(pengumuman.selesai, batas))
+      .where(and(eq(pengumuman.masjidId, masjidId), gte(pengumuman.selesai, batas)))
       .orderBy(desc(pengumuman.mulai), desc(pengumuman.id))
       .limit(50)
   }
-  return query.orderBy(desc(pengumuman.mulai), desc(pengumuman.id)).limit(50)
+  return query
+    .where(eq(pengumuman.masjidId, masjidId))
+    .orderBy(desc(pengumuman.mulai), desc(pengumuman.id))
+    .limit(50)
 }
 
 export async function buatPengumumanDarurat(
@@ -442,12 +516,14 @@ export async function buatPengumumanDarurat(
   deps?: DepsAksi,
 ) {
   pastikanPeran(pengguna, 'admin', 'editor')
+  const masjidId = deps?.masjidId ?? pengguna?.masjidId ?? 1
   const data = SkemaPengumumanDarurat.parse(input)
   const nowMs = deps?.nowMs ?? Date.now()
   const now = new Date(nowMs)
   const selesai = new Date(nowMs + data.durasiMenit * 60_000)
 
   const kondisiAktif = and(
+    eq(pengumuman.masjidId, masjidId),
     eq(pengumuman.jenis, 'darurat'),
     isNull(pengumuman.dihentikanPada),
     gt(pengumuman.selesai, now),
@@ -483,6 +559,7 @@ export async function buatPengumumanDarurat(
     const [baru] = await tx
       .insert(pengumuman)
       .values({
+        masjidId,
         jenis: 'darurat',
         judul: data.judul,
         isi: data.isi,
@@ -494,7 +571,7 @@ export async function buatPengumumanDarurat(
     return baru
   })
 
-  await segarkanDefault(deps)
+  await segarkanDefault(deps, masjidId)
   return { ok: true as const, baris }
 }
 
@@ -505,6 +582,7 @@ export async function buatPengumumanDuka(
   deps?: DepsAksi,
 ) {
   pastikanPeran(pengguna, 'admin', 'editor')
+  const masjidId = deps?.masjidId ?? pengguna?.masjidId ?? 1
   const data = SkemaPengumumanDuka.parse(input)
   const nowMs = deps?.nowMs ?? Date.now()
   const now = new Date(nowMs)
@@ -513,6 +591,7 @@ export async function buatPengumumanDuka(
   const [baris] = await db
     .insert(pengumuman)
     .values({
+      masjidId,
       jenis: 'duka',
       judul: "Innalillahi wa inna ilaihi raji'un",
       namaAlmarhum: data.namaAlmarhum,
@@ -524,7 +603,7 @@ export async function buatPengumumanDuka(
     })
     .returning()
 
-  await segarkanDefault(deps)
+  await segarkanDefault(deps, masjidId)
   return { ok: true as const, baris }
 }
 
@@ -535,14 +614,21 @@ export async function hentikanPengumuman(
   deps?: DepsAksi,
 ) {
   pastikanPeran(pengguna, 'admin', 'editor')
+  const masjidId = deps?.masjidId ?? pengguna?.masjidId ?? 1
   const validId = SkemaId.parse(id)
   const now = new Date(deps?.nowMs ?? Date.now())
 
   await db
     .update(pengumuman)
     .set({ dihentikanPada: now })
-    .where(and(eq(pengumuman.id, validId), isNull(pengumuman.dihentikanPada)))
+    .where(
+      and(
+        eq(pengumuman.id, validId),
+        eq(pengumuman.masjidId, masjidId),
+        isNull(pengumuman.dihentikanPada),
+      ),
+    )
 
-  await segarkanDefault(deps)
+  await segarkanDefault(deps, masjidId)
   return { ok: true as const }
 }

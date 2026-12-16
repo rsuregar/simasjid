@@ -1,11 +1,13 @@
 import { redirect } from 'next/navigation'
 import type { Peran } from '#/lib/auth/peran'
 import { wajibPeran } from '#/lib/auth/sesi'
-import type { SesiPengguna } from '#/lib/auth/sesi'
+import type { SesiDenganMasjid } from '#/lib/auth/sesi'
+
+export type { SesiDenganMasjid }
 
 export async function wajibPeranAtauRedirect(
   ...diizinkan: Peran[]
-): Promise<SesiPengguna> {
+): Promise<SesiDenganMasjid> {
   try {
     return await wajibPeran(...diizinkan)
   } catch (err) {

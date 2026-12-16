@@ -19,7 +19,8 @@ export function OPTIONS(request: Request) {
 export async function GET(request: Request) {
   try {
     const pengguna = await bacaPenggunaApiRemote(request)
-    pastikanPenggunaRemote(pengguna, 'admin', 'editor')
+    const aktor = pastikanPenggunaRemote(pengguna, 'admin', 'editor')
+    const masjidId = aktor.masjidId ?? 1
     const now = new Date()
     const [aktif] = await db
       .select({
@@ -32,6 +33,7 @@ export async function GET(request: Request) {
       .from(pengumuman)
       .where(
         and(
+          eq(pengumuman.masjidId, masjidId),
           eq(pengumuman.jenis, 'darurat'),
           isNull(pengumuman.dihentikanPada),
           gt(pengumuman.selesai, now),

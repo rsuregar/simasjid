@@ -53,6 +53,7 @@ export type PenggunaRemote = {
   name?: string | null
   peran: string[]
   nonaktifPada: Date | null
+  masjidId?: number
 }
 
 export type DepsRemote = {
@@ -185,9 +186,11 @@ export async function konfirmasiPairingTv(
       )
     }
 
+    const masjidId = aktor.masjidId ?? 1
     const [perangkat] = await tx
       .insert(tvPerangkat)
       .values({
+        masjidId,
         nama: data.nama,
         tokenHash,
         versiApp: entri.infoPerangkat.versiApp ?? null,
@@ -200,6 +203,7 @@ export async function konfirmasiPairingTv(
     const updated = await tx
       .update(tvPairing)
       .set({
+        masjidId,
         dikonfirmasiOleh: aktor.id,
         perangkatId: perangkat.id,
         tokenSiapAmbilEnc,
@@ -228,6 +232,7 @@ export type StatusPairingTvHasil =
       deviceId: string
       deviceToken: string
       nama: string
+      masjidSlug?: string
     }
 
 export async function ambilStatusPairingTv(
@@ -297,16 +302,23 @@ export async function ambilStatusPairingTv(
   }
 
   const [perangkat] = await db
-    .select({ id: tvPerangkat.id, nama: tvPerangkat.nama })
+    .select({
+      id: tvPerangkat.id,
+      nama: tvPerangkat.nama,
+      masjidId: tvPerangkat.masjidId,
+    })
     .from(tvPerangkat)
     .where(eq(tvPerangkat.id, terambil.perangkatId))
     .limit(1)
+
+  const m = perangkat ? await bacaMasjid(db, perangkat.masjidId) : null
 
   return {
     status: 'terhubung',
     deviceId: terambil.perangkatId,
     deviceToken,
     nama: perangkat?.nama ?? 'Layar TV',
+    ...(m?.slug ? { masjidSlug: m.slug } : {}),
   }
 }
 
@@ -458,7 +470,8 @@ export async function daftarPerangkatRemote(
   db: Db,
   pengguna: PenggunaRemote | null,
 ) {
-  pastikanPenggunaRemote(pengguna, 'admin', 'editor')
+  const aktor = pastikanPenggunaRemote(pengguna, 'admin', 'editor')
+  const masjidId = aktor.masjidId ?? 1
   const rows = await db
     .select({
       id: tvPerangkat.id,
@@ -471,7 +484,9 @@ export async function daftarPerangkatRemote(
       dibuatPada: tvPerangkat.dibuatPada,
     })
     .from(tvPerangkat)
-    .where(isNull(tvPerangkat.dicabutPada))
+    .where(
+      and(eq(tvPerangkat.masjidId, masjidId), isNull(tvPerangkat.dicabutPada)),
+    )
     .orderBy(asc(tvPerangkat.dibuatPada))
 
   return rows.map((r) => ({
@@ -494,14 +509,21 @@ export async function ubahNamaPerangkatRemote(
   perangkatId: string,
   input: unknown,
 ): Promise<{ id: string; nama: string }> {
-  pastikanPenggunaRemote(pengguna, 'admin', 'editor')
+  const aktor = pastikanPenggunaRemote(pengguna, 'admin', 'editor')
+  const masjidId = aktor.masjidId ?? 1
   const id = SkemaUuidPerangkat.parse(perangkatId)
   const data = SkemaUbahPerangkat.parse(input)
 
   const [baris] = await db
     .update(tvPerangkat)
     .set({ nama: data.nama })
-    .where(and(eq(tvPerangkat.id, id), isNull(tvPerangkat.dicabutPada)))
+    .where(
+      and(
+        eq(tvPerangkat.id, id),
+        eq(tvPerangkat.masjidId, masjidId),
+        isNull(tvPerangkat.dicabutPada),
+      ),
+    )
     .returning({ id: tvPerangkat.id, nama: tvPerangkat.nama })
 
   if (!baris) {
@@ -520,14 +542,21 @@ export async function cabutPerangkatRemote(
   perangkatId: string,
   deps?: DepsRemote,
 ): Promise<{ ok: true }> {
-  pastikanPenggunaRemote(pengguna, 'admin')
+  const aktor = pastikanPenggunaRemote(pengguna, 'admin')
+  const masjidId = aktor.masjidId ?? 1
   const id = SkemaUuidPerangkat.parse(perangkatId)
   const now = new Date(deps?.nowMs ?? Date.now())
 
   const [baris] = await db
     .update(tvPerangkat)
     .set({ dicabutPada: now })
-    .where(and(eq(tvPerangkat.id, id), isNull(tvPerangkat.dicabutPada)))
+    .where(
+      and(
+        eq(tvPerangkat.id, id),
+        eq(tvPerangkat.masjidId, masjidId),
+        isNull(tvPerangkat.dicabutPada),
+      ),
+    )
     .returning({ id: tvPerangkat.id })
 
   if (!baris) {
@@ -548,7 +577,8 @@ export async function perpanjangSesiRemote(
   perangkatId: string,
   deps?: DepsRemote,
 ): Promise<{ perangkatId: string; sesiAktifSampai: string }> {
-  pastikanPenggunaRemote(pengguna, 'admin', 'editor')
+  const aktor = pastikanPenggunaRemote(pengguna, 'admin', 'editor')
+  const masjidId = aktor.masjidId ?? 1
   const id = SkemaUuidPerangkat.parse(perangkatId)
   const nowMs = deps?.nowMs ?? Date.now()
   const sampai = new Date(nowMs + DURASI_SESI_AKTIF_MS)
@@ -556,7 +586,13 @@ export async function perpanjangSesiRemote(
   const [baris] = await db
     .update(tvPerangkat)
     .set({ sesiAktifSampai: sampai })
-    .where(and(eq(tvPerangkat.id, id), isNull(tvPerangkat.dicabutPada)))
+    .where(
+      and(
+        eq(tvPerangkat.id, id),
+        eq(tvPerangkat.masjidId, masjidId),
+        isNull(tvPerangkat.dicabutPada),
+      ),
+    )
     .returning({ id: tvPerangkat.id })
 
   if (!baris) {
@@ -574,8 +610,9 @@ export async function perpanjangSesiRemote(
 export async function apakahTerkunciSalatSekarang(
   db: Db,
   nowMs: number,
+  masjidId: number = 1,
 ): Promise<{ terkunci: boolean; keadaan: string | null }> {
-  const m = await bacaMasjid(db)
+  const m = await bacaMasjid(db, masjidId)
   if (!m) return { terkunci: false, keadaan: null }
 
   const zona = m.zonaWaktu as ZonaWaktu
@@ -587,7 +624,10 @@ export async function apakahTerkunciSalatSekarang(
     .select()
     .from(jadwalSalat)
     .where(
-      sql`${jadwalSalat.tanggal} in (${kemarinTgl}, ${hariIniTgl}, ${besokTgl})`,
+      and(
+        eq(jadwalSalat.masjidId, m.id),
+        sql`${jadwalSalat.tanggal} in (${kemarinTgl}, ${hariIniTgl}, ${besokTgl})`,
+      ),
     )
   const byTgl = new Map(rows.map((r) => [r.tanggal, r]))
 
@@ -665,6 +705,7 @@ export async function kirimPerintahRemote(
     }
 > {
   const aktor = pastikanPenggunaRemote(pengguna, 'admin', 'editor')
+  const masjidId = aktor.masjidId ?? 1
   const data = SkemaKirimPerintah.parse(input)
   const nowMs = deps?.nowMs ?? Date.now()
   const now = new Date(nowMs)
@@ -675,6 +716,7 @@ export async function kirimPerintahRemote(
     .where(
       and(
         eq(tvPerangkat.id, data.perangkatId),
+        eq(tvPerangkat.masjidId, masjidId),
         isNull(tvPerangkat.dicabutPada),
       ),
     )
@@ -691,7 +733,7 @@ export async function kirimPerintahRemote(
   const aktorNama = aktor.name?.trim() || aktor.id
 
   if (PERINTAH_TERKUNCI_SAAT_SALAT.has(data.jenis)) {
-    const kunci = await apakahTerkunciSalatSekarang(db, nowMs)
+    const kunci = await apakahTerkunciSalatSekarang(db, nowMs, masjidId)
     if (kunci.terkunci) {
       await db.insert(tvPerintah).values({
         perangkatId: data.perangkatId,
@@ -776,7 +818,8 @@ export async function riwayatPerintahRemote(
   pengguna: PenggunaRemote | null,
   perangkatId?: string,
 ) {
-  pastikanPenggunaRemote(pengguna, 'admin', 'editor')
+  const aktor = pastikanPenggunaRemote(pengguna, 'admin', 'editor')
+  const masjidId = aktor.masjidId ?? 1
   const idValid = perangkatId ? SkemaUuidPerangkat.parse(perangkatId) : null
 
   const rows = await db
@@ -792,7 +835,13 @@ export async function riwayatPerintahRemote(
       catatan: tvPerintah.catatan,
     })
     .from(tvPerintah)
-    .where(idValid ? eq(tvPerintah.perangkatId, idValid) : undefined)
+    .innerJoin(tvPerangkat, eq(tvPerangkat.id, tvPerintah.perangkatId))
+    .where(
+      and(
+        eq(tvPerangkat.masjidId, masjidId),
+        idValid ? eq(tvPerintah.perangkatId, idValid) : undefined,
+      ),
+    )
     .orderBy(desc(tvPerintah.id))
     .limit(50)
 
