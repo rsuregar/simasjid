@@ -17,9 +17,11 @@ describe('skema database', () => {
   })
   afterAll(() => uji.tutup())
 
-  it('menolak baris masjid kedua', async () => {
+  it('mendukung multi-masjid dengan slug unik dan menolak slug kembar', async () => {
+    await uji.db.insert(masjid).values({ ...dasar, slug: 'masjid-satu' })
+    await uji.db.insert(masjid).values({ ...dasar, slug: 'masjid-dua' })
     await expect(
-      uji.db.insert(masjid).values({ ...dasar, id: 2 }),
+      uji.db.insert(masjid).values({ ...dasar, slug: 'masjid-satu' }),
     ).rejects.toThrow()
   })
 
@@ -42,8 +44,10 @@ describe('skema database', () => {
   })
 
   it('default iqamah sesuai spec', async () => {
-    await uji.db.insert(masjid).values(dasar)
-    const [baris] = await uji.db.select().from(masjid)
+    const [baris] = await uji.db
+      .insert(masjid)
+      .values({ ...dasar, slug: 'masjid-iqamah' })
+      .returning()
     expect(baris.iqamahMenit).toEqual({
       subuh: 10,
       dzuhur: 10,

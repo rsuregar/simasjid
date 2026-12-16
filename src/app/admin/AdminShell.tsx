@@ -2,6 +2,7 @@
 
 import {
   BookOpen,
+  Building2,
   CalendarDays,
   Clock,
   ExternalLink,
@@ -22,14 +23,21 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
+import { useEffect, useState, useTransition } from 'react'
 import type { ReactNode } from 'react'
 import { LogoSiMasjid } from '#/components/LogoSiMasjid'
 import { authClient } from '#/lib/auth/klien'
 import type { Peran } from '#/lib/auth/peran'
 import { BlurFade } from '@/components/ui/blur-fade'
 import { Button } from '@/components/ui/button'
+import { pilihMasjidAktifAction } from './actions-masjid'
+
+export type RingkasanMasjidShell = {
+  id: number
+  nama: string
+  slug: string
+}
 
 export type SesiAdminProps = {
   id: string
@@ -49,6 +57,7 @@ export type RuteAdmin =
   | '/admin/qris'
   | '/admin/jadwal'
   | '/admin/pengaturan'
+  | '/admin/masjid'
   | '/admin/bantuan'
 
 type GrupMenu = 'ringkasan' | 'konten' | 'keuangan' | 'sistem'
@@ -142,6 +151,13 @@ const DAFTAR_MENU: readonly ItemMenu[] = [
     grup: 'sistem',
   },
   {
+    href: '/admin/masjid',
+    label: 'Kelola Masjid',
+    icon: Building2,
+    peran: ['owner'],
+    grup: 'sistem',
+  },
+  {
     href: '/admin/bantuan',
     label: 'Bantuan',
     icon: BookOpen,
@@ -179,12 +195,14 @@ const PRIORITAS_BILAH_BAWAH: readonly RuteAdmin[] = [
 ]
 
 const LABEL_PERAN: Record<string, string> = {
+  owner: 'Owner',
   admin: 'Admin Takmir',
   bendahara: 'Bendahara',
   editor: 'Editor Konten',
 }
 
 function ringkasanPeran(peran: string[]): string {
+  if (peran.includes('owner')) return 'Owner'
   const terpetakan = peran.map((p) => LABEL_PERAN[p] ?? p)
   return terpetakan.length > 0 ? terpetakan.join(' · ') : 'Pengurus'
 }
@@ -192,22 +210,45 @@ function ringkasanPeran(peran: string[]): string {
 export function AdminShell({
   sesi,
   namaMasjid,
+  masjidAktif,
+  daftarMasjid = [],
   children,
 }: {
   sesi: SesiAdminProps
   namaMasjid?: string
+  masjidAktif?: RingkasanMasjidShell
+  daftarMasjid?: RingkasanMasjidShell[]
   children: ReactNode
 }) {
   const pathname = usePathname() ?? '/admin'
+  const router = useRouter()
+  const [sedangGantiMasjid, mulaiGantiMasjid] = useTransition()
   const reducedMotion = Boolean(useReducedMotion())
   const [pathDrawerTerbuka, setPathDrawerTerbuka] = useState<string | null>(
     null,
   )
   const menuTerbuka = pathDrawerTerbuka === pathname
 
-  const menuTerlihat = DAFTAR_MENU.filter((item) =>
-    sesi.peran.some((p) => (item.peran as readonly string[]).includes(p)),
+  const adalahOwner = sesi.peran.includes('owner')
+  const menuTerlihat = DAFTAR_MENU.filter(
+    (item) =>
+      (adalahOwner && item.peran.includes('owner')) ||
+      (!item.peran.every((p) => p === 'owner') && adalahOwner) ||
+      sesi.peran.some((p) => (item.peran as readonly string[]).includes(p)),
   )
+
+  const urlTv =
+    masjidAktif && masjidAktif.id !== 1 ? `/tv/${masjidAktif.slug}` : '/tv'
+
+  function gantiMasjidAktif(masjidIdBaru: number) {
+    mulaiGantiMasjid(async () => {
+      const res = await pilihMasjidAktifAction(masjidIdBaru)
+      if (res.ok) {
+        setPathDrawerTerbuka(null)
+        router.refresh()
+      }
+    })
+  }
 
   const pintasanSeluler = PRIORITAS_BILAH_BAWAH.map((href) =>
     menuTerlihat.find((m) => m.href === href),
@@ -249,8 +290,8 @@ export function AdminShell({
         aria-label="Menu samping admin"
         className={
           menuTerbuka
-            ? 'fixed inset-y-0 left-0 z-50 flex w-68 max-w-[85vw] flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-xl md:sticky md:top-0 md:z-20 md:h-screen md:w-[248px] md:shrink-0 md:shadow-none'
-            : 'hidden md:sticky md:top-0 md:z-20 md:flex md:h-screen md:w-[248px] md:shrink-0 md:flex-col md:border-r md:border-sidebar-border md:bg-sidebar md:text-sidebar-foreground'
+            ? 'fixed inset-y-0 left-0 z-50 flex w-68 max-w-[85vw] flex-col overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-xl md:sticky md:top-0 md:z-20 md:h-screen md:w-[248px] md:shrink-0 md:shadow-none'
+            : 'hidden md:sticky md:top-0 md:z-20 md:flex md:h-screen md:w-[248px] md:shrink-0 md:flex-col md:overflow-hidden md:border-r md:border-sidebar-border md:bg-sidebar md:text-sidebar-foreground'
         }
       >
         <div className="flex items-center justify-between gap-2.5 border-b border-sidebar-border px-4 py-4">
@@ -279,6 +320,31 @@ export function AdminShell({
             <X className="size-5" aria-hidden="true" />
           </Button>
         </div>
+
+        {daftarMasjid.length > 1 && masjidAktif && (
+          <div className="border-b border-sidebar-border px-3 py-2.5">
+            <label
+              htmlFor="pemilih-masjid-aktif"
+              className="mb-1 block text-[10px] font-semibold tracking-wider text-sidebar-muted uppercase"
+            >
+              Masjid aktif ({daftarMasjid.length})
+            </label>
+            <select
+              id="pemilih-masjid-aktif"
+              aria-label="Pilih masjid aktif"
+              value={masjidAktif.id}
+              disabled={sedangGantiMasjid}
+              onChange={(e) => gantiMasjidAktif(Number(e.target.value))}
+              className="min-h-10 w-full rounded-lg border border-sidebar-border bg-[#153527] px-2.5 text-xs font-medium text-sidebar-foreground outline-none focus-visible:ring-2 focus-visible:ring-brass disabled:opacity-60"
+            >
+              {daftarMasjid.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.nama}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         <nav
           aria-label="Menu admin"
@@ -316,8 +382,8 @@ export function AdminShell({
           })}
         </nav>
 
-        <div className="mt-auto grid gap-3 border-t border-sidebar-border p-3">
-          <div className="rounded-lg border border-sidebar-border bg-[#153527] p-3">
+        <div className="mt-auto flex min-w-0 shrink-0 flex-col gap-3 border-t border-sidebar-border p-3">
+          <div className="min-w-0 rounded-lg border border-sidebar-border bg-[#153527] p-3">
             <div className="flex items-center gap-2 text-xs font-medium text-sidebar-foreground">
               <span
                 aria-hidden="true"
@@ -326,7 +392,7 @@ export function AdminShell({
               <span>TV Siap Tayang</span>
             </div>
             <a
-              href="/tv"
+              href={urlTv}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-1.5 inline-flex min-h-9 w-full items-center justify-between text-xs font-medium text-[#E8C476] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass"
@@ -334,7 +400,8 @@ export function AdminShell({
               <span>Buka layar TV</span>
               <ExternalLink className="size-3.5" aria-hidden="true" />
             </a>
-            {(sesi.peran.includes('admin') ||
+            {(adalahOwner ||
+              sesi.peran.includes('admin') ||
               sesi.peran.includes('editor')) && (
               <Link
                 href="/remote"
@@ -346,8 +413,8 @@ export function AdminShell({
             )}
           </div>
 
-          <div className="flex items-center justify-between gap-2 px-1">
-            <div className="min-w-0">
+          <div className="flex min-w-0 items-center justify-between gap-2 px-1">
+            <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-sidebar-foreground">
                 {sesi.nama}
               </p>

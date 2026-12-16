@@ -10,12 +10,14 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   serial,
   text,
   timestamp,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
+import { user } from './auth-schema'
 import type { ItemPlaylist } from '#/lib/siaran/playlist'
 import type { IqamahMenit, KoreksiMenit } from '#/lib/jadwal/types'
 import type { InfoPerangkatTv, StatusTerakhirTv } from '#/lib/remote/types'
@@ -23,7 +25,11 @@ import type { InfoPerangkatTv, StatusTerakhirTv } from '#/lib/remote/types'
 export const masjid = pgTable(
   'masjid',
   {
-    id: integer('id').primaryKey().default(1),
+    id: serial('id').primaryKey(),
+    slug: text('slug').notNull().unique().default('masjid-utama'),
+    ownerId: text('owner_id').references(() => user.id, {
+      onDelete: 'set null',
+    }),
     nama: text('nama').notNull(),
     alamat: text('alamat').notNull(),
     provinsi: text('provinsi'),
@@ -70,7 +76,7 @@ export const masjid = pgTable(
       .defaultNow(),
   },
   (t) => [
-    check('masjid_satu_baris', sql`${t.id} = 1`),
+    index('masjid_owner_id_idx').on(t.ownerId),
     check(
       'masjid_bunyi_pengingat_check',
       sql`${t.bunyiPengingat} in ('mati', 'bip', 'nada')`,
@@ -84,10 +90,34 @@ export const masjid = pgTable(
 
 export type Masjid = typeof masjid.$inferSelect
 
+export const penggunaMasjid = pgTable(
+  'pengguna_masjid',
+  {
+    id: serial('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    masjidId: integer('masjid_id')
+      .notNull()
+      .references(() => masjid.id, { onDelete: 'cascade' }),
+    peran: text('peran').array().notNull().default([]),
+    dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('pengguna_masjid_unik').on(t.userId, t.masjidId),
+    index('pengguna_masjid_masjid_idx').on(t.masjidId),
+  ],
+)
+
+export type PenggunaMasjid = typeof penggunaMasjid.$inferSelect
+
 export const jadwalSalat = pgTable(
   'jadwal_salat',
   {
-    tanggal: date('tanggal', { mode: 'string' }).primaryKey(),
+    masjidId: integer('masjid_id').notNull().default(1),
+    tanggal: date('tanggal', { mode: 'string' }).notNull(),
     imsak: text('imsak').notNull(),
     subuh: text('subuh').notNull(),
     terbit: text('terbit').notNull(),
@@ -102,6 +132,7 @@ export const jadwalSalat = pgTable(
       .defaultNow(),
   },
   (t) => [
+    primaryKey({ name: 'jadwal_salat_pkey', columns: [t.masjidId, t.tanggal] }),
     check('jadwal_salat_sumber', sql`${t.sumber} in ('kemenag', 'hitung')`),
   ],
 )
@@ -116,17 +147,24 @@ export const ramadan = pgTable('ramadan', {
     .defaultNow(),
 })
 
-export const petugasJumat = pgTable('petugas_jumat', {
-  id: serial('id').primaryKey(),
-  tanggal: date('tanggal', { mode: 'string' }).notNull().unique(),
-  khatib: text('khatib').notNull(),
-  imam: text('imam').notNull(),
-  muadzin: text('muadzin'),
-  tema: text('tema'),
-  diperbaruiPada: timestamp('diperbarui_pada', { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-})
+export const petugasJumat = pgTable(
+  'petugas_jumat',
+  {
+    id: serial('id').primaryKey(),
+    masjidId: integer('masjid_id').notNull().default(1),
+    tanggal: date('tanggal', { mode: 'string' }).notNull(),
+    khatib: text('khatib').notNull(),
+    imam: text('imam').notNull(),
+    muadzin: text('muadzin'),
+    tema: text('tema'),
+    diperbaruiPada: timestamp('diperbarui_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('petugas_jumat_masjid_tanggal_unik').on(t.masjidId, t.tanggal),
+  ],
+)
 
 export type PetugasJumat = typeof petugasJumat.$inferSelect
 
@@ -134,6 +172,7 @@ export const agenda = pgTable(
   'agenda',
   {
     id: serial('id').primaryKey(),
+    masjidId: integer('masjid_id').notNull().default(1),
     judul: text('judul').notNull(),
     mulai: timestamp('mulai', { withTimezone: true }).notNull(),
     selesai: timestamp('selesai', { withTimezone: true }),
@@ -149,6 +188,7 @@ export const agenda = pgTable(
       .defaultNow(),
   },
   (t) => [
+    index('agenda_masjid_idx').on(t.masjidId),
     check('agenda_berulang_check', sql`${t.berulang} in ('tidak', 'mingguan')`),
   ],
 )
@@ -159,6 +199,7 @@ export const tayangan = pgTable(
   'tayangan',
   {
     id: serial('id').primaryKey(),
+    masjidId: integer('masjid_id').notNull().default(1),
     jenis: text('jenis').notNull(),
     judul: text('judul').notNull(),
     isi: text('isi'),
@@ -179,6 +220,7 @@ export const tayangan = pgTable(
       .defaultNow(),
   },
   (t) => [
+    index('tayangan_masjid_idx').on(t.masjidId),
     check(
       'tayangan_jenis_check',
       sql`${t.jenis} in ('teks', 'poster', 'ayat', 'doa')`,
@@ -192,6 +234,7 @@ export const pengumuman = pgTable(
   'pengumuman',
   {
     id: serial('id').primaryKey(),
+    masjidId: integer('masjid_id').notNull().default(1),
     jenis: text('jenis').notNull(),
     judul: text('judul').notNull(),
     isi: text('isi').notNull(),
@@ -206,6 +249,7 @@ export const pengumuman = pgTable(
       .defaultNow(),
   },
   (t) => [
+    index('pengumuman_masjid_idx').on(t.masjidId),
     check('pengumuman_jenis_check', sql`${t.jenis} in ('darurat', 'duka')`),
   ],
 )
@@ -214,6 +258,7 @@ export type Pengumuman = typeof pengumuman.$inferSelect
 
 export const auditQris = pgTable('audit_qris', {
   id: serial('id').primaryKey(),
+  masjidId: integer('masjid_id').notNull().default(1),
   qrisUrl: text('qris_url'),
   qrisPenerima: text('qris_penerima'),
   qrisAjakan: text('qris_ajakan'),
@@ -229,6 +274,7 @@ export const siaran = pgTable(
   'siaran',
   {
     id: serial('id').primaryKey(),
+    masjidId: integer('masjid_id').notNull().default(1),
     jenis: text('jenis').notNull(),
     judul: text('judul').notNull(),
     pemateri: text('pemateri'),
@@ -251,6 +297,7 @@ export const siaran = pgTable(
       .defaultNow(),
   },
   (t) => [
+    index('siaran_masjid_idx').on(t.masjidId),
     check('siaran_jenis_check', sql`${t.jenis} in ('youtube', 'murottal')`),
     check(
       'siaran_berulang_check',
@@ -261,17 +308,22 @@ export const siaran = pgTable(
 
 export type Siaran = typeof siaran.$inferSelect
 
-export const kasPos = pgTable('kas_pos', {
-  id: serial('id').primaryKey(),
-  nama: text('nama').notNull(),
-  saldoAwal: bigint('saldo_awal', { mode: 'number' }).notNull().default(0),
-  saldoAwalTanggal: date('saldo_awal_tanggal', { mode: 'string' }),
-  urutan: integer('urutan').notNull().default(0),
-  aktif: boolean('aktif').notNull().default(true),
-  dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-})
+export const kasPos = pgTable(
+  'kas_pos',
+  {
+    id: serial('id').primaryKey(),
+    masjidId: integer('masjid_id').notNull().default(1),
+    nama: text('nama').notNull(),
+    saldoAwal: bigint('saldo_awal', { mode: 'number' }).notNull().default(0),
+    saldoAwalTanggal: date('saldo_awal_tanggal', { mode: 'string' }),
+    urutan: integer('urutan').notNull().default(0),
+    aktif: boolean('aktif').notNull().default(true),
+    dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index('kas_pos_masjid_idx').on(t.masjidId)],
+)
 
 export type KasPos = typeof kasPos.$inferSelect
 
@@ -279,9 +331,10 @@ export const kasKategori = pgTable(
   'kas_kategori',
   {
     id: serial('id').primaryKey(),
+    masjidId: integer('masjid_id').notNull().default(1),
     nama: text('nama').notNull(),
     jenis: text('jenis').notNull(),
-    kode: text('kode').unique(),
+    kode: text('kode'),
     aktif: boolean('aktif').notNull().default(true),
     dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
       .notNull()
@@ -289,7 +342,12 @@ export const kasKategori = pgTable(
   },
   (t) => [
     check('kas_kategori_jenis_check', sql`${t.jenis} in ('masuk', 'keluar')`),
-    uniqueIndex('kas_kategori_nama_jenis_unik').on(t.nama, t.jenis),
+    uniqueIndex('kas_kategori_masjid_nama_jenis_unik').on(
+      t.masjidId,
+      t.nama,
+      t.jenis,
+    ),
+    uniqueIndex('kas_kategori_masjid_kode_unik').on(t.masjidId, t.kode),
   ],
 )
 
@@ -299,6 +357,7 @@ export const kasTransaksi = pgTable(
   'kas_transaksi',
   {
     id: uuid('id').primaryKey(),
+    masjidId: integer('masjid_id').notNull().default(1),
     tanggal: date('tanggal', { mode: 'string' }).notNull(),
     jenis: text('jenis').notNull(),
     jumlah: bigint('jumlah', { mode: 'number' }).notNull(),
@@ -319,7 +378,7 @@ export const kasTransaksi = pgTable(
     alasanBatal: text('alasan_batal'),
   },
   (t) => [
-    index('kas_transaksi_tanggal_idx').on(t.tanggal),
+    index('kas_transaksi_masjid_tanggal_idx').on(t.masjidId, t.tanggal),
     check(
       'kas_transaksi_jenis_check',
       sql`${t.jenis} in ('masuk', 'keluar', 'pindah')`,
@@ -340,6 +399,7 @@ export type KasTransaksi = typeof kasTransaksi.$inferSelect
 
 export const auditKasPos = pgTable('audit_kas_pos', {
   id: serial('id').primaryKey(),
+  masjidId: integer('masjid_id').notNull().default(1),
   posId: integer('pos_id').notNull(),
   saldoAwalLama: bigint('saldo_awal_lama', { mode: 'number' }),
   saldoAwalBaru: bigint('saldo_awal_baru', { mode: 'number' }).notNull(),
@@ -350,32 +410,38 @@ export const auditKasPos = pgTable('audit_kas_pos', {
   waktu: timestamp('waktu', { withTimezone: true }).notNull().defaultNow(),
 })
 
-export const tvPerangkat = pgTable('tv_perangkat', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  nama: text('nama').notNull(),
-  tokenHash: text('token_hash').notNull().unique(),
-  lanSecretEnc: text('lan_secret_enc'),
-  versiPerintah: bigint('versi_perintah', { mode: 'number' })
-    .notNull()
-    .default(0),
-  sesiAktifSampai: timestamp('sesi_aktif_sampai', { withTimezone: true }),
-  versiApp: text('versi_app'),
-  statusTerakhir: jsonb('status_terakhir')
-    .$type<StatusTerakhirTv>()
-    .notNull()
-    .default({}),
-  terakhirTerlihat: timestamp('terakhir_terlihat', { withTimezone: true }),
-  dibuatOleh: text('dibuat_oleh').notNull(),
-  dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-  dicabutPada: timestamp('dicabut_pada', { withTimezone: true }),
-})
+export const tvPerangkat = pgTable(
+  'tv_perangkat',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    masjidId: integer('masjid_id').notNull().default(1),
+    nama: text('nama').notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    lanSecretEnc: text('lan_secret_enc'),
+    versiPerintah: bigint('versi_perintah', { mode: 'number' })
+      .notNull()
+      .default(0),
+    sesiAktifSampai: timestamp('sesi_aktif_sampai', { withTimezone: true }),
+    versiApp: text('versi_app'),
+    statusTerakhir: jsonb('status_terakhir')
+      .$type<StatusTerakhirTv>()
+      .notNull()
+      .default({}),
+    terakhirTerlihat: timestamp('terakhir_terlihat', { withTimezone: true }),
+    dibuatOleh: text('dibuat_oleh').notNull(),
+    dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    dicabutPada: timestamp('dicabut_pada', { withTimezone: true }),
+  },
+  (t) => [index('tv_perangkat_masjid_idx').on(t.masjidId)],
+)
 
 export type TvPerangkat = typeof tvPerangkat.$inferSelect
 
 export const tvPairing = pgTable('tv_pairing', {
   kode: text('kode').primaryKey(),
+  masjidId: integer('masjid_id'),
   secretPollingHash: text('secret_polling_hash').notNull(),
   infoPerangkat: jsonb('info_perangkat')
     .$type<InfoPerangkatTv>()

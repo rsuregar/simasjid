@@ -29,8 +29,12 @@ function identitas(pengguna: PenggunaSesi | null): {
   return { id: pengguna.id, nama: pengguna.nama ?? pengguna.id }
 }
 
-async function hariIniMasjid(db: Db, nowMs: number): Promise<string> {
-  const masjid = await bacaMasjid(db)
+async function hariIniMasjid(
+  db: Db,
+  nowMs: number,
+  masjidId: number,
+): Promise<string> {
+  const masjid = await bacaMasjid(db, masjidId)
   if (!masjid) throw new Error('Masjid belum diatur')
   return tanggalDiZona(nowMs, masjid.zonaWaktu as ZonaWaktu)
 }
@@ -39,13 +43,18 @@ async function hariIniMasjid(db: Db, nowMs: number): Promise<string> {
  * Idempotensi (R7). `false` bila id belum dipakai, `true` bila baris yang sama
  * sudah ada; id yang sama dengan isian berbeda adalah galat.
  */
-async function sudahAda(db: Db, data: DataTransaksi): Promise<boolean> {
+async function sudahAda(
+  db: Db,
+  data: DataTransaksi,
+  masjidId: number,
+): Promise<boolean> {
   const [ada] = await db
     .select()
     .from(kasTransaksi)
     .where(eq(kasTransaksi.id, data.id))
   if (!ada) return false
   const sama =
+    ada.masjidId === masjidId &&
     ada.tanggal === data.tanggal &&
     ada.jenis === data.jenis &&
     ada.jumlah === data.jumlah &&
@@ -61,11 +70,15 @@ async function sudahAda(db: Db, data: DataTransaksi): Promise<boolean> {
 
 async function pastikanPosAktif(
   db: Db,
+  masjidId: number,
   id: number,
   tanggal: string,
   label: 'Pos' | 'Pos tujuan',
 ): Promise<void> {
-  const [pos] = await db.select().from(kasPos).where(eq(kasPos.id, id))
+  const [pos] = await db
+    .select()
+    .from(kasPos)
+    .where(and(eq(kasPos.id, id), eq(kasPos.masjidId, masjidId)))
   if (!pos || !pos.aktif) {
     throw new Error(`${label} tidak ditemukan atau tidak aktif`)
   }
@@ -83,26 +96,38 @@ export async function catatTransaksi(
   deps?: DepsAksi,
 ) {
   pastikanPeran(pengguna, 'admin', 'bendahara')
+  const masjidId = deps?.masjidId ?? pengguna?.masjidId ?? 1
   const data = SkemaCatatTransaksi.parse(input)
   const pencatat = identitas(pengguna)
 
-  if (await sudahAda(db, data)) {
+  if (await sudahAda(db, data, masjidId)) {
     return { ok: true as const, id: data.id, ulang: true }
   }
 
   const nowMs = deps?.nowMs ?? Date.now()
-  if (data.tanggal > (await hariIniMasjid(db, nowMs))) {
+  if (data.tanggal > (await hariIniMasjid(db, nowMs, masjidId))) {
     throw new Error(PESAN_TANGGAL_MASA_DEPAN)
   }
-  await pastikanPosAktif(db, data.posId, data.tanggal, 'Pos')
+  await pastikanPosAktif(db, masjidId, data.posId, data.tanggal, 'Pos')
   if (data.posTujuanId !== null) {
-    await pastikanPosAktif(db, data.posTujuanId, data.tanggal, 'Pos tujuan')
+    await pastikanPosAktif(
+      db,
+      masjidId,
+      data.posTujuanId,
+      data.tanggal,
+      'Pos tujuan',
+    )
   }
   if (data.kategoriId !== null) {
     const [kategori] = await db
       .select()
       .from(kasKategori)
-      .where(eq(kasKategori.id, data.kategoriId))
+      .where(
+        and(
+          eq(kasKategori.id, data.kategoriId),
+          eq(kasKategori.masjidId, masjidId),
+        ),
+      )
     if (!kategori) throw new Error('Kategori tidak ditemukan')
     if (!kategori.aktif) throw new Error('Kategori tidak aktif')
     if (kategori.jenis !== data.jenis) {
@@ -114,6 +139,7 @@ export async function catatTransaksi(
     .insert(kasTransaksi)
     .values({
       ...data,
+      masjidId,
       dibuatOleh: pencatat.id,
       dibuatOlehNama: pencatat.nama,
       dibuatPada: new Date(nowMs),
@@ -123,10 +149,10 @@ export async function catatTransaksi(
 
   if (!baru) {
     // Kalah balapan dengan permintaan serentak yang sama: baca ulang dan banding.
-    await sudahAda(db, data)
+    await sudahAda(db, data, masjidId)
     return { ok: true as const, id: data.id, ulang: true }
   }
-  await segarkanDefault(deps)
+  await segarkanDefault(deps, masjidId)
   return { ok: true as const, id: data.id, ulang: false }
 }
 
@@ -137,6 +163,7 @@ export async function batalkanTransaksi(
   deps?: DepsAksi,
 ) {
   pastikanPeran(pengguna, 'admin', 'bendahara')
+  const masjidId = deps?.masjidId ?? pengguna?.masjidId ?? 1
   const data = SkemaBatalkanTransaksi.parse(input)
   const pembatal = identitas(pengguna)
 
@@ -149,7 +176,11 @@ export async function batalkanTransaksi(
       alasanBatal: data.alasan,
     })
     .where(
-      and(eq(kasTransaksi.id, data.id), isNull(kasTransaksi.dibatalkanPada)),
+      and(
+        eq(kasTransaksi.id, data.id),
+        eq(kasTransaksi.masjidId, masjidId),
+        isNull(kasTransaksi.dibatalkanPada),
+      ),
     )
     .returning({ id: kasTransaksi.id })
 
@@ -157,12 +188,14 @@ export async function batalkanTransaksi(
     const [ada] = await db
       .select({ id: kasTransaksi.id })
       .from(kasTransaksi)
-      .where(eq(kasTransaksi.id, data.id))
+      .where(
+        and(eq(kasTransaksi.id, data.id), eq(kasTransaksi.masjidId, masjidId)),
+      )
     throw new Error(
       ada ? 'Transaksi sudah dibatalkan' : 'Transaksi tidak ditemukan',
     )
   }
-  await segarkanDefault(deps)
+  await segarkanDefault(deps, masjidId)
   return { ok: true as const }
 }
 
@@ -173,11 +206,12 @@ export async function simpanPosKas(
   deps?: DepsAksi,
 ): Promise<{ ok: true; pos: KasPos }> {
   pastikanPeran(pengguna, 'admin', 'bendahara')
+  const masjidId = deps?.masjidId ?? pengguna?.masjidId ?? 1
   const data = SkemaPosKas.parse(input)
   const nowMs = deps?.nowMs ?? Date.now()
   if (
     data.saldoAwalTanggal !== null &&
-    data.saldoAwalTanggal > (await hariIniMasjid(db, nowMs))
+    data.saldoAwalTanggal > (await hariIniMasjid(db, nowMs, masjidId))
   ) {
     throw new Error('Tanggal saldo awal tidak boleh di masa depan')
   }
@@ -190,9 +224,11 @@ export async function simpanPosKas(
     const [{ terakhir }] = await db
       .select({ terakhir: max(kasPos.urutan) })
       .from(kasPos)
+      .where(eq(kasPos.masjidId, masjidId))
     ;[pos] = await db
       .insert(kasPos)
       .values({
+        masjidId,
         nama: data.nama,
         saldoAwal: data.saldoAwal,
         saldoAwalTanggal: data.saldoAwalTanggal,
@@ -204,7 +240,10 @@ export async function simpanPosKas(
   } else {
     const id = data.id
     pos = await db.transaction(async (tx) => {
-      const [lama] = await tx.select().from(kasPos).where(eq(kasPos.id, id))
+      const [lama] = await tx
+        .select()
+        .from(kasPos)
+        .where(and(eq(kasPos.id, id), eq(kasPos.masjidId, masjidId)))
       if (!lama) throw new Error('Pos tidak ditemukan')
 
       const tanggalBerubah = lama.saldoAwalTanggal !== data.saldoAwalTanggal
@@ -217,6 +256,7 @@ export async function simpanPosKas(
           .from(kasTransaksi)
           .where(
             and(
+              eq(kasTransaksi.masjidId, masjidId),
               isNull(kasTransaksi.dibatalkanPada),
               or(eq(kasTransaksi.posId, id), eq(kasTransaksi.posTujuanId, id)),
             ),
@@ -228,10 +268,6 @@ export async function simpanPosKas(
         }
       }
 
-      // R4 dan R11 (pos nonaktif selalu bersaldo 0): saldo dihitung dengan saldo
-      // awal yang akan disimpan, pada setiap simpan yang bisa membuat pos
-      // nonaktif punya saldo (menonaktifkan, atau mengubah saldo awal pos yang
-      // sudah nonaktif).
       if (!data.aktif && (lama.aktif || ubahSaldoAwal)) {
         const transaksi = await muatTransaksiHitung(
           tx,
@@ -239,6 +275,7 @@ export async function simpanPosKas(
             isNull(kasTransaksi.dibatalkanPada),
             or(eq(kasTransaksi.posId, id), eq(kasTransaksi.posTujuanId, id)),
           ),
+          masjidId,
         )
         if (saldoPos({ ...lama, saldoAwal: data.saldoAwal }, transaksi) !== 0) {
           throw new Error(
@@ -251,7 +288,13 @@ export async function simpanPosKas(
           const [lain] = await tx
             .select({ id: kasPos.id })
             .from(kasPos)
-            .where(and(eq(kasPos.aktif, true), ne(kasPos.id, id)))
+            .where(
+              and(
+                eq(kasPos.masjidId, masjidId),
+                eq(kasPos.aktif, true),
+                ne(kasPos.id, id),
+              ),
+            )
             .limit(1)
           if (!lain) throw new Error('Harus ada minimal satu pos aktif')
         }
@@ -265,12 +308,13 @@ export async function simpanPosKas(
           saldoAwalTanggal: data.saldoAwalTanggal,
           aktif: data.aktif,
         })
-        .where(eq(kasPos.id, id))
+        .where(and(eq(kasPos.id, id), eq(kasPos.masjidId, masjidId)))
         .returning()
 
       if (ubahSaldoAwal) {
         const oleh = identitas(pengguna)
         await tx.insert(auditKasPos).values({
+          masjidId,
           posId: id,
           saldoAwalLama: lama.saldoAwal,
           saldoAwalBaru: data.saldoAwal,
@@ -285,7 +329,7 @@ export async function simpanPosKas(
     })
   }
 
-  await segarkanDefault(deps)
+  await segarkanDefault(deps, masjidId)
   return { ok: true as const, pos }
 }
 
@@ -296,6 +340,7 @@ export async function simpanKategoriKas(
   deps?: DepsAksi,
 ): Promise<{ ok: true; kategori: KasKategori }> {
   pastikanPeran(pengguna, 'admin', 'bendahara')
+  const masjidId = deps?.masjidId ?? pengguna?.masjidId ?? 1
   const data = SkemaKategoriKas.parse(input)
 
   let kategori: KasKategori
@@ -303,12 +348,15 @@ export async function simpanKategoriKas(
     const [baru] = await db
       .insert(kasKategori)
       .values({
+        masjidId,
         nama: data.nama,
         jenis: data.jenis,
         aktif: data.aktif,
         dibuatPada: new Date(deps?.nowMs ?? Date.now()),
       })
-      .onConflictDoNothing({ target: [kasKategori.nama, kasKategori.jenis] })
+      .onConflictDoNothing({
+        target: [kasKategori.masjidId, kasKategori.nama, kasKategori.jenis],
+      })
       .returning()
     if (!baru) throw new Error('Kategori sudah ada')
     kategori = baru
@@ -317,13 +365,14 @@ export async function simpanKategoriKas(
     const [lama] = await db
       .select()
       .from(kasKategori)
-      .where(eq(kasKategori.id, id))
+      .where(and(eq(kasKategori.id, id), eq(kasKategori.masjidId, masjidId)))
     if (!lama) throw new Error('Kategori tidak ditemukan')
     const [bentrok] = await db
       .select({ id: kasKategori.id })
       .from(kasKategori)
       .where(
         and(
+          eq(kasKategori.masjidId, masjidId),
           eq(kasKategori.nama, data.nama),
           eq(kasKategori.jenis, lama.jenis),
           ne(kasKategori.id, id),
@@ -333,10 +382,10 @@ export async function simpanKategoriKas(
     ;[kategori] = await db
       .update(kasKategori)
       .set({ nama: data.nama, aktif: data.aktif })
-      .where(eq(kasKategori.id, id))
+      .where(and(eq(kasKategori.id, id), eq(kasKategori.masjidId, masjidId)))
       .returning()
   }
 
-  await segarkanDefault(deps)
+  await segarkanDefault(deps, masjidId)
   return { ok: true as const, kategori }
 }

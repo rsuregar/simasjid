@@ -30,6 +30,7 @@ type KonfigTv = {
   deviceId: string
   deviceToken: string
   nama: string
+  masjidSlug?: string
 }
 
 const KUNCI_KONFIG = 'tv:konfig:v1'
@@ -214,6 +215,7 @@ export function App() {
             deviceId: res.deviceId,
             deviceToken: res.deviceToken,
             nama: res.nama,
+            ...(res.masjidSlug ? { masjidSlug: res.masjidSlug } : {}),
           }
           await penyimpananTv.simpan(KUNCI_KONFIG, baru)
           if (adaNativeAndroid()) {
@@ -281,7 +283,10 @@ export function App() {
   // Prefetch snapshot + media murottal 7 hari bebas CORS lewat TvNativePlugin.unduhMedia
   const sinkronMediaOffline = useCallback(async (cfg: KonfigTv) => {
     try {
-      const res = await fetch(`${cfg.serverUrl}/api/tv`, { cache: 'no-cache' })
+      const urlApi = cfg.masjidSlug
+        ? `${cfg.serverUrl}/api/tv?masjid=${encodeURIComponent(cfg.masjidSlug)}`
+        : `${cfg.serverUrl}/api/tv`
+      const res = await fetch(urlApi, { cache: 'no-cache' })
       if (!res.ok) return
       const snapshot = (await res.json()) as SnapshotMediaMinimal &
         SnapshotTvOffline
@@ -680,7 +685,11 @@ export function App() {
         <iframe
           ref={iframeRef}
           key={reloadNonce}
-          src={`${konfig.serverUrl}/tv`}
+          src={
+            konfig.masjidSlug
+              ? `${konfig.serverUrl}/tv/${encodeURIComponent(konfig.masjidSlug)}`
+              : `${konfig.serverUrl}/tv`
+          }
           title={konfig.nama}
           allow="autoplay; fullscreen"
           className="tv-iframe"

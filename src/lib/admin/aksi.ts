@@ -47,18 +47,20 @@ export type PenggunaSesi = {
   nama?: string
   peran: string[]
   nonaktifPada: Date | null
+  masjidId?: number
 }
 
 export type DepsAksi = {
-  segarkanTv?: () => Promise<void>
+  segarkanTv?: (masjidId?: number) => Promise<void>
   ambilUlang?: (
     db: Db,
     nowMs: number,
     client?: EquranClient,
-    opsi?: { lokasiBerubah?: boolean },
+    opsi?: { lokasiBerubah?: boolean; masjidId?: number },
   ) => Promise<HasilSinkron>
   client?: EquranClient
   nowMs?: number
+  masjidId?: number
 }
 
 export function pastikanPeran(
@@ -71,9 +73,9 @@ export function pastikanPeran(
   }
 }
 
-export async function segarkanDefault(deps?: DepsAksi) {
+export async function segarkanDefault(deps?: DepsAksi, masjidId?: number) {
   const fn = deps?.segarkanTv ?? (await import('#/lib/tv/segarkan')).segarkanTv
-  await fn()
+  await fn(masjidId ?? deps?.masjidId)
 }
 
 export async function jalankanSimpanJadwalPengaturan(
@@ -83,16 +85,21 @@ export async function jalankanSimpanJadwalPengaturan(
   deps?: DepsAksi,
 ) {
   pastikanPeran(pengguna, 'admin')
+  const masjidId = deps?.masjidId ?? pengguna?.masjidId ?? 1
   const data = SkemaJadwalPengaturan.parse(input)
   const { simpanMasjid } = await import('#/lib/masjid/repo')
-  const masjid = await simpanMasjid(db, {
-    koreksiMenit: data.koreksiMenit,
-    iqamahMenit: data.iqamahMenit,
-    durasiSalatMenit: data.durasiSalatMenit,
-    durasiJumatMenit: data.durasiJumatMenit,
-    koreksiHijriah: data.koreksiHijriah,
-  })
-  await segarkanDefault(deps)
+  const masjid = await simpanMasjid(
+    db,
+    {
+      koreksiMenit: data.koreksiMenit,
+      iqamahMenit: data.iqamahMenit,
+      durasiSalatMenit: data.durasiSalatMenit,
+      durasiJumatMenit: data.durasiJumatMenit,
+      koreksiHijriah: data.koreksiHijriah,
+    },
+    masjidId,
+  )
+  await segarkanDefault(deps, masjidId)
   return { ok: true as const, masjid }
 }
 
@@ -103,9 +110,10 @@ export async function jalankanSimpanProfilMasjid(
   deps?: DepsAksi,
 ) {
   pastikanPeran(pengguna, 'admin')
+  const masjidId = deps?.masjidId ?? pengguna?.masjidId ?? 1
   const data = SkemaProfilMasjid.parse(input)
   const { bacaMasjid, simpanMasjid } = await import('#/lib/masjid/repo')
-  const lama = await bacaMasjid(db)
+  const lama = await bacaMasjid(db, masjidId)
   const lokasiBerubah =
     lama !== null &&
     (lama.provinsi !== data.provinsi ||
@@ -114,15 +122,19 @@ export async function jalankanSimpanProfilMasjid(
       lama.lng !== data.lng ||
       lama.zonaWaktu !== data.zonaWaktu)
 
-  const masjid = await simpanMasjid(db, {
-    nama: data.nama,
-    alamat: data.alamat,
-    provinsi: data.provinsi,
-    kabkota: data.kabkota,
-    lat: data.lat,
-    lng: data.lng,
-    zonaWaktu: data.zonaWaktu,
-  })
+  const masjid = await simpanMasjid(
+    db,
+    {
+      nama: data.nama,
+      alamat: data.alamat,
+      provinsi: data.provinsi,
+      kabkota: data.kabkota,
+      lat: data.lat,
+      lng: data.lng,
+      zonaWaktu: data.zonaWaktu,
+    },
+    masjidId,
+  )
 
   if (lokasiBerubah) {
     const fnAmbilUlang =
@@ -130,13 +142,14 @@ export async function jalankanSimpanProfilMasjid(
     try {
       await fnAmbilUlang(db, deps?.nowMs ?? Date.now(), deps?.client, {
         lokasiBerubah: true,
+        ...(masjidId !== 1 ? { masjidId } : {}),
       })
     } catch (err) {
       console.warn('[admin] ambil ulang setelah ubah lokasi gagal', err)
     }
   }
 
-  await segarkanDefault(deps)
+  await segarkanDefault(deps, masjidId)
   return { ok: true as const, masjid, lokasiBerubah }
 }
 
@@ -147,18 +160,19 @@ export async function jalankanSimpanTema(
   deps?: DepsAksi,
 ) {
   pastikanPeran(pengguna, 'admin')
+  const masjidId = deps?.masjidId ?? pengguna?.masjidId ?? 1
   const data = SkemaTema.parse(input)
   const { bacaMasjid, simpanMasjid } = await import('#/lib/masjid/repo')
   if (data.tema === 'foto') {
-    const m = await bacaMasjid(db)
+    const m = await bacaMasjid(db, masjidId)
     if (!m?.fotoLatarUrl?.trim()) {
       throw new Error(
         'Unggah foto latar masjid terlebih dahulu sebelum memilih tema Foto masjid sendiri',
       )
     }
   }
-  const masjid = await simpanMasjid(db, { tema: data.tema })
-  await segarkanDefault(deps)
+  const masjid = await simpanMasjid(db, { tema: data.tema }, masjidId)
+  await segarkanDefault(deps, masjidId)
   return { ok: true as const, masjid }
 }
 
@@ -169,10 +183,15 @@ export async function jalankanSimpanFotoLatar(
   deps?: DepsAksi,
 ) {
   pastikanPeran(pengguna, 'admin')
+  const masjidId = deps?.masjidId ?? pengguna?.masjidId ?? 1
   const data = SkemaFotoLatar.parse(input)
   const { simpanMasjid } = await import('#/lib/masjid/repo')
-  const masjid = await simpanMasjid(db, { fotoLatarUrl: data.fotoLatarUrl })
-  await segarkanDefault(deps)
+  const masjid = await simpanMasjid(
+    db,
+    { fotoLatarUrl: data.fotoLatarUrl },
+    masjidId,
+  )
+  await segarkanDefault(deps, masjidId)
   return { ok: true as const, masjid }
 }
 
@@ -183,17 +202,18 @@ export async function jalankanSimpanTemaThumbnail(
   deps?: DepsAksi,
 ) {
   pastikanPeran(pengguna, 'admin')
+  const masjidId = deps?.masjidId ?? pengguna?.masjidId ?? 1
   const data = SkemaTemaThumbnail.parse(input)
   const { bacaMasjid, simpanMasjid } = await import('#/lib/masjid/repo')
-  const lama = await bacaMasjid(db)
+  const lama = await bacaMasjid(db, masjidId)
   const temaThumbnails = { ...(lama?.temaThumbnails ?? {}) }
   if (data.url === null) {
     delete temaThumbnails[data.tema]
   } else {
     temaThumbnails[data.tema] = data.url
   }
-  const masjid = await simpanMasjid(db, { temaThumbnails })
-  await segarkanDefault(deps)
+  const masjid = await simpanMasjid(db, { temaThumbnails }, masjidId)
+  await segarkanDefault(deps, masjidId)
   return { ok: true as const, masjid }
 }
 
@@ -204,13 +224,18 @@ export async function jalankanSimpanPengaturanSuara(
   deps?: DepsAksi,
 ) {
   pastikanPeran(pengguna, 'admin')
+  const masjidId = deps?.masjidId ?? pengguna?.masjidId ?? 1
   const data = SkemaPengaturanSuara.parse(input)
   const { simpanMasjid } = await import('#/lib/masjid/repo')
-  const masjid = await simpanMasjid(db, {
-    bunyiPengingat: data.bunyiPengingat,
-    suaraPengumuman: data.suaraPengumuman,
-  })
-  await segarkanDefault(deps)
+  const masjid = await simpanMasjid(
+    db,
+    {
+      bunyiPengingat: data.bunyiPengingat,
+      suaraPengumuman: data.suaraPengumuman,
+    },
+    masjidId,
+  )
+  await segarkanDefault(deps, masjidId)
   return { ok: true as const, masjid }
 }
 
@@ -221,12 +246,17 @@ export async function jalankanSimpanKecepatanTicker(
   deps?: DepsAksi,
 ) {
   pastikanPeran(pengguna, 'admin')
+  const masjidId = deps?.masjidId ?? pengguna?.masjidId ?? 1
   const data = SkemaKecepatanTicker.parse(input)
   const { simpanMasjid } = await import('#/lib/masjid/repo')
-  const masjid = await simpanMasjid(db, {
-    kecepatanTicker: data.kecepatanTicker,
-  })
-  await segarkanDefault(deps)
+  const masjid = await simpanMasjid(
+    db,
+    {
+      kecepatanTicker: data.kecepatanTicker,
+    },
+    masjidId,
+  )
+  await segarkanDefault(deps, masjidId)
   return { ok: true as const, masjid }
 }
 
@@ -237,17 +267,23 @@ export async function jalankanSimpanTampilkanKas(
   deps?: DepsAksi,
 ) {
   pastikanPeran(pengguna, 'admin')
+  const masjidId = deps?.masjidId ?? pengguna?.masjidId ?? 1
   const data = SkemaTampilkanKas.parse(input)
   const { simpanMasjid } = await import('#/lib/masjid/repo')
-  const masjid = await simpanMasjid(db, {
-    tampilkanKasPublik: data.tampilkan,
-  })
-  await segarkanDefault(deps)
+  const masjid = await simpanMasjid(
+    db,
+    {
+      tampilkanKasPublik: data.tampilkan,
+    },
+    masjidId,
+  )
+  await segarkanDefault(deps, masjidId)
   return { ok: true as const, masjid }
 }
 
 export type HasilAmbilUlang =
-  { ok: true; hasil: HasilSinkron } | { ok: false; alasan: string }
+  | { ok: true; hasil: HasilSinkron }
+  | { ok: false; alasan: string }
 
 export async function jalankanAmbilUlangJadwal(
   db: Db,
@@ -255,8 +291,9 @@ export async function jalankanAmbilUlangJadwal(
   deps?: DepsAksi,
 ): Promise<HasilAmbilUlang> {
   pastikanPeran(pengguna, 'admin')
+  const masjidId = deps?.masjidId ?? pengguna?.masjidId ?? 1
   const { bacaMasjid } = await import('#/lib/masjid/repo')
-  const m = await bacaMasjid(db)
+  const m = await bacaMasjid(db, masjidId)
   if (!m) {
     return { ok: false, alasan: 'Data masjid belum diatur' }
   }
@@ -266,9 +303,11 @@ export async function jalankanAmbilUlangJadwal(
 
   let hasil: HasilSinkron
   try {
-    hasil = await fnAmbilUlang(db, deps?.nowMs ?? Date.now(), deps?.client)
+    hasil = await fnAmbilUlang(db, deps?.nowMs ?? Date.now(), deps?.client, {
+      masjidId,
+    })
   } catch (err) {
-    await segarkanDefault(deps)
+    await segarkanDefault(deps, masjidId)
     return {
       ok: false,
       alasan:
@@ -278,7 +317,7 @@ export async function jalankanAmbilUlangJadwal(
     }
   }
 
-  await segarkanDefault(deps)
+  await segarkanDefault(deps, masjidId)
 
   if (!m.provinsi || !m.kabkota) {
     return {
@@ -302,15 +341,16 @@ export async function jalankanAmbilUlangJadwal(
 export async function bacaJadwal7Hari(
   db: Db,
   nowMs: number,
+  masjidId: number = 1,
 ): Promise<JadwalHari[]> {
-  const { and, gte, lte } = await import('drizzle-orm')
+  const { and, eq, gte, lte } = await import('drizzle-orm')
   const { jadwalSalat } = await import('#/lib/db/schema')
   const { hitungJadwal } = await import('#/lib/jadwal/hitung')
   const { terapkanKoreksi } = await import('#/lib/jadwal/koreksi')
   const { bacaMasjid } = await import('#/lib/masjid/repo')
   const { tambahHari, tanggalDiZona } = await import('#/lib/waktu/zona')
 
-  const m = await bacaMasjid(db)
+  const m = await bacaMasjid(db, masjidId)
   if (!m) return []
 
   const zona = m.zonaWaktu as ZonaWaktu
@@ -321,7 +361,11 @@ export async function bacaJadwal7Hari(
     .select()
     .from(jadwalSalat)
     .where(
-      and(gte(jadwalSalat.tanggal, hariIni), lte(jadwalSalat.tanggal, akhir)),
+      and(
+        eq(jadwalSalat.masjidId, m.id),
+        gte(jadwalSalat.tanggal, hariIni),
+        lte(jadwalSalat.tanggal, akhir),
+      ),
     )
   const ada = new Map(baris.map((b) => [b.tanggal, b]))
 

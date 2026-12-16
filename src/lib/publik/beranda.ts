@@ -36,8 +36,9 @@ export type BerandaPublik = {
 export async function muatBerandaPublik(
   db: Db,
   nowMs: number,
+  masjidId: number = 1,
 ): Promise<BerandaPublik | null> {
-  const m = await bacaMasjid(db)
+  const m = await bacaMasjid(db, masjidId)
   if (!m) return null
 
   const zona = m.zonaWaktu as ZonaWaktu
@@ -48,8 +49,13 @@ export async function muatBerandaPublik(
     db
       .select()
       .from(jadwalSalat)
-      .where(inArray(jadwalSalat.tanggal, [hariIni, besok])),
-    muatKasBeranda(db, nowMs),
+      .where(
+        and(
+          eq(jadwalSalat.masjidId, m.id),
+          inArray(jadwalSalat.tanggal, [hariIni, besok]),
+        ),
+      ),
+    muatKasBeranda(db, nowMs, m.id),
   ])
 
   const olehTanggal = new Map(barisJadwal.map((b) => [b.tanggal, b]))
@@ -86,7 +92,12 @@ export async function muatBerandaPublik(
         await db
           .select()
           .from(petugasJumat)
-          .where(eq(petugasJumat.tanggal, jumatTanggal))
+          .where(
+            and(
+              eq(petugasJumat.masjidId, m.id),
+              eq(petugasJumat.tanggal, jumatTanggal),
+            ),
+          )
           .limit(1)
       ).at(0) ?? null)
     : null
@@ -94,7 +105,13 @@ export async function muatBerandaPublik(
   const agendaRows = await db
     .select()
     .from(agenda)
-    .where(and(isNull(agenda.dihapusPada), eq(agenda.tayangDiTv, true)))
+    .where(
+      and(
+        eq(agenda.masjidId, m.id),
+        isNull(agenda.dihapusPada),
+        eq(agenda.tayangDiTv, true),
+      ),
+    )
 
   const agendaItems: TvAgendaItem[] = agendaDalamHari(
     agendaRows,

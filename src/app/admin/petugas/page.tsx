@@ -8,11 +8,11 @@ import { PetugasClient } from './PetugasClient'
 
 export const dynamic = 'force-dynamic'
 
-async function muatDataPetugas() {
+async function muatDataPetugas(masjidId: number) {
   const nowMs = Date.now()
   const [m, daftar] = await Promise.all([
-    bacaMasjid(db),
-    daftarPetugasJumat(db),
+    bacaMasjid(db, masjidId),
+    daftarPetugasJumat(db, masjidId),
   ])
 
   const zona = zonaAtauBawaan(m?.zonaWaktu)
@@ -22,9 +22,11 @@ async function muatDataPetugas() {
 }
 
 export default async function PetugasAdminPage() {
-  await wajibPeranAtauRedirect('admin', 'editor')
+  const sesi = await wajibPeranAtauRedirect('admin', 'editor')
 
-  const { daftar, hariIni, jumatBerikutnya } = await muatDataPetugas()
+  const { daftar, hariIni, jumatBerikutnya } = await muatDataPetugas(
+    sesi.masjidId,
+  )
 
   return (
     <PetugasClient

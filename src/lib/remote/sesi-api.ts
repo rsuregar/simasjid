@@ -1,5 +1,7 @@
 import { ZodError } from 'zod'
 import { getAuth } from '#/lib/auth/auth'
+import { db } from '#/lib/db/client'
+import { bacaKonteksAdmin } from '#/lib/masjid/konteks'
 import { GalatRemoteError, type PenggunaRemote } from './aksi'
 import { headerCorsRemote } from './cors'
 
@@ -10,17 +12,38 @@ export function ekstraksiBearerToken(request: Request): string | null {
   return cocok ? cocok[1].trim() : null
 }
 
+function parseMasjidIdRequest(request: Request): number | undefined {
+  const dariHeader = request.headers.get('x-masjid-id')
+  const dariQuery = new URL(request.url).searchParams.get('masjidId')
+  const mentah = (dariHeader ?? dariQuery)?.trim()
+  if (!mentah || !/^\d+$/.test(mentah)) return undefined
+  const n = Number(mentah)
+  return Number.isSafeInteger(n) && n > 0 ? n : undefined
+}
+
 export async function bacaPenggunaApiRemote(
   request: Request,
 ): Promise<PenggunaRemote | null> {
   const auth = await getAuth()
   const sesi = await auth.api.getSession({ headers: request.headers })
   if (!sesi) return null
+  const diminta = parseMasjidIdRequest(request)
+  const konteks = await bacaKonteksAdmin(db, sesi, diminta)
+  if (!konteks) {
+    return {
+      id: sesi.user.id,
+      name: sesi.user.name,
+      peran: sesi.user.peran ?? [],
+      nonaktifPada: sesi.user.nonaktifPada ?? null,
+      masjidId: 1,
+    }
+  }
   return {
     id: sesi.user.id,
     name: sesi.user.name,
-    peran: sesi.user.peran ?? [],
+    peran: konteks.peranDiMasjid,
     nonaktifPada: sesi.user.nonaktifPada ?? null,
+    masjidId: konteks.masjidId,
   }
 }
 

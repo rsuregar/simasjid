@@ -8,18 +8,21 @@ import { TayanganClient } from './TayanganClient'
 
 export const dynamic = 'force-dynamic'
 
-async function muatDataTayangan() {
+async function muatDataTayangan(masjidId: number) {
   const nowMs = Date.now()
-  const [m, daftar] = await Promise.all([bacaMasjid(db), daftarTayangan(db)])
+  const [m, daftar] = await Promise.all([
+    bacaMasjid(db, masjidId),
+    daftarTayangan(db, masjidId),
+  ])
   const zona = zonaAtauBawaan(m?.zonaWaktu)
   const hariIni = tanggalDiZona(nowMs, zona)
   return { m, daftar, hariIni }
 }
 
 export default async function TayanganAdminPage() {
-  await wajibPeranAtauRedirect('admin', 'editor')
+  const sesi = await wajibPeranAtauRedirect('admin', 'editor')
 
-  const { m, daftar, hariIni } = await muatDataTayangan()
+  const { m, daftar, hariIni } = await muatDataTayangan(sesi.masjidId)
 
   return (
     <TayanganClient

@@ -8,11 +8,22 @@ function apakahDiLuarNext(err: unknown): boolean {
   )
 }
 
-/** Buang cache `/api/tv`. Tidak pernah melempar; aman dipanggil di luar runtime Next.js. */
-export async function segarkanTv(): Promise<void> {
+export function tagTvMasjid(masjidId: number = 1): string {
+  return masjidId === 1 ? 'tv' : `tv-${masjidId}`
+}
+
+/** Buang cache `/api/tv` (dan halaman publik terkait). Tidak pernah melempar; aman di luar runtime Next.js. */
+export async function segarkanTv(masjidId?: number): Promise<void> {
+  const tags =
+    masjidId !== undefined && masjidId !== 1
+      ? [tagTvMasjid(masjidId), 'tv']
+      : ['tv']
+
   try {
     const { revalidateTag } = await import('next/cache')
-    revalidateTag('tv', { expire: 0 })
+    for (const tag of tags) {
+      revalidateTag(tag, { expire: 0 })
+    }
   } catch (err) {
     if (!apakahDiLuarNext(err)) {
       console.error('[segarkanTv]', err)
@@ -22,7 +33,9 @@ export async function segarkanTv(): Promise<void> {
   if (process.env.VERCEL) {
     try {
       const { invalidateByTag } = await import('@vercel/functions')
-      await invalidateByTag('tv')
+      for (const tag of tags) {
+        await invalidateByTag(tag)
+      }
     } catch (err) {
       console.error('[segarkanTv:vercel]', err)
     }

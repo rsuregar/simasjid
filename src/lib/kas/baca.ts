@@ -71,14 +71,25 @@ function idPositif(n: number | undefined): number | undefined {
   return n !== undefined && Number.isInteger(n) && n > 0 ? n : undefined
 }
 
-export async function muatPos(db: Db): Promise<KasPos[]> {
-  return db.select().from(kasPos).orderBy(asc(kasPos.urutan), asc(kasPos.id))
+export async function muatPos(
+  db: Db,
+  masjidId: number = 1,
+): Promise<KasPos[]> {
+  return db
+    .select()
+    .from(kasPos)
+    .where(eq(kasPos.masjidId, masjidId))
+    .orderBy(asc(kasPos.urutan), asc(kasPos.id))
 }
 
-export async function muatKategori(db: Db): Promise<KasKategori[]> {
+export async function muatKategori(
+  db: Db,
+  masjidId: number = 1,
+): Promise<KasKategori[]> {
   return db
     .select()
     .from(kasKategori)
+    .where(eq(kasKategori.masjidId, masjidId))
     .orderBy(asc(kasKategori.jenis), asc(kasKategori.id))
 }
 
@@ -95,6 +106,7 @@ export function kategoriHitung(baris: KasKategori[]): KategoriHitung[] {
 export async function muatTransaksiHitung(
   db: Db,
   filter?: SQL,
+  masjidId: number = 1,
 ): Promise<TransaksiHitung[]> {
   const baris = await db
     .select({
@@ -108,7 +120,7 @@ export async function muatTransaksiHitung(
       dibatalkanPada: kasTransaksi.dibatalkanPada,
     })
     .from(kasTransaksi)
-    .where(filter)
+    .where(and(eq(kasTransaksi.masjidId, masjidId), filter))
   return baris.map(({ dibatalkanPada, jenis, ...sisa }) => ({
     ...sisa,
     jenis: jenis as JenisTransaksi,
@@ -123,10 +135,12 @@ export async function muatTransaksiHitung(
 export async function muatBulanTersedia(
   db: Db,
   bulanIni: string,
+  masjidId: number = 1,
 ): Promise<string[]> {
   const [{ pertama }] = await db
     .select({ pertama: min(kasTransaksi.tanggal) })
     .from(kasTransaksi)
+    .where(eq(kasTransaksi.masjidId, masjidId))
   const dari = pertama !== null ? bulanDari(pertama) : bulanIni
   return daftarBulan(dari < bulanIni ? dari : bulanIni, bulanIni)
 }
@@ -149,22 +163,24 @@ export async function muatHalamanKas(
   nowMs: number,
 ): Promise<DataHalamanKas> {
   pastikanPeran(pengguna, 'admin', 'bendahara')
-  const masjid = await bacaMasjid(db)
+  const masjidId = pengguna?.masjidId ?? 1
+  const masjid = await bacaMasjid(db, masjidId)
   if (!masjid) throw new Error('Masjid belum diatur')
   const zona = masjid.zonaWaktu as ZonaWaktu
   const hariIni = tanggalDiZona(nowMs, zona)
   const bulanIni = bulanDari(hariIni)
 
-  const bulanTersedia = await muatBulanTersedia(db, bulanIni)
+  const bulanTersedia = await muatBulanTersedia(db, bulanIni, masjidId)
   const bulan = pilihBulan(query.bulan, bulanTersedia, bulanIni)
   const posId = idPositif(query.posId)
   const kategoriId = idPositif(query.kategoriId)
 
-  const pos = await muatPos(db)
-  const kategori = await muatKategori(db)
+  const pos = await muatPos(db, masjidId)
+  const kategori = await muatKategori(db, masjidId)
   const sampaiAkhir = await muatTransaksiHitung(
     db,
     lte(kasTransaksi.tanggal, akhirBulan(bulan)),
+    masjidId,
   )
   const ringkasan = ringkasanBulan(pos, sampaiAkhir, bulan)
 
@@ -194,6 +210,7 @@ export async function muatHalamanKas(
     .leftJoin(kasKategori, eq(kasKategori.id, kasTransaksi.kategoriId))
     .where(
       and(
+        eq(kasTransaksi.masjidId, masjidId),
         gte(kasTransaksi.tanggal, awalBulan(bulan)),
         lte(kasTransaksi.tanggal, akhirBulan(bulan)),
         posId !== undefined
@@ -243,6 +260,7 @@ export async function muatHalamanKas(
     })
     .from(auditKasPos)
     .innerJoin(kasPos, eq(kasPos.id, auditKasPos.posId))
+    .where(eq(auditKasPos.masjidId, masjidId))
     .orderBy(desc(auditKasPos.waktu), desc(auditKasPos.id))
     .limit(50)
 

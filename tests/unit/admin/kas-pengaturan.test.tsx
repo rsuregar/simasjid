@@ -30,6 +30,7 @@ import {
 const POS: KasPos[] = [
   {
     id: 1,
+    masjidId: 1,
     nama: 'Kas Umum',
     saldoAwal: 14_400_000,
     saldoAwalTanggal: '2026-12-01',
@@ -42,6 +43,7 @@ const POS: KasPos[] = [
 const KATEGORI: KasKategori[] = [
   {
     id: 10,
+    masjidId: 1,
     nama: 'Infaq Jumat',
     jenis: 'masuk',
     kode: 'infaq-jumat',
@@ -50,6 +52,7 @@ const KATEGORI: KasKategori[] = [
   },
   {
     id: 11,
+    masjidId: 1,
     nama: 'Listrik & Air',
     jenis: 'keluar',
     kode: null,

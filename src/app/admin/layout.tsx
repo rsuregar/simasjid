@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { QueryProvider } from '#/components/QueryProvider'
 import { ambilSesi } from '#/lib/auth/sesi'
 import { db } from '#/lib/db/client'
-import { bacaMasjid } from '#/lib/masjid/repo'
+import { bacaKonteksAdmin } from '#/lib/masjid/konteks'
 import { AdminShell } from './AdminShell'
 
 export const dynamic = 'force-dynamic'
@@ -15,7 +15,16 @@ export default async function AdminLayout({
 }) {
   const sesi = await ambilSesi()
   if (!sesi || sesi.user.nonaktifPada) redirect('/masuk')
-  const masjid = await bacaMasjid(db)
+
+  const konteks = await bacaKonteksAdmin(db, sesi)
+  const peranEfektif = konteks
+    ? Array.from(
+        new Set([
+          ...konteks.peranDiMasjid,
+          ...(konteks.adalahOwnerGlobal ? ['owner'] : []),
+        ]),
+      )
+    : (sesi.user.peran ?? [])
 
   return (
     <QueryProvider>
@@ -24,9 +33,25 @@ export default async function AdminLayout({
           id: sesi.user.id,
           nama: sesi.user.name,
           email: sesi.user.email,
-          peran: sesi.user.peran ?? [],
+          peran: peranEfektif,
         }}
-        namaMasjid={masjid?.nama}
+        namaMasjid={konteks?.masjid.nama}
+        masjidAktif={
+          konteks
+            ? {
+                id: konteks.masjid.id,
+                nama: konteks.masjid.nama,
+                slug: konteks.masjid.slug,
+              }
+            : undefined
+        }
+        daftarMasjid={
+          konteks?.daftarMasjid.map((d) => ({
+            id: d.masjid.id,
+            nama: d.masjid.nama,
+            slug: d.masjid.slug,
+          })) ?? []
+        }
       >
         {children}
       </AdminShell>

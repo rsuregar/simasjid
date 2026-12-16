@@ -20,13 +20,15 @@ const subscribeKosong = () => () => {}
 export function TvClient({
   pratinjau,
   tema,
+  masjid,
 }: {
   pratinjau?: string
   tema?: string
+  masjid?: string
 }) {
   const isPratinjau = pratinjau === '1' || pratinjau === 'true'
 
-  const { snapshot, suksesTerakhir } = useSnapshot()
+  const { snapshot, suksesTerakhir } = useSnapshot(masjid)
   const { offsetMs } = useJamServer()
   const detikMs = useDetik()
   useRutinTv(snapshot?.masjid.zonaWaktu, isPratinjau)

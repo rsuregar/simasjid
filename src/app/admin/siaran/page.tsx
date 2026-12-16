@@ -8,17 +8,20 @@ import type { SiaranItem } from './SiaranClient'
 
 export const dynamic = 'force-dynamic'
 
-async function muatDataSiaran() {
+async function muatDataSiaran(masjidId: number) {
   const nowMsAwal = Date.now()
-  const [m, daftar] = await Promise.all([bacaMasjid(db), daftarSiaran(db)])
+  const [m, daftar] = await Promise.all([
+    bacaMasjid(db, masjidId),
+    daftarSiaran(db, masjidId),
+  ])
   const zona = zonaAtauBawaan(m?.zonaWaktu)
   return { daftar, zona, nowMsAwal }
 }
 
 export default async function SiaranAdminPage() {
-  await wajibPeranAtauRedirect('admin', 'editor')
+  const sesi = await wajibPeranAtauRedirect('admin', 'editor')
 
-  const { daftar, zona, nowMsAwal } = await muatDataSiaran()
+  const { daftar, zona, nowMsAwal } = await muatDataSiaran(sesi.masjidId)
 
   const daftarAwal: SiaranItem[] = daftar.map((item) => ({
     id: item.id,

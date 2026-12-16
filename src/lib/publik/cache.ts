@@ -3,26 +3,32 @@ import { db } from '#/lib/db/client'
 import { muatLaporanKasPublik } from '#/lib/kas/publik'
 import { muatBerandaPublik } from './beranda'
 
-/**
- * Cache server 5 menit untuk beranda publik; dibersihkan oleh `segarkanTv()`
- * karena sama-sama memakai tag `tv`.
- */
-export const ambilBerandaPublik = unstable_cache(
-  async () => muatBerandaPublik(db, Date.now()),
+const ambilBerandaTersimpan = unstable_cache(
+  async (masjidId: number) => muatBerandaPublik(db, Date.now(), masjidId),
   ['publik-beranda'],
   { tags: ['tv'], revalidate: 300 },
 )
 
+/**
+ * Cache server 5 menit per masjid untuk beranda publik; dibersihkan oleh `segarkanTv()`.
+ */
+export async function ambilBerandaPublik(masjidId: number = 1) {
+  return ambilBerandaTersimpan(masjidId)
+}
+
 const ambilLaporanKasTersimpan = unstable_cache(
-  async (bulanKunci: string) =>
-    muatLaporanKasPublik(db, bulanKunci || undefined, Date.now()),
+  async (bulanKunci: string, masjidId: number) =>
+    muatLaporanKasPublik(db, bulanKunci || undefined, Date.now(), masjidId),
   ['publik-kas'],
   { tags: ['tv'], revalidate: 300 },
 )
 
 /**
- * Cache server 5 menit per bulan untuk laporan kas publik.
+ * Cache server 5 menit per bulan dan masjid untuk laporan kas publik.
  */
-export async function ambilLaporanKasPublik(bulan: string | undefined) {
-  return ambilLaporanKasTersimpan(bulan ?? '')
+export async function ambilLaporanKasPublik(
+  bulan: string | undefined,
+  masjidId: number = 1,
+) {
+  return ambilLaporanKasTersimpan(bulan ?? '', masjidId)
 }

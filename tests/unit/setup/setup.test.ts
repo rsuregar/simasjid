@@ -43,7 +43,7 @@ describe('selesaikanSetup', () => {
     expect(r).toEqual({ ok: true })
     expect(await sudahSetup(uji.db)).toBe(true)
     const [u] = await uji.db.select().from(user)
-    expect(u.peran).toEqual(['admin'])
+    expect(u.peran).toEqual(['owner', 'admin'])
     expect(u.email).toBe('budi@contoh.id')
     const [m] = await uji.db.select().from(masjid)
     expect(m.nama).toBe('Al Akhyar')

@@ -26,7 +26,7 @@ export function parseSnapshot(mentah: unknown): TvSnapshot | null {
   return data as TvSnapshot
 }
 
-export function useSnapshot(): {
+export function useSnapshot(masjidParam?: string): {
   snapshot: TvSnapshot | null
   suksesTerakhir: number | null
 } {
@@ -37,11 +37,18 @@ export function useSnapshot(): {
   useEffect(() => {
     let aktif = true
     const masihAktif = () => aktif
+    const kunci = masjidParam
+      ? `${KUNCI_SNAPSHOT}:${masjidParam}`
+      : KUNCI_SNAPSHOT
+    const urlApi = masjidParam
+      ? `/api/tv?masjid=${encodeURIComponent(masjidParam)}`
+      : '/api/tv'
+    etagRef.current = null
 
     queueMicrotask(() => {
       if (!masihAktif()) return
       try {
-        const tersimpan = localStorage.getItem(KUNCI_SNAPSHOT)
+        const tersimpan = localStorage.getItem(kunci)
         if (tersimpan !== null) {
           const awal = parseSnapshot(tersimpan)
           if (awal) setSnapshot(awal)
@@ -55,7 +62,7 @@ export function useSnapshot(): {
       try {
         const headers: Record<string, string> = {}
         if (etagRef.current) headers['If-None-Match'] = etagRef.current
-        const res = await fetch('/api/tv', { cache: 'no-cache', headers })
+        const res = await fetch(urlApi, { cache: 'no-cache', headers })
         if (!masihAktif()) return
         if (res.status === 304) {
           setSuksesTerakhir(Date.now())
@@ -67,7 +74,7 @@ export function useSnapshot(): {
         const valid = parseSnapshot(body)
         if (!valid) return
         try {
-          localStorage.setItem(KUNCI_SNAPSHOT, JSON.stringify(valid))
+          localStorage.setItem(kunci, JSON.stringify(valid))
         } catch {
           // Abaikan bila localStorage penuh atau tidak tersedia.
         }
@@ -89,7 +96,7 @@ export function useSnapshot(): {
       aktif = false
       window.clearInterval(id)
     }
-  }, [])
+  }, [masjidParam])
 
   return { snapshot, suksesTerakhir }
 }

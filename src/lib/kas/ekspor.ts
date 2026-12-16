@@ -37,6 +37,7 @@ export async function buatBerkasCsvKas(
 ): Promise<{ namaBerkas: string; isi: string }> {
   pastikanPeran(pengguna, 'admin', 'bendahara')
   if (!bulanValid(bulan)) throw new Error('Bulan tidak valid')
+  const masjidId = pengguna?.masjidId ?? 1
 
   const posTujuan = alias(kasPos, 'pos_tujuan')
   const baris = await db
@@ -60,6 +61,7 @@ export async function buatBerkasCsvKas(
     .leftJoin(kasKategori, eq(kasKategori.id, kasTransaksi.kategoriId))
     .where(
       and(
+        eq(kasTransaksi.masjidId, masjidId),
         gte(kasTransaksi.tanggal, awalBulan(bulan)),
         lte(kasTransaksi.tanggal, akhirBulan(bulan)),
       ),

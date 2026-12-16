@@ -18,6 +18,7 @@ export async function sesiPeranAtauError(
         nama: sesi.user.name,
         peran: sesi.user.peran ?? [],
         nonaktifPada: sesi.user.nonaktifPada ?? null,
+        masjidId: sesi.masjidId ?? 1,
       },
     }
   } catch (err) {

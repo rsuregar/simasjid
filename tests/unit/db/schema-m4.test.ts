@@ -114,11 +114,11 @@ describe('skema database M4', () => {
     const sisip = (v: object) =>
       galat(uji.db.insert(kasKategori).values(v as never))
     expect(await sisip({ nama: 'Donatur', jenis: 'masuk' })).toMatch(
-      /kas_kategori_nama_jenis_unik/,
+      /kas_kategori_masjid_nama_jenis_unik/,
     )
     expect(
       await sisip({ nama: 'Lain', jenis: 'masuk', kode: 'infaq-jumat' }),
-    ).toMatch(/kas_kategori_kode_unique/)
+    ).toMatch(/kas_kategori_masjid_kode_unik/)
     expect(await sisip({ nama: 'Aneh', jenis: 'pindah' })).toMatch(
       /kas_kategori_jenis_check/,
     )
