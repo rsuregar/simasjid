@@ -1008,18 +1008,18 @@ export function TayanganClient({
                       Tidak ada doa yang cocok dengan kata kunci tersebut.
                     </p>
                   ) : (
-                    <div className="grid max-h-60 gap-2 overflow-y-auto pr-1">
+                    <div className="flex max-h-72 flex-col gap-2 overflow-y-auto pr-1">
                       {daftarDoaTersaring.slice(0, 40).map((item) => (
                         <button
                           key={item.id}
                           type="button"
                           onClick={() => pilihDoa(item)}
-                          className="flex min-h-11 w-full flex-col items-start gap-0.5 rounded-md border bg-background p-3 text-left transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                          className="flex min-h-11 w-full shrink-0 flex-col items-start gap-1 rounded-lg border border-border bg-card px-3.5 py-2.5 text-left transition-colors hover:border-primary/40 hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                         >
-                          <span className="text-sm font-medium text-foreground">
+                          <span className="text-sm leading-snug font-medium text-foreground">
                             {item.nama}
                           </span>
-                          <span className="text-xs text-muted-foreground">
+                          <span className="text-xs leading-snug text-muted-foreground">
                             {item.grup}
                           </span>
                         </button>
