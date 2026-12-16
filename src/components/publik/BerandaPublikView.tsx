@@ -47,10 +47,15 @@ const NAMA_BULAN_PENDEK = [
 export function BerandaPublikView({
   data,
   berikut,
+  slugMasjid,
 }: {
   data: BerandaPublik
   berikut: { waktu: WaktuPublik; besok: boolean }
+  slugMasjid?: string
 }) {
+  const kasHref = slugMasjid ? `/m/${slugMasjid}/kas` : '/kas'
+  const kajianHref = slugMasjid ? `/m/${slugMasjid}/kajian` : '/kajian'
+  const tvHref = slugMasjid ? `/tv/${slugMasjid}` : '/tv'
   const {
     masjid,
     hariIni,
@@ -85,7 +90,7 @@ export function BerandaPublikView({
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen w-full overflow-x-clip bg-background text-foreground">
       <header className="bg-sidebar text-sidebar-foreground">
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-sidebar-border py-4">
@@ -110,21 +115,21 @@ export function BerandaPublikView({
                 Jadwal salat
               </a>
               <Link
-                href="/kajian"
+                href={kajianHref}
                 className="hidden min-h-11 items-center rounded-md px-3 text-sm font-medium text-sidebar-muted transition-colors hover:text-white sm:inline-flex"
               >
                 Kajian &amp; Acara
               </Link>
               {kas !== null && (
                 <Link
-                  href="/kas"
+                  href={kasHref}
                   className="hidden min-h-11 items-center rounded-md px-3 text-sm font-medium text-sidebar-muted transition-colors hover:text-white sm:inline-flex"
                 >
                   Laporan kas
                 </Link>
               )}
               <Link
-                href="/tv"
+                href={tvHref}
                 className="hidden min-h-11 items-center rounded-md px-3 text-sm font-medium text-sidebar-muted transition-colors hover:text-white sm:inline-flex"
               >
                 Layar TV
@@ -508,7 +513,7 @@ export function BerandaPublikView({
                   </div>
 
                   <Button asChild variant="outline" className="min-h-11 w-full">
-                    <Link href="/kas">
+                    <Link href={kasHref}>
                       <span>Lihat laporan lengkap</span>
                       <ArrowRight className="size-4" aria-hidden="true" />
                     </Link>
@@ -705,20 +710,20 @@ export function BerandaPublikView({
           <p>{masjid.nama} · Dikelola dengan SiMasjid (Open Source)</p>
           <div className="flex flex-wrap items-center gap-4 font-medium">
             <Link
-              href="/tv"
+              href={tvHref}
               className="inline-flex min-h-11 items-center text-primary hover:underline"
             >
               Layar TV
             </Link>
             <Link
-              href="/kajian"
+              href={kajianHref}
               className="inline-flex min-h-11 items-center text-primary hover:underline"
             >
               Kajian &amp; Acara
             </Link>
             {kas !== null && (
               <Link
-                href="/kas"
+                href={kasHref}
                 className="inline-flex min-h-11 items-center text-primary hover:underline"
               >
                 Laporan kas

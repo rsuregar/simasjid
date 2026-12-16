@@ -217,6 +217,7 @@ function anchorBantuanUntukPath(pathname: string): string {
     case 'inventaris':
     case 'ziswaf':
     case 'donasi':
+    case 'kajian':
     case 'jadwal':
     case 'pengaturan':
       return `#${segmen}`

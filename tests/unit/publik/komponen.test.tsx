@@ -188,4 +188,78 @@ describe('Komponen publik', () => {
     ).toBeInTheDocument()
     expect(container.innerHTML).not.toContain('Hamba Allah')
   })
+
+  it('BerandaPublikView menjaga tautan tetap dalam lingkup slug multi-masjid', () => {
+    render(
+      <BerandaPublikView
+        data={BERANDA_CONTOH}
+        berikut={{ waktu: 'ashar', besok: false }}
+        slugMasjid="masjid-al-falah"
+      />,
+    )
+
+    expect(
+      screen.getByRole('link', { name: 'Lihat laporan lengkap' }),
+    ).toHaveAttribute('href', '/m/masjid-al-falah/kas')
+
+    const nav = within(
+      screen.getByRole('navigation', { name: 'Navigasi beranda publik' }),
+    )
+    expect(nav.getByRole('link', { name: 'Kajian & Acara' })).toHaveAttribute(
+      'href',
+      '/m/masjid-al-falah/kajian',
+    )
+    expect(nav.getByRole('link', { name: 'Laporan kas' })).toHaveAttribute(
+      'href',
+      '/m/masjid-al-falah/kas',
+    )
+    expect(nav.getByRole('link', { name: 'Layar TV' })).toHaveAttribute(
+      'href',
+      '/tv/masjid-al-falah',
+    )
+
+    const footer = within(screen.getByRole('contentinfo'))
+    expect(footer.getByRole('link', { name: 'Layar TV' })).toHaveAttribute(
+      'href',
+      '/tv/masjid-al-falah',
+    )
+    expect(
+      footer.getByRole('link', { name: 'Kajian & Acara' }),
+    ).toHaveAttribute('href', '/m/masjid-al-falah/kajian')
+    expect(footer.getByRole('link', { name: 'Laporan kas' })).toHaveAttribute(
+      'href',
+      '/m/masjid-al-falah/kas',
+    )
+  })
+
+  it('LaporanKasPublikView menjaga tombol kembali dan form bulan tetap pada slug masjid', () => {
+    const { container, rerender } = render(
+      <LaporanKasPublikView
+        namaMasjid="Masjid Al-Falah"
+        laporan={LAPORAN_CONTOH}
+        berandaHref="/m/masjid-al-falah"
+        kasHref="/m/masjid-al-falah/kas"
+      />,
+    )
+
+    expect(
+      screen.getByRole('link', { name: /Kembali ke Beranda Masjid Al-Falah/ }),
+    ).toHaveAttribute('href', '/m/masjid-al-falah')
+    expect(container.querySelector('form')).toHaveAttribute(
+      'action',
+      '/m/masjid-al-falah/kas',
+    )
+
+    rerender(
+      <LaporanKasPublikView
+        namaMasjid="Masjid Al-Falah"
+        laporan={null}
+        berandaHref="/m/masjid-al-falah"
+        kasHref="/m/masjid-al-falah/kas"
+      />,
+    )
+    expect(
+      screen.getByRole('link', { name: 'Kembali ke beranda' }),
+    ).toHaveAttribute('href', '/m/masjid-al-falah')
+  })
 })

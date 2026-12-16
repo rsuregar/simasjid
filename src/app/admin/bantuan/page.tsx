@@ -3,6 +3,7 @@ import {
   CalendarDays,
   Clock,
   ExternalLink,
+  GraduationCap,
   HandHeart,
   Home,
   Megaphone,
@@ -19,6 +20,8 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import Link from 'next/link'
+import { db } from '#/lib/db/client'
+import { bacaMasjid } from '#/lib/masjid/repo'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { wajibPeranAtauRedirect } from '../akses'
 
@@ -192,6 +195,19 @@ const DAFTAR_BAGIAN: readonly BagianBantuan[] = [
     ],
   },
   {
+    id: 'kajian',
+    judul: 'Arsip Kajian & Pendaftaran Acara',
+    ringkas: 'Katalog rekaman YouTube, materi kajian, serta formulir pendaftaran jamaah (RSVP) dengan kuota aman.',
+    icon: GraduationCap,
+    rute: '/admin/kajian',
+    labelRute: 'Kelola Kajian & Acara',
+    poin: [
+      'Tambahkan tautan YouTube kajian beserta ringkasan dan tautan materi (PDF/slide) agar jamaah dapat menyimak ulang di halaman publik /kajian.',
+      'Buka pendaftaran acara (iktikaf, daurah, bazar) dengan batas kuota yang dijaga otomatis dari pendaftaran ganda dan menghasilkan kode registrasi unik (REG-XXXXX).',
+      'Aktifkan "Tampil di TV" agar sisa kuota acara muncul di layar TV tanpa menampilkan data pribadi peserta, lalu ekspor daftar hadir ke CSV kapan saja.',
+    ],
+  },
+  {
     id: 'pengaturan',
     judul: 'Pengaturan Masjid, Tema & Pengguna',
     ringkas: 'Profil masjid, tema warna atau foto sendiri, suara pengingat, dan akun pengurus.',
@@ -232,7 +248,12 @@ const DAFTAR_BAGIAN: readonly BagianBantuan[] = [
 ]
 
 export default async function BantuanAdminPage() {
-  await wajibPeranAtauRedirect('admin', 'editor', 'bendahara')
+  const sesi = await wajibPeranAtauRedirect('admin', 'editor', 'bendahara')
+  const masjid = await bacaMasjid(db, sesi.masjidId)
+  const urlTvPratinjau =
+    masjid && masjid.id !== 1
+      ? `/tv/${masjid.slug}?pratinjau=1`
+      : '/tv?pratinjau=1'
 
   return (
     <div className="space-y-6">
@@ -251,7 +272,7 @@ export default async function BantuanAdminPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <a
-            href="/tv?pratinjau=1"
+            href={urlTvPratinjau}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"

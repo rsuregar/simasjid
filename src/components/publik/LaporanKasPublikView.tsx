@@ -9,17 +9,21 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 export function LaporanKasPublikView({
   namaMasjid,
   laporan,
+  berandaHref = '/',
+  kasHref = '/kas',
 }: {
   namaMasjid: string
   laporan: LaporanKasPublik | null
+  berandaHref?: string
+  kasHref?: string
 }) {
   if (laporan === null) {
     return (
-      <div className="min-h-screen bg-background text-foreground">
+      <div className="min-h-screen w-full overflow-x-clip bg-background text-foreground">
         <header className="bg-sidebar text-sidebar-foreground">
           <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
             <Link
-              href="/"
+              href={berandaHref}
               className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[#E8C476] hover:underline"
             >
               <ArrowLeft className="size-4" aria-hidden="true" />
@@ -43,7 +47,7 @@ export function LaporanKasPublikView({
               </p>
               <div>
                 <Button asChild variant="outline" className="min-h-11">
-                  <Link href="/">Kembali ke beranda</Link>
+                  <Link href={berandaHref}>Kembali ke beranda</Link>
                 </Button>
               </div>
             </CardContent>
@@ -56,11 +60,11 @@ export function LaporanKasPublikView({
   const katByPos = new Map(laporan.kategoriPerPos.map((k) => [k.posId, k]))
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen w-full overflow-x-clip bg-background text-foreground">
       <header className="bg-sidebar text-sidebar-foreground">
         <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
           <Link
-            href="/"
+            href={berandaHref}
             className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[#E8C476] hover:underline"
           >
             <ArrowLeft className="size-4" aria-hidden="true" />
@@ -91,7 +95,7 @@ export function LaporanKasPublikView({
           <div className="flex flex-wrap items-center justify-between gap-4">
             <form
               method="get"
-              action="/kas"
+              action={kasHref}
               className="flex flex-wrap items-center gap-2.5"
             >
               <label
@@ -342,10 +346,10 @@ function KartuTotal({
           : 'text-foreground'
 
   return (
-    <Card className={`gap-1 p-4 ${kelasBorder}`}>
+    <Card className={`min-w-0 gap-1 p-4 ${kelasBorder}`}>
       <p className="text-xs font-medium text-muted-foreground">{label}</p>
       <p
-        className={`font-serif text-xl font-bold tracking-tight tabular-nums sm:text-2xl ${kelasNilai}`}
+        className={`break-words font-serif text-lg font-bold tracking-tight tabular-nums sm:text-2xl ${kelasNilai}`}
       >
         {nilai}
       </p>
