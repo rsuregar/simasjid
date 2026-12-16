@@ -121,7 +121,7 @@ export function KasClient({
               Transaksi
             </TabsTrigger>
             <TabsTrigger value="pengaturan" className="min-h-10 px-4">
-              Pos &amp; kategori
+              Pos dan kategori
             </TabsTrigger>
           </TabsList>
 
@@ -193,6 +193,61 @@ export function KasClient({
               aksen="keluar"
             />
           </div>
+
+          {data.ringkasan.pos.length > 1 && (
+            <Card className="p-4 sm:p-5">
+              <h2 className="mb-3 font-serif text-base font-bold tracking-tight text-foreground">
+                Ringkasan per pos · {formatBulanPanjang(data.bulan)}
+              </h2>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[520px] border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b border-border text-left text-xs font-semibold text-muted-foreground">
+                      <th scope="col" className="py-2 pr-4">
+                        Pos kas
+                      </th>
+                      <th scope="col" className="px-3 py-2 text-right">
+                        Saldo awal
+                      </th>
+                      <th scope="col" className="px-3 py-2 text-right">
+                        Masuk
+                      </th>
+                      <th scope="col" className="px-3 py-2 text-right">
+                        Keluar
+                      </th>
+                      <th scope="col" className="py-2 pl-3 text-right">
+                        Saldo akhir
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border tabular-nums">
+                    {data.ringkasan.pos.map((p) => (
+                      <tr key={p.posId}>
+                        <th
+                          scope="row"
+                          className="py-2 pr-4 text-left font-medium text-foreground"
+                        >
+                          {p.nama}
+                        </th>
+                        <td className="px-3 py-2 text-right text-muted-foreground">
+                          {formatRupiah(p.saldoAwal)}
+                        </td>
+                        <td className="px-3 py-2 text-right text-[var(--semantic-masuk-fg)]">
+                          +{formatRupiah(p.masuk)}
+                        </td>
+                        <td className="px-3 py-2 text-right text-[var(--semantic-keluar-fg)]">
+                          -{formatRupiah(p.keluar)}
+                        </td>
+                        <td className="py-2 pl-3 text-right font-semibold text-foreground">
+                          {formatRupiah(p.saldoAkhir)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          )}
 
           <div className="grid items-start gap-6 lg:grid-cols-12">
             <Card className="p-5 lg:sticky lg:top-6 lg:col-span-5">

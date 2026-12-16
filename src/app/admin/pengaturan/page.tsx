@@ -45,6 +45,7 @@ export default async function PengaturanAdminPage() {
         suaraPengumuman: Boolean(m.suaraPengumuman),
         kecepatanTicker:
           (m.kecepatanTicker as KecepatanTicker | undefined) ?? 'sedang',
+        tampilkanKasPublik: m.tampilkanKasPublik,
       }}
       snapshotPratinjau={snapshotPratinjau}
       nowMsAwal={nowMsAwal}

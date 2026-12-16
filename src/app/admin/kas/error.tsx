@@ -17,7 +17,7 @@ export default function KasError({
       <CardHeader>
         <CardTitle>
           <h1 className="font-serif text-xl font-bold">
-            Gagal memuat halaman kas
+            Gagal memuat data kas
           </h1>
         </CardTitle>
       </CardHeader>
@@ -31,7 +31,7 @@ export default function KasError({
         </Alert>
         <div>
           <Button type="button" className="min-h-11" onClick={retry}>
-            Coba lagi
+            Muat ulang
           </Button>
         </div>
       </CardContent>

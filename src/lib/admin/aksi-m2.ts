@@ -10,12 +10,7 @@ import {
 } from '#/lib/db/schema'
 import type { Agenda } from '#/lib/db/schema'
 import { simpanMasjid } from '#/lib/masjid/repo'
-import {
-  jamDiZona,
-  keEpoch,
-  tambahHari,
-  tanggalDiZona,
-} from '#/lib/waktu/zona'
+import { jamDiZona, keEpoch, tambahHari, tanggalDiZona } from '#/lib/waktu/zona'
 import type { ZonaWaktu } from '#/lib/waktu/zona'
 import { pastikanPeran, segarkanDefault } from './aksi'
 import type { DepsAksi, PenggunaSesi } from './aksi'
@@ -30,7 +25,10 @@ import {
   SkemaUrutanTayangan,
 } from './skema-m2'
 
-const SkemaId = z.number().int().positive('ID harus berupa bilangan bulat positif')
+const SkemaId = z
+  .number()
+  .int()
+  .positive('ID harus berupa bilangan bulat positif')
 
 const SkemaUbahAktif = z.object({
   id: SkemaId,
@@ -171,13 +169,15 @@ export async function hapusAgenda(
   return { ok: true as const }
 }
 
-export function agendaDalam7Hari(
+export function agendaDalamHari(
   rows: Agenda[],
   hariIni: string,
   zona: ZonaWaktu,
   sekarangMs: number,
+  hari: number,
 ): KejadianAgenda[] {
-  const akhir = tambahHari(hariIni, 6)
+  if (hari <= 0) return []
+  const akhir = tambahHari(hariIni, hari - 1)
   const hasil: KejadianAgenda[] = []
 
   for (const row of rows) {
@@ -192,7 +192,7 @@ export function agendaDalam7Hari(
         ? row.selesai.getTime() - row.mulai.getTime()
         : null
 
-      for (let i = 0; i < 7; i++) {
+      for (let i = 0; i < hari; i++) {
         const tgl = tambahHari(hariIni, i)
         if (tgl < tglMulaiAwal) continue
         if (row.berulangSampai && tgl > row.berulangSampai) continue
@@ -237,10 +237,17 @@ export function agendaDalam7Hari(
     })
   }
 
-  hasil.sort(
-    (a, b) => a.mulai.getTime() - b.mulai.getTime() || a.id - b.id,
-  )
+  hasil.sort((a, b) => a.mulai.getTime() - b.mulai.getTime() || a.id - b.id)
   return hasil
+}
+
+export function agendaDalam7Hari(
+  rows: Agenda[],
+  hariIni: string,
+  zona: ZonaWaktu,
+  sekarangMs: number,
+): KejadianAgenda[] {
+  return agendaDalamHari(rows, hariIni, zona, sekarangMs, 7)
 }
 
 export async function daftarTayangan(db: Db) {
@@ -471,10 +478,7 @@ export async function buatPengumumanDarurat(
   }
 
   const baris = await db.transaction(async (tx) => {
-    await tx
-      .update(pengumuman)
-      .set({ dihentikanPada: now })
-      .where(kondisiAktif)
+    await tx.update(pengumuman).set({ dihentikanPada: now }).where(kondisiAktif)
 
     const [baru] = await tx
       .insert(pengumuman)

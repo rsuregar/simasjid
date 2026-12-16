@@ -12,6 +12,7 @@ import {
   SkemaKecepatanTicker,
   SkemaPengaturanSuara,
   SkemaProfilMasjid,
+  SkemaTampilkanKas,
   SkemaTema,
   ZONA_WAKTU,
 } from './skema'
@@ -30,6 +31,7 @@ export {
   SkemaKecepatanTicker,
   SkemaPengaturanSuara,
   SkemaProfilMasjid,
+  SkemaTampilkanKas,
   SkemaTema,
   ZONA_WAKTU,
 }
@@ -223,6 +225,22 @@ export async function jalankanSimpanKecepatanTicker(
   const { simpanMasjid } = await import('#/lib/masjid/repo')
   const masjid = await simpanMasjid(db, {
     kecepatanTicker: data.kecepatanTicker,
+  })
+  await segarkanDefault(deps)
+  return { ok: true as const, masjid }
+}
+
+export async function jalankanSimpanTampilkanKas(
+  db: Db,
+  pengguna: PenggunaSesi | null,
+  input: unknown,
+  deps?: DepsAksi,
+) {
+  pastikanPeran(pengguna, 'admin')
+  const data = SkemaTampilkanKas.parse(input)
+  const { simpanMasjid } = await import('#/lib/masjid/repo')
+  const masjid = await simpanMasjid(db, {
+    tampilkanKasPublik: data.tampilkan,
   })
   await segarkanDefault(deps)
   return { ok: true as const, masjid }

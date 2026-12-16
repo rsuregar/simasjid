@@ -603,9 +603,16 @@ function KelompokKategori({
             className="flex flex-col gap-2 rounded-lg border border-border bg-muted/30 p-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-sm font-semibold text-foreground">
-                {k.nama}
-              </span>
+              <div className="space-y-0.5">
+                <span className="text-sm font-semibold text-foreground">
+                  {k.nama}
+                </span>
+                {k.kode === 'infaq-jumat' && (
+                  <p className="text-xs text-muted-foreground">
+                    Dipakai untuk angka Infaq Jumat di TV
+                  </p>
+                )}
+              </div>
               <Badge variant={k.aktif ? 'default' : 'secondary'}>
                 {k.aktif ? 'Aktif' : 'Nonaktif'}
               </Badge>
