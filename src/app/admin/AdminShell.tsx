@@ -1,9 +1,11 @@
 'use client'
 
 import {
+  BookOpen,
   CalendarDays,
   Clock,
   ExternalLink,
+  HelpCircle,
   Home,
   LogOut,
   Megaphone,
@@ -47,6 +49,7 @@ export type RuteAdmin =
   | '/admin/qris'
   | '/admin/jadwal'
   | '/admin/pengaturan'
+  | '/admin/bantuan'
 
 type GrupMenu = 'ringkasan' | 'konten' | 'keuangan' | 'sistem'
 
@@ -138,7 +141,33 @@ const DAFTAR_MENU: readonly ItemMenu[] = [
     peran: ['admin'],
     grup: 'sistem',
   },
+  {
+    href: '/admin/bantuan',
+    label: 'Bantuan',
+    icon: BookOpen,
+    peran: ['admin', 'editor', 'bendahara'],
+    grup: 'sistem',
+  },
 ]
+
+function anchorBantuanUntukPath(pathname: string): string {
+  if (pathname === '/admin') return '#beranda'
+  const segmen = pathname.replace(/^\/admin\//, '').split('/')[0]
+  switch (segmen) {
+    case 'petugas':
+    case 'agenda':
+    case 'tayangan':
+    case 'siaran':
+    case 'pengumuman':
+    case 'kas':
+    case 'qris':
+    case 'jadwal':
+    case 'pengaturan':
+      return `#${segmen}`
+    default:
+      return '#beranda'
+  }
+}
 
 const PRIORITAS_BILAH_BAWAH: readonly RuteAdmin[] = [
   '/admin',
@@ -376,6 +405,17 @@ export function AdminShell({
           }
         >
           <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+            {pathname !== '/admin/bantuan' && (
+              <div className="mb-3 flex justify-end">
+                <Link
+                  href={`/admin/bantuan${anchorBantuanUntukPath(pathname)}`}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  <HelpCircle className="size-3.5" aria-hidden="true" />
+                  <span>Cara kerja</span>
+                </Link>
+              </div>
+            )}
             <BlurFade delay={0.04} duration={0.25}>
               {children}
             </BlurFade>

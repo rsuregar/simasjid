@@ -69,4 +69,16 @@ describe('menu AdminShell', () => {
     expect(label.indexOf('Kas')).toBeGreaterThan(-1)
     expect(label.indexOf('Kas')).toBe(label.indexOf('QRIS') - 1)
   })
+
+  it('Bantuan dan tautan Cara kerja tampil untuk semua peran', () => {
+    for (const peran of [['admin'], ['editor'], ['bendahara']]) {
+      cleanup()
+      tampil(peran)
+      expect(adaTautan('Bantuan')).toBe(true)
+      const tautanCaraKerja = screen.getByRole('link', { name: 'Cara kerja' })
+      expect(tautanCaraKerja.getAttribute('href')).toBe(
+        '/admin/bantuan#beranda',
+      )
+    }
+  })
 })
