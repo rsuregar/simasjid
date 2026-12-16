@@ -1,6 +1,22 @@
 import Link from 'next/link'
 import { and, desc, eq, gt, isNull } from 'drizzle-orm'
 import {
+  AlertTriangle,
+  ArrowRight,
+  CalendarDays,
+  Clock,
+  ExternalLink,
+  Megaphone,
+  MonitorPlay,
+  Plus,
+  QrCode,
+  Radio,
+  Settings,
+  Users,
+  Wallet,
+} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import {
   agendaDalam7Hari,
   daftarAgenda,
   daftarTayangan,
@@ -11,6 +27,8 @@ import type { Peran } from '#/lib/auth/peran'
 import { wajibPeran } from '#/lib/auth/sesi'
 import { db } from '#/lib/db/client'
 import { pengumuman, petugasJumat } from '#/lib/db/schema'
+import { muatHalamanKas } from '#/lib/kas/baca'
+import { formatRupiah } from '#/lib/kas/format'
 import { bacaMasjid } from '#/lib/masjid/repo'
 import { tanggalDiZona } from '#/lib/waktu/zona'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -24,7 +42,6 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { MagicCard } from '@/components/ui/magic-card'
-import { Separator } from '@/components/ui/separator'
 import {
   empatJumatBerikutnya,
   formatJamZona,
@@ -42,67 +59,94 @@ type TautanCepat = {
   href: RuteAdmin
   judul: string
   keterangan: string
+  icon: LucideIcon
   peran: readonly Peran[]
 }
 
 const PINTASAN_CEPAT: readonly TautanCepat[] = [
   {
-    href: '/admin/petugas',
-    judul: 'Atur petugas Jumat',
-    keterangan: 'Isi jadwal khatib, imam, muadzin, dan tema khutbah.',
-    peran: ['admin', 'editor'],
+    href: '/admin/kas',
+    judul: 'Catat transaksi',
+    keterangan: 'Pemasukan, keluar, dan pindah pos kas.',
+    icon: Wallet,
+    peran: ['admin', 'bendahara'],
   },
   {
     href: '/admin/pengumuman',
     judul: 'Kirim pengumuman',
-    keterangan: 'Tayangkan pengumuman darurat atau kabar duka di TV.',
+    keterangan: 'Darurat atau kabar duka ke layar TV.',
+    icon: Megaphone,
+    peran: ['admin', 'editor'],
+  },
+  {
+    href: '/admin/petugas',
+    judul: 'Atur petugas Jumat',
+    keterangan: 'Khatib, imam, muadzin, dan tema khutbah.',
+    icon: Users,
     peran: ['admin', 'editor'],
   },
   {
     href: '/admin/tayangan',
     judul: 'Kelola tayangan',
-    keterangan: 'Atur teks berjalan, poster, ayat Al-Quran, dan doa.',
-    peran: ['admin', 'editor'],
-  },
-  {
-    href: '/admin/siaran',
-    judul: 'Atur siaran kajian & murottal',
-    keterangan: 'Jadwalkan video YouTube kajian dan murottal Al-Quran di TV.',
+    keterangan: 'Teks berjalan, poster, ayat, dan doa.',
+    icon: MonitorPlay,
     peran: ['admin', 'editor'],
   },
   {
     href: '/admin/agenda',
     judul: 'Kelola agenda',
-    keterangan: 'Jadwalkan kajian dan kegiatan masjid 7 hari ke depan.',
+    keterangan: 'Jadwal kajian dan kegiatan 7 hari ke depan.',
+    icon: CalendarDays,
     peran: ['admin', 'editor'],
   },
   {
-    href: '/admin/kas',
-    judul: 'Catat transaksi',
-    keterangan: 'Catat pemasukan, pengeluaran, atau pindah pos kas.',
-    peran: ['admin', 'bendahara'],
+    href: '/admin/siaran',
+    judul: 'Atur siaran TV',
+    keterangan: 'Video YouTube kajian dan murottal otomatis.',
+    icon: Radio,
+    peran: ['admin', 'editor'],
   },
   {
     href: '/admin/qris',
     judul: 'Atur QRIS infak',
-    keterangan: 'Unggah kode QRIS dan ubah status tampil di layar TV.',
+    keterangan: 'Kode QRIS dan status tampil di layar TV.',
+    icon: QrCode,
     peran: ['admin', 'bendahara'],
   },
   {
     href: '/admin/jadwal',
     judul: 'Pengaturan jadwal',
-    keterangan: 'Sesuaikan koreksi waktu, durasi iqamah, dan sinkronisasi.',
+    keterangan: 'Koreksi waktu, iqamah, dan sinkronisasi.',
+    icon: Clock,
     peran: ['admin'],
   },
   {
     href: '/admin/pengaturan',
-    judul: 'Profil dan tema',
-    keterangan: 'Ubah identitas masjid, lokasi, foto latar, dan tema TV.',
+    judul: 'Profil & tema TV',
+    keterangan: 'Identitas masjid, lokasi, audio, dan kas publik.',
+    icon: Settings,
     peran: ['admin'],
   },
 ]
 
-async function muatDataBeranda() {
+const LABEL_TEMA: Record<string, string> = {
+  zaitun: 'Zaitun',
+  kobalt: 'Kobalt',
+  pualam: 'Pualam',
+  bata: 'Bata',
+  arang: 'Arang',
+}
+
+const LABEL_BUNYI_PENGINGAT: Record<string, string> = {
+  mati: 'Mati',
+  bip: 'Bip lembut',
+  nada: 'Nada pengingat',
+}
+
+async function muatDataBeranda(
+  pengguna: { peran: string[]; nonaktifPada: Date | null },
+  bolehLihatKas: boolean,
+) {
   const nowMs = Date.now()
   const now = new Date(nowMs)
 
@@ -113,6 +157,7 @@ async function muatDataBeranda() {
     semuaTayangan,
     semuaAgenda,
     semuaSiaran,
+    dataKas,
   ] = await Promise.all([
     bacaMasjid(db),
     daftarPeringatan(db, nowMs),
@@ -126,6 +171,9 @@ async function muatDataBeranda() {
     daftarTayangan(db),
     daftarAgenda(db),
     daftarSiaran(db),
+    bolehLihatKas
+      ? muatHalamanKas(db, pengguna, {}, nowMs)
+      : Promise.resolve(null),
   ])
 
   const zona = zonaAtauBawaan(m?.zonaWaktu)
@@ -151,6 +199,7 @@ async function muatDataBeranda() {
 
   return {
     nowMs,
+    hariIni,
     masjid: m,
     zona,
     peringatan,
@@ -160,13 +209,8 @@ async function muatDataBeranda() {
     jumlahTayanganAktif,
     jumlahAgendaMendatang,
     siaranHariIni,
+    dataKas,
   }
-}
-
-const LABEL_BUNYI_PENGINGAT: Record<string, string> = {
-  mati: 'Mati',
-  bip: 'Bip lembut',
-  nada: 'Nada pengingat',
 }
 
 export default async function BerandaAdminPage({
@@ -179,9 +223,13 @@ export default async function BerandaAdminPage({
   const peranPengguna = sesi.user.peran ?? []
   const bolehKelolaKonten =
     peranPengguna.includes('admin') || peranPengguna.includes('editor')
+  const bolehKelolaKas =
+    peranPengguna.includes('admin') || peranPengguna.includes('bendahara')
+  const adalahAdmin = peranPengguna.includes('admin')
 
   const {
     nowMs,
+    hariIni,
     masjid,
     zona,
     peringatan,
@@ -191,306 +239,364 @@ export default async function BerandaAdminPage({
     jumlahTayanganAktif,
     jumlahAgendaMendatang,
     siaranHariIni,
-  } = await muatDataBeranda()
+    dataKas,
+  } = await muatDataBeranda(
+    { peran: peranPengguna, nonaktifPada: sesi.user.nonaktifPada ?? null },
+    bolehKelolaKas,
+  )
 
   const pintasanTerlihat = PINTASAN_CEPAT.filter((item) =>
     peranPengguna.some((p) => (item.peran as readonly string[]).includes(p)),
   )
 
   const runningText = masjid?.runningText?.trim() ?? ''
-  const statusQris =
-    masjid?.qrisTampil && masjid.qrisPenerima
-      ? `Aktif · ${masjid.qrisPenerima}`
-      : 'Nonaktif'
-  const siaranBerlangsung = siaranHariIni.find(
-    (s) => s.mulai.getTime() <= nowMs && s.selesai.getTime() > nowMs,
-  )
-  const siaranMendatang = siaranHariIni.find((s) => s.mulai.getTime() > nowMs)
+  const labelTema = LABEL_TEMA[masjid?.tema ?? 'zaitun'] ?? 'Zaitun'
   const labelBunyi =
     LABEL_BUNYI_PENGINGAT[masjid?.bunyiPengingat ?? 'mati'] ?? 'Mati'
   const labelSuaraPengumuman = masjid?.suaraPengumuman
     ? 'Suara pengumuman aktif'
     : 'Suara pengumuman nonaktif'
 
+  const qrisAda = Boolean(masjid?.qrisUrl)
+  const qrisTampil = qrisAda && Boolean(masjid?.qrisTampil)
+
   return (
     <div className="grid gap-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Beranda</h1>
-        <p className="text-sm text-muted-foreground">
-          {masjid?.nama ?? 'SiMasjid'}
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="font-serif text-3xl font-bold tracking-tight text-foreground">
+            Beranda
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {masjid?.nama ?? 'SiMasjid'}
+            {masjid?.kabkota ? ` · ${masjid.kabkota}` : ''} ·{' '}
+            {formatTanggalPendek(hariIni)}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Button asChild variant="outline" className="min-h-11">
+            <a href="/tv" target="_blank" rel="noopener noreferrer">
+              <ExternalLink className="size-4" aria-hidden="true" />
+              <span>Buka layar TV</span>
+            </a>
+          </Button>
+          {bolehKelolaKas && (
+            <Button asChild className="min-h-11">
+              <Link href="/admin/kas">
+                <Plus className="size-4" aria-hidden="true" />
+                <span>Catat transaksi</span>
+              </Link>
+            </Button>
+          )}
+        </div>
       </div>
 
       {akses === 'ditolak' && (
         <Alert variant="destructive">
+          <AlertTriangle className="size-4" aria-hidden="true" />
           <AlertDescription>
-            Anda tidak punya akses ke halaman itu
+            Anda tidak punya akses ke halaman itu.
           </AlertDescription>
         </Alert>
       )}
 
       <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2 className="text-base font-semibold">Status layar</h2>
-          </CardTitle>
-          <CardDescription>
-            Pantau kondisi jadwal salat, sinkronisasi Kemenag, dan kesiapan
-            konten.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-3">
-          {peringatan.length === 0 ? (
-            <p className="text-sm font-medium text-foreground">
-              Semua siap tayang
-            </p>
-          ) : (
-            peringatan.map((p) => (
-              <Alert
-                key={p.kode}
-                variant="destructive"
-                className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <AlertDescription className="text-sm">
-                  {p.pesan}
-                </AlertDescription>
-                {p.kode === 'petugas-jumat-kosong' && bolehKelolaKonten && (
-                  <Button
-                    asChild
-                    variant="outline"
-                    className="min-h-11 w-full shrink-0 border-destructive/40 text-foreground sm:w-auto"
-                  >
-                    <Link href="/admin/petugas">Isi petugas Jumat</Link>
-                  </Button>
-                )}
-              </Alert>
-            ))
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2 className="text-base font-semibold">Sedang tayang</h2>
-          </CardTitle>
-          <CardDescription>
-            Ringkasan konten dan pengumuman yang tampil di layar TV saat ini.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4">
-          {pengumumanAktif.length > 0 && (
-            <div className="grid gap-3">
-              {pengumumanAktif.map((item) => (
-                <div
-                  key={item.id}
-                  className="grid gap-3 rounded-lg border border-destructive/50 bg-destructive/5 p-4"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="destructive">
-                        {item.jenis === 'darurat'
-                          ? 'Pengumuman darurat'
-                          : 'Kabar duka'}
-                      </Badge>
-                      <span className="text-xs text-muted-foreground">
-                        Berakhir {formatWaktuZona(item.selesai, zona)} (
-                        {formatSisaWaktu(item.selesai.getTime(), nowMs)})
-                      </span>
-                    </div>
-                  </div>
-                  <div className="grid gap-1">
-                    <p className="font-semibold text-foreground">
-                      {item.judul}
-                    </p>
-                    {item.namaAlmarhum && (
-                      <p className="text-sm font-medium text-foreground">
-                        {item.namaAlmarhum}
-                        {item.keteranganDuka ? ` · ${item.keteranganDuka}` : ''}
-                      </p>
-                    )}
-                    <p className="text-sm text-muted-foreground">{item.isi}</p>
-                  </div>
-                  {bolehKelolaKonten && (
-                    <div className="pt-1">
-                      <TombolHentikanPengumuman id={item.id} />
-                    </div>
-                  )}
-                </div>
-              ))}
-              <Separator />
+        <CardHeader className="pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle>
+                <h2 className="text-base font-semibold">Status layar</h2>
+              </CardTitle>
+              <CardDescription>
+                Pantau kesiapan jadwal salat Kemenag dan data petugas.
+              </CardDescription>
             </div>
-          )}
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="grid gap-1 rounded-lg border p-3">
-              <span className="text-xs font-medium text-muted-foreground">
-                Petugas Jumat minggu ini
-                {jumatBerikutnya
-                  ? ` (${formatTanggalPendek(jumatBerikutnya)})`
-                  : ''}
+            {peringatan.length === 0 && (
+              <span className="inline-flex items-center gap-2 rounded-full border border-[var(--semantic-masuk-border)] bg-[var(--semantic-masuk-bg)] px-3 py-1 text-xs font-semibold text-[var(--semantic-masuk-fg)]">
+                <span
+                  aria-hidden="true"
+                  className="size-2 rounded-full bg-[var(--semantic-masuk-fg)]"
+                />
+                Semua siap tayang
               </span>
-              {petugasMingguIni ? (
-                <div className="grid gap-0.5 text-sm">
-                  <p className="font-medium text-foreground">
-                    Khatib: {petugasMingguIni.khatib}
-                  </p>
-                  <p className="text-muted-foreground">
-                    Imam: {petugasMingguIni.imam}
-                  </p>
-                </div>
-              ) : (
-                <p className="text-sm font-medium text-destructive">
-                  Belum diisi
-                </p>
-              )}
-            </div>
-
-            <div className="grid gap-1 rounded-lg border p-3">
-              <span className="text-xs font-medium text-muted-foreground">
-                Tayangan dan agenda
-              </span>
-              <div className="grid gap-0.5 text-sm">
-                <p className="font-medium text-foreground">
-                  {jumlahTayanganAktif} tayangan aktif
-                </p>
-                <p className="text-muted-foreground">
-                  {jumlahAgendaMendatang} agenda 7 hari ke depan
-                </p>
-              </div>
-            </div>
-
-            <div className="grid gap-1 rounded-lg border p-3">
-              <span className="text-xs font-medium text-muted-foreground">
-                QRIS infak di TV
-              </span>
-              <p className="text-sm font-medium text-foreground">
-                {statusQris}
-              </p>
-            </div>
-
-            <div className="grid gap-1 rounded-lg border p-3">
-              <span className="text-xs font-medium text-muted-foreground">
-                Teks berjalan
-              </span>
-              {runningText ? (
-                <p className="line-clamp-2 text-sm text-foreground">
-                  {runningText}
-                </p>
-              ) : (
-                <p className="text-sm text-muted-foreground">Belum diisi</p>
-              )}
-            </div>
-
-            <div className="grid gap-1 rounded-lg border p-3">
-              <span className="text-xs font-medium text-muted-foreground">
-                Siaran terjadwal hari ini
-              </span>
-              {siaranBerlangsung ? (
-                <div className="grid gap-0.5 text-sm">
-                  <p className="font-medium text-foreground">
-                    Sedang tayang · {siaranBerlangsung.judul}
-                  </p>
-                  <p className="text-muted-foreground">
-                    {formatJamZona(siaranBerlangsung.mulai, zona)} –{' '}
-                    {formatJamZona(siaranBerlangsung.selesai, zona)}
-                  </p>
-                </div>
-              ) : siaranMendatang ? (
-                <div className="grid gap-0.5 text-sm">
-                  <p className="font-medium text-foreground">
-                    {siaranHariIni.length} siaran terjadwal hari ini
-                  </p>
-                  <p className="text-muted-foreground">
-                    Berikutnya: {siaranMendatang.judul} (
-                    {formatJamZona(siaranMendatang.mulai, zona)})
-                  </p>
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  Tidak ada siaran terjadwal hari ini
-                </p>
-              )}
-            </div>
-
-            <div className="grid gap-1 rounded-lg border p-3">
-              <span className="text-xs font-medium text-muted-foreground">
-                Audio & pengingat TV
-              </span>
-              <div className="grid gap-0.5 text-sm">
-                <p className="font-medium text-foreground">
-                  Bunyi pengingat: {labelBunyi}
-                </p>
-                <p className="text-muted-foreground">{labelSuaraPengumuman}</p>
-              </div>
-            </div>
+            )}
           </div>
-        </CardContent>
+        </CardHeader>
+        {peringatan.length > 0 && (
+          <CardContent className="grid gap-2.5">
+            {peringatan.map((p) => {
+              const targetPetugas = p.kode === 'petugas-jumat-kosong'
+              const bisaPerbaiki = targetPetugas
+                ? bolehKelolaKonten
+                : adalahAdmin
+              return (
+                <Alert
+                  key={p.kode}
+                  variant={targetPetugas ? 'warning' : 'destructive'}
+                  className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex items-start gap-2.5">
+                    <AlertTriangle
+                      className="mt-0.5 size-4 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <AlertDescription>{p.pesan}</AlertDescription>
+                  </div>
+                  {bisaPerbaiki && (
+                    <Button
+                      asChild
+                      variant="outline"
+                      size="sm"
+                      className="min-h-11 shrink-0 bg-card text-foreground"
+                    >
+                      <Link
+                        href={
+                          targetPetugas ? '/admin/petugas' : '/admin/jadwal'
+                        }
+                      >
+                        {targetPetugas ? 'Isi petugas Jumat' : 'Periksa jadwal'}
+                      </Link>
+                    </Button>
+                  )}
+                </Alert>
+              )
+            })}
+          </CardContent>
+        )}
       </Card>
 
-      {pintasanTerlihat.length > 0 && (
-        <Card>
-          <CardHeader>
+      {pengumumanAktif.length > 0 && (
+        <Card className="border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-bg)]/60">
+          <CardHeader className="pb-3">
             <CardTitle>
-              <h2 className="text-base font-semibold">Pintasan cepat</h2>
+              <h2 className="text-base font-semibold text-[var(--semantic-danger-fg)]">
+                Pengumuman darurat sedang tayang ({pengumumanAktif.length})
+              </h2>
             </CardTitle>
             <CardDescription>
-              Akses langsung halaman pengelolaan sesuai peran Anda.
+              Pengumuman mengambil alih layar TV sampai selesai atau dihentikan.
             </CardDescription>
           </CardHeader>
-          <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {pintasanTerlihat.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="block rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          <CardContent className="grid gap-3">
+            {pengumumanAktif.map((item) => (
+              <div
+                key={item.id}
+                className="flex flex-col gap-3 rounded-lg border border-[var(--semantic-danger-border)] bg-card p-3 sm:flex-row sm:items-center sm:justify-between"
               >
-                <MagicCard
-                  className="h-full rounded-lg"
-                  gradientColor="var(--color-accent)"
-                  gradientOpacity={0.9}
-                  gradientFrom="var(--color-ring)"
-                  gradientTo="var(--color-border)"
-                >
-                  <div className="flex h-full min-h-11 flex-col justify-between gap-1 p-4">
-                    <span className="text-sm font-semibold text-foreground">
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="destructive">{item.jenis}</Badge>
+                    <span className="font-semibold text-foreground">
                       {item.judul}
                     </span>
-                    <span className="text-xs text-muted-foreground">
-                      {item.keterangan}
-                    </span>
                   </div>
-                </MagicCard>
-              </Link>
+                  <p className="line-clamp-2 text-sm text-muted-foreground">
+                    {item.isi}
+                  </p>
+                  <p className="text-xs text-muted-foreground tabular-nums">
+                    Berakhir {formatWaktuZona(item.selesai, zona)} (
+                    {formatSisaWaktu(item.selesai.getTime(), nowMs)})
+                  </p>
+                </div>
+                {bolehKelolaKonten && <TombolHentikanPengumuman id={item.id} />}
+              </div>
             ))}
           </CardContent>
         </Card>
       )}
 
-      <Card>
-        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
+      <div className="grid gap-6 lg:grid-cols-12">
+        <Card className="lg:col-span-7">
+          <CardHeader className="pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <CardTitle>
+                  <h2 className="text-base font-semibold">
+                    Pratinjau layar TV (16:9)
+                  </h2>
+                </CardTitle>
+                <CardDescription>
+                  Layar siaga aktual tanpa membuka tab baru.
+                </CardDescription>
+              </div>
+              <Badge className="border border-[var(--semantic-masuk-border)] bg-[var(--semantic-masuk-bg)] text-[var(--semantic-masuk-fg)]">
+                Tema: {labelTema} · {jumlahTayanganAktif} tayangan aktif
+              </Badge>
+            </div>
+          </CardHeader>
+          <CardContent className="grid gap-3">
+            <iframe
+              src="/tv?pratinjau=1"
+              title="Pratinjau layar TV"
+              className="aspect-video w-full rounded-lg border border-border bg-[#0E1E16]"
+            />
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+              <p className="min-w-0 truncate">
+                {runningText
+                  ? `Teks berjalan: ${runningText}`
+                  : 'Teks berjalan belum diisi'}{' '}
+                · Audio: {labelBunyi} · {labelSuaraPengumuman}
+              </p>
+              {adalahAdmin && (
+                <Link
+                  href="/admin/pengaturan"
+                  className="inline-flex min-h-11 shrink-0 items-center gap-1 font-semibold text-primary hover:underline"
+                >
+                  <span>Atur tampilan</span>
+                  <ArrowRight className="size-3.5" aria-hidden="true" />
+                </Link>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-primary/25 lg:col-span-5">
+          <CardHeader className="pb-3">
             <CardTitle>
-              <h2 className="text-base font-semibold">Pratinjau layar TV</h2>
+              <h2 className="font-serif text-lg font-bold">
+                Ringkasan operasional
+              </h2>
             </CardTitle>
             <CardDescription>
-              Tampilan saat ini dalam rasio 16:9.
+              Kondisi konten layar TV dan catatan masjid terbaru.
             </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="divide-y divide-border">
+              <BarisRingkasan
+                judul="Petugas Jumat minggu ini"
+                isi={
+                  petugasMingguIni
+                    ? `${jumatBerikutnya ? formatTanggalPendek(jumatBerikutnya) : 'Jumat'} · Khatib ${petugasMingguIni.khatib}`
+                    : `${jumatBerikutnya ? formatTanggalPendek(jumatBerikutnya) : 'Jumat'} · Belum diisi`
+                }
+                href={bolehKelolaKonten ? '/admin/petugas' : undefined}
+                labelTautan="Petugas"
+              />
+
+              {dataKas && (
+                <BarisRingkasan
+                  judul={`Kas masjid (${dataKas.bulan})`}
+                  isi={`Saldo ${formatRupiah(dataKas.ringkasan.total.saldoAkhir)} · Masuk ${formatRupiah(dataKas.ringkasan.total.masuk)}`}
+                  href="/admin/kas"
+                  labelTautan="Kas"
+                  tabular
+                />
+              )}
+
+              <BarisRingkasan
+                judul="Tayangan & agenda TV"
+                isi={`${jumlahTayanganAktif} tayangan aktif · ${jumlahAgendaMendatang} agenda 7 hari ke depan`}
+                href={bolehKelolaKonten ? '/admin/tayangan' : undefined}
+                labelTautan="Tayangan"
+              />
+
+              <BarisRingkasan
+                judul="Siaran terjadwal hari ini"
+                isi={
+                  siaranHariIni.length > 0
+                    ? `${formatJamZona(siaranHariIni[0].mulai, zona)} · ${siaranHariIni[0].judul}`
+                    : 'Tidak ada siaran terjadwal'
+                }
+                href={bolehKelolaKonten ? '/admin/siaran' : undefined}
+                labelTautan="Siaran"
+              />
+
+              <BarisRingkasan
+                judul="QRIS infak & pengumuman"
+                isi={`${qrisTampil ? 'QRIS aktif di TV' : qrisAda ? 'QRIS tersembunyi' : 'QRIS belum diatur'} · ${pengumumanAktif.length > 0 ? `${pengumumanAktif.length} darurat aktif` : 'Tidak ada darurat'}`}
+                href={bolehKelolaKas ? '/admin/qris' : '/admin/pengumuman'}
+                labelTautan={bolehKelolaKas ? 'QRIS' : 'Pengumuman'}
+              />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {pintasanTerlihat.length > 0 && (
+        <section aria-labelledby="judul-pintasan" className="grid gap-3">
+          <h2
+            id="judul-pintasan"
+            className="font-serif text-lg font-bold tracking-tight text-foreground"
+          >
+            Pintasan cepat
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {pintasanTerlihat.map((item) => {
+              const Icon = item.icon
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="group block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <MagicCard
+                    className="h-full rounded-xl p-[1px]"
+                    gradientColor="rgba(24, 92, 62, 0.14)"
+                    gradientFrom="#185C3E"
+                    gradientTo="#C99B45"
+                  >
+                    <div className="flex h-full flex-col gap-3 rounded-[11px] border border-border bg-card p-4 transition-colors group-hover:border-primary/40">
+                      <span className="inline-flex size-9 items-center justify-center rounded-lg bg-accent text-primary">
+                        <Icon className="size-4" aria-hidden="true" />
+                      </span>
+                      <div className="space-y-1">
+                        <p className="text-sm font-semibold text-foreground">
+                          {item.judul}
+                        </p>
+                        <p className="text-xs leading-relaxed text-muted-foreground">
+                          {item.keterangan}
+                        </p>
+                      </div>
+                    </div>
+                  </MagicCard>
+                </Link>
+              )
+            })}
           </div>
-          <Button asChild className="min-h-11 w-full sm:w-auto">
-            <a href="/tv" target="_blank" rel="noopener noreferrer">
-              Buka layar TV
-            </a>
-          </Button>
-        </CardHeader>
-        <CardContent>
-          <iframe
-            src="/tv?pratinjau=1"
-            title="Pratinjau layar TV"
-            className="aspect-video w-full rounded-lg border bg-black"
-          />
-        </CardContent>
-      </Card>
+        </section>
+      )}
+    </div>
+  )
+}
+
+function BarisRingkasan({
+  judul,
+  isi,
+  href,
+  labelTautan,
+  tabular = false,
+}: {
+  judul: string
+  isi: string
+  href?: RuteAdmin
+  labelTautan: string
+  tabular?: boolean
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+      <div className="min-w-0 space-y-0.5">
+        <p className="text-xs font-medium text-muted-foreground">{judul}</p>
+        <p
+          className={
+            tabular
+              ? 'truncate text-sm font-semibold text-foreground tabular-nums'
+              : 'truncate text-sm font-semibold text-foreground'
+          }
+        >
+          {isi}
+        </p>
+      </div>
+      {href && (
+        <Link
+          href={href}
+          className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-semibold text-primary hover:underline"
+        >
+          <span>{labelTautan}</span>
+          <ArrowRight className="size-3.5" aria-hidden="true" />
+        </Link>
+      )}
     </div>
   )
 }
