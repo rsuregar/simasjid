@@ -148,7 +148,11 @@ export function KasClient({
                     className="size-3.5 text-[var(--semantic-masuk-fg)]"
                     aria-hidden="true"
                   />
-                  <span>Tampil di publik</span>
+                  <span>
+                    {data.tampilkanKasSorotan
+                      ? 'Tampil publik · Layar penuh TV'
+                      : 'Tampil di publik'}
+                  </span>
                 </>
               ) : (
                 <>

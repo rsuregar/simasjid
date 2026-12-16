@@ -2,7 +2,11 @@
 
 import type { ReactNode } from 'react'
 
-import type { StatusMurottal } from '#/hooks/tv/useSuaraTv'
+import type {
+  AyatMurottalAktif,
+  StatusMurottal,
+} from '#/hooks/tv/useSuaraTv'
+import { IkonEqualizer } from './IkonEqualizer'
 import { jumlahAyatSurat } from '#/lib/tv/jumlah-ayat'
 import {
   JEDA_TUTUP_KONTROL_MS,
@@ -29,6 +33,8 @@ export type KontrolMurottalProps = {
   indeks: number
   qari: string | null
   status: StatusMurottal
+  bisu?: boolean
+  ayatAktif?: AyatMurottalAktif | null
   /** Posisi dan panjang surat yang diputar, dalam detik (durasi 0 = belum diketahui). */
   posisi: number
   durasi: number
@@ -119,23 +125,6 @@ function IkonDaftar() {
   )
 }
 
-function IkonEqualizer() {
-  return (
-    <svg
-      width="28"
-      height="26"
-      viewBox="0 0 30 28"
-      fill="currentColor"
-      aria-hidden="true"
-      className={IKON_KELAS}
-    >
-      <rect x="0" y="10" width="6" height="18" rx="2" />
-      <rect x="12" y="0" width="6" height="28" rx="2" />
-      <rect x="24" y="6" width="6" height="22" rx="2" />
-    </svg>
-  )
-}
-
 function TombolBulat({
   id,
   aria,
@@ -192,12 +181,14 @@ function BarisSurat({
   item,
   urutan,
   aktif,
+  berbunyi,
   disorot,
   onPilih,
 }: {
   item: ItemMurottal
   urutan: number
   aktif: boolean
+  berbunyi: boolean
   disorot: boolean
   onPilih: (indeks: number) => void
 }) {
@@ -241,7 +232,7 @@ function BarisSurat({
           </span>
         )}
         <span className="w-8 shrink-0 flex justify-end text-tv-accent-solid">
-          {aktif && <IkonEqualizer />}
+          {aktif && <IkonEqualizer size="md" aktif={berbunyi} />}
         </span>
       </button>
     </li>
@@ -270,6 +261,8 @@ export function KontrolMurottal({
   indeks,
   qari,
   status,
+  bisu = false,
+  ayatAktif = null,
   posisi,
   durasi,
   onTombol,
@@ -285,10 +278,17 @@ export function KontrolMurottal({
   const jendela = jendelaPlaylist(jumlah, pilih, BARIS_DAFTAR)
   const tersedia = tombolTersedia(jumlah)
   const sedangPutar = status === 'memutar'
+  const berbunyi = sedangPutar && !bisu
   const persen =
     durasi > 0 ? Math.min(100, Math.max(0, (posisi / durasi) * 100)) : 0
   const arab = namaSuratArab(item.suratNomor)
-  const meta = [qari, teksSuratAyat(item)].filter(Boolean).join(' · ')
+  const meta = [
+    qari,
+    teksSuratAyat(item),
+    ayatAktif ? `Ayat ${ayatAktif.nomorAyat}/${ayatAktif.jumlahAyat}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   const tombol = (id: TombolKontrol) => ({
     fokus: keadaan.fokus === id,
@@ -327,6 +327,7 @@ export function KontrolMurottal({
                     item={it}
                     urutan={urutan}
                     aktif={urutan === aktif}
+                    berbunyi={berbunyi}
                     disorot={urutan === pilih}
                     onPilih={onPilih}
                   />

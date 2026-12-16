@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { usePemutarYoutube } from '#/hooks/tv/usePemutarYoutube'
 import {
   formatDurasi,
@@ -13,6 +14,7 @@ import {
 import { cn } from '#/lib/utils'
 import { formatTanggalPanjang } from '#/lib/waktu/hijriah'
 import { BilahProgres } from './BilahProgres'
+import { IkonEqualizer } from './IkonEqualizer'
 import { hitungInfoWaktuYoutube } from './info-waktu'
 import { StatusSinkron } from './StatusSinkron'
 import { Ticker } from './Ticker'
@@ -20,6 +22,8 @@ import type { LayarYoutubeProps } from './LayarYoutube'
 
 /** Jumlah baris yang muat di kartu playlist (tinggi kartu tetap). */
 const BARIS_TAMPIL = 5
+/** Durasi tampil overlay judul di bawah video sebelum memudar (Opsi A). */
+export const DURASI_OVERLAY_JUDUL_YOUTUBE_MS = 5_000
 
 function IkonCentang() {
   return (
@@ -39,33 +43,19 @@ function IkonCentang() {
   )
 }
 
-function IkonEqualizer() {
-  return (
-    <svg
-      width="22"
-      height="20"
-      viewBox="0 0 30 28"
-      fill="currentColor"
-      aria-hidden="true"
-    >
-      <rect x="0" y="10" width="6" height="18" rx="2" />
-      <rect x="12" y="0" width="6" height="28" rx="2" />
-      <rect x="24" y="6" width="6" height="22" rx="2" />
-    </svg>
-  )
-}
-
 function BarisPlaylist({
   nomor,
   judul,
   videoId,
   status,
+  sedangPutar,
   meta,
 }: {
   nomor: number
   judul: string
   videoId: string
   status: StatusItemPlaylist
+  sedangPutar: boolean
   meta: string
 }) {
   const aktif = status === 'aktif'
@@ -91,7 +81,11 @@ function BarisPlaylist({
         )}
       >
         {aktif ? (
-          <IkonEqualizer />
+          <IkonEqualizer
+            size="sm"
+            aktif={sedangPutar}
+            className="text-tv-on-fill"
+          />
         ) : selesai ? (
           <IkonCentang />
         ) : (
@@ -188,6 +182,20 @@ export function LayarYoutubePlaylist({
   const subjudul = [siaran.pemateri, `bagian ${indeksAktif + 1} dari ${jumlah}`]
     .filter(Boolean)
     .join(' · ')
+  const kunciVideo = `${indeksAktif}:${itemAktif?.videoId ?? ''}`
+  const [overlaySembunyiUntuk, setOverlaySembunyiUntuk] = useState<
+    string | null
+  >(null)
+  const tampilOverlayJudul =
+    !tampilFallback && overlaySembunyiUntuk !== kunciVideo
+
+  useEffect(() => {
+    if (tampilFallback) return
+    const timer = window.setTimeout(() => {
+      setOverlaySembunyiUntuk(kunciVideo)
+    }, DURASI_OVERLAY_JUDUL_YOUTUBE_MS)
+    return () => window.clearTimeout(timer)
+  }, [kunciVideo, tampilFallback])
 
   const punyaTicker =
     Boolean(dukaTicker?.trim()) || snapshot.pengaturan.runningText.trim() !== ''
@@ -235,7 +243,7 @@ export function LayarYoutubePlaylist({
 
           <span
             data-testid="badge-playlist"
-            className="absolute left-7 top-6.5 z-2 pointer-events-none inline-flex items-center gap-3 py-2.5 px-4 rounded-[10px] bg-black/60 text-xl leading-normal font-extrabold tracking-[0.14em] text-white"
+            className="absolute left-7 top-6.5 z-2 pointer-events-none inline-flex items-center gap-3 py-2.5 px-4 rounded-[10px] bg-black/65 text-xl leading-normal font-extrabold tracking-[0.12em] text-white backdrop-blur-[2px]"
           >
             <svg
               width="24"
@@ -254,47 +262,67 @@ export function LayarYoutubePlaylist({
                 stroke="none"
               />
             </svg>
-            PLAYLIST · {indeksAktif + 1} / {jumlah}
+            <span>
+              PLAYLIST · {indeksAktif + 1} / {jumlah}
+            </span>
+            {!tampilFallback && durasi > 0 && (
+              <>
+                <span aria-hidden="true" className="text-white/45">
+                  •
+                </span>
+                <span className="font-semibold tracking-normal text-white/92 tabular-nums">
+                  {formatDurasi(posisi)} / {formatDurasi(durasi)}
+                </span>
+              </>
+            )}
           </span>
 
           {suaraDiblokir && !tampilFallback && (
             <span
               data-testid="label-suara-diblokir"
-              className="absolute right-7 top-6.5 z-2 pointer-events-none py-2 px-3.5 rounded-[10px] bg-black/60 text-lg font-semibold text-white/85"
+              className="absolute right-7 top-6.5 z-2 pointer-events-none py-2 px-3.5 rounded-[10px] bg-black/65 text-lg font-semibold text-white/85"
             >
               Suara diblokir browser TV · Tekan OK di remote untuk mengaktifkan
             </span>
           )}
 
           {!tampilFallback && (
-            <div className="absolute inset-x-0 bottom-0 z-1 pointer-events-none box-border pt-22.5 px-9 pb-7.5 bg-linear-to-b from-transparent to-black/82 to-62% text-white">
-              <p
-                data-testid="judul-video-aktif"
-                className="m-0 text-[38px] leading-[1.2] font-bold truncate"
+            <>
+              <div
+                data-testid="overlay-judul-video"
+                data-tampil={tampilOverlayJudul ? 'true' : 'false'}
+                aria-hidden={!tampilOverlayJudul}
+                className={cn(
+                  'absolute inset-x-0 bottom-0 z-1 pointer-events-none box-border pt-20 px-9 pb-7 bg-linear-to-b from-transparent to-black/78 to-65% text-white transition-all duration-700 ease-out',
+                  tampilOverlayJudul
+                    ? 'opacity-100 translate-y-0'
+                    : 'opacity-0 translate-y-2',
+                )}
               >
-                {judulAktif}
-              </p>
-              <p className="mt-1.5 mb-0 text-2xl leading-[1.3] text-white/85">
-                {subjudul}
-              </p>
+                <p
+                  data-testid="judul-video-aktif"
+                  className="m-0 text-[34px] leading-[1.2] font-bold truncate"
+                >
+                  {judulAktif}
+                </p>
+                <p className="mt-1 mb-0 text-[22px] leading-[1.3] text-white/85 truncate">
+                  {subjudul}
+                </p>
+              </div>
+
               {durasi > 0 && (
-                <div className="mt-4.5 flex items-center gap-5">
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-x-0 bottom-0 z-2 pointer-events-none h-1 bg-white/22"
+                >
                   <div
-                    aria-hidden="true"
-                    className="flex-1 h-2 rounded-full bg-white/28 overflow-hidden"
-                  >
-                    <div
-                      data-testid="progres-video"
-                      className="h-full rounded-full bg-tv-fill"
-                      style={{ width: `${persen}%` }}
-                    />
-                  </div>
-                  <span className="shrink-0 text-[22px] font-semibold text-white/90">
-                    {formatDurasi(posisi)} / {formatDurasi(durasi)}
-                  </span>
+                    data-testid="progres-video"
+                    className="h-full bg-tv-fill transition-[width] duration-500 ease-linear"
+                    style={{ width: `${persen}%` }}
+                  />
                 </div>
               )}
-            </div>
+            </>
           )}
         </div>
 
@@ -358,6 +386,7 @@ export function LayarYoutubePlaylist({
                     judul={it.judul || `Video ${i + 1}`}
                     videoId={it.videoId}
                     status={status}
+                    sedangPutar={!tampilFallback && status === 'aktif'}
                     meta={teksMetaItem(status, durasiBaris, siaran.pemateri)}
                   />
                 )

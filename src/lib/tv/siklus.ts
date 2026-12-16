@@ -46,6 +46,20 @@ export type TampilanNormal =
       mode: 'posterSorotan'
       poster: TvTayanganItem
       murottalAktif?: TvSiaranItem | null
+      progresSorotan?: number
+      indeksSorotan?: number
+      totalSorotan?: number
+      slides: SlidePanel[]
+      slideIndex: number
+      dukaTicker: string | null
+    }
+  | {
+      mode: 'kasSorotan'
+      kas: TvKas
+      murottalAktif?: TvSiaranItem | null
+      progresSorotan: number
+      indeksSorotan: number
+      totalSorotan: number
       slides: SlidePanel[]
       slideIndex: number
       dukaTicker: string | null
@@ -225,17 +239,50 @@ export function hitungTampilanNormal(
     (t) => t.jenis === 'poster' && t.sorot && Boolean(t.gambarUrl),
   )
 
-  if (posterSorotan.length > 0) {
+  type ItemSorotan =
+    | { jenis: 'poster'; poster: TvTayanganItem }
+    | { jenis: 'kas'; kas: TvKas }
+
+  const daftarSorotan: ItemSorotan[] = posterSorotan.map((poster) => ({
+    jenis: 'poster',
+    poster,
+  }))
+  if (snapshot.kas?.sorot) {
+    daftarSorotan.push({ jenis: 'kas', kas: snapshot.kas })
+  }
+
+  if (daftarSorotan.length > 0) {
     const siklusPanelMs =
       Math.max(slides.length, 1) * DURASI_SLIDE_MS * PUTARAN_SOROTAN
     const periode = siklusPanelMs + DURASI_SOROTAN_MS
     const pos = modPositif(nowMs, periode)
     if (pos >= siklusPanelMs) {
-      const idx = modPositif(Math.floor(nowMs / periode), posterSorotan.length)
+      const idx = modPositif(Math.floor(nowMs / periode), daftarSorotan.length)
+      const progresSorotan = Math.min(
+        1,
+        Math.max(0, (pos - siklusPanelMs) / DURASI_SOROTAN_MS),
+      )
+      const item = daftarSorotan[idx]!
+      if (item.jenis === 'kas') {
+        return {
+          mode: 'kasSorotan',
+          kas: item.kas,
+          murottalAktif,
+          progresSorotan,
+          indeksSorotan: idx,
+          totalSorotan: daftarSorotan.length,
+          slides,
+          slideIndex,
+          dukaTicker,
+        }
+      }
       return {
         mode: 'posterSorotan',
-        poster: posterSorotan[idx],
+        poster: item.poster,
         murottalAktif,
+        progresSorotan,
+        indeksSorotan: idx,
+        totalSorotan: daftarSorotan.length,
         slides,
         slideIndex,
         dukaTicker,
@@ -244,17 +291,24 @@ export function hitungTampilanNormal(
   }
 
   if (murottalAktif) {
+    const slideMurottal: SlidePanel = {
+      id: `murottal-${murottalAktif.id}`,
+      jenis: 'murottal',
+      data: murottalAktif,
+    }
+    const putarKarousel = snapshot.pengaturan.murottalPutarKarousel !== false
+    const slidesMurottal: SlidePanel[] = putarKarousel
+      ? [slideMurottal, ...slides]
+      : [slideMurottal]
+    const slideIndexMurottal =
+      slidesMurottal.length > 1
+        ? modPositif(Math.floor(nowMs / DURASI_SLIDE_MS), slidesMurottal.length)
+        : 0
     return {
       mode: 'murottal',
       siaran: murottalAktif,
-      slides: [
-        {
-          id: `murottal-${murottalAktif.id}`,
-          jenis: 'murottal',
-          data: murottalAktif,
-        },
-      ],
-      slideIndex: 0,
+      slides: slidesMurottal,
+      slideIndex: slideIndexMurottal,
       dukaTicker,
     }
   }
@@ -275,6 +329,11 @@ export function siaranMurottalAktif(
   tampilan: TampilanNormal | null,
 ): TvSiaranItem | null {
   if (tampilan?.mode === 'murottal') return tampilan.siaran
-  if (tampilan?.mode === 'posterSorotan') return tampilan.murottalAktif ?? null
+  if (
+    tampilan?.mode === 'posterSorotan' ||
+    tampilan?.mode === 'kasSorotan'
+  ) {
+    return tampilan.murottalAktif ?? null
+  }
   return null
 }

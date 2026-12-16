@@ -104,6 +104,8 @@ export const SkemaPengaturanSuara = z.object({
     error: 'Pilihan bunyi pengingat tidak valid',
   }),
   suaraPengumuman: z.boolean(),
+  tampilkanTerjemahanMurottal: z.boolean().optional(),
+  murottalPutarKarousel: z.boolean().optional(),
 })
 
 export type InputPengaturanSuara = z.infer<typeof SkemaPengaturanSuara>
@@ -123,6 +125,7 @@ export const SkemaTampilkanKas = z.object({
   tampilkan: z.boolean({
     error: 'Status tampilkan kas publik tidak valid',
   }),
+  sorotTv: z.boolean().optional(),
 })
 
 export type InputTampilkanKas = z.infer<typeof SkemaTampilkanKas>

@@ -64,6 +64,20 @@
       "when": 1797417252812,
       "tag": "0008_multi_masjid",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797419500000,
+      "tag": "0009_tv_sorotan_kas_terjemah",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797419900000,
+      "tag": "0010_murottal_karousel",
+      "breakpoints": true
     }
   ]
 }

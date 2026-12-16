@@ -232,6 +232,12 @@ export async function jalankanSimpanPengaturanSuara(
     {
       bunyiPengingat: data.bunyiPengingat,
       suaraPengumuman: data.suaraPengumuman,
+      ...(data.tampilkanTerjemahanMurottal !== undefined
+        ? { tampilkanTerjemahanMurottal: data.tampilkanTerjemahanMurottal }
+        : {}),
+      ...(data.murottalPutarKarousel !== undefined
+        ? { murottalPutarKarousel: data.murottalPutarKarousel }
+        : {}),
     },
     masjidId,
   )
@@ -274,6 +280,9 @@ export async function jalankanSimpanTampilkanKas(
     db,
     {
       tampilkanKasPublik: data.tampilkan,
+      ...(data.sorotTv !== undefined
+        ? { tampilkanKasSorotan: data.tampilkan ? data.sorotTv : false }
+        : {}),
     },
     masjidId,
   )

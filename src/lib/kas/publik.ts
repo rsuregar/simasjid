@@ -29,9 +29,20 @@ import type {
   TransaksiHitung,
 } from './hitung'
 
+export type TvKasPos = {
+  nama: string
+  saldo: number
+}
+
 export type TvKas = {
   saldo: number
   infaqJumat: { tanggal: string; jumlah: number }
+  /** Tampilkan laporan kas sebagai sorotan layar penuh bergantian di TV. */
+  sorot?: boolean
+  bulan?: string
+  masukBulanIni?: number
+  keluarBulanIni?: number
+  perPos?: TvKasPos[]
 }
 export type KasBeranda = {
   bulan: string
@@ -51,6 +62,7 @@ export type LaporanKasPublik = {
 type DasarKas = {
   zona: ZonaWaktu
   hariIni: string
+  tampilkanKasSorotan: boolean
   pos: KasPos[]
   kategori: KategoriHitung[]
   transaksi: TransaksiHitung[]
@@ -68,6 +80,7 @@ async function muatDasar(
   return {
     zona,
     hariIni: tanggalDiZona(nowMs, zona),
+    tampilkanKasSorotan: masjid.tampilkanKasSorotan,
     pos: await muatPos(db, masjidId),
     kategori: kategoriHitung(await muatKategori(db, masjidId)),
     transaksi: await muatTransaksiHitung(db, undefined, masjidId),
@@ -124,6 +137,8 @@ export async function ringkasanKasTv(
   const dasar = await muatDasar(db, nowMs, masjidId)
   if (!dasar) return { kas: null, terakhirDiubah: null }
 
+  const bulan = bulanDari(dasar.hariIni)
+  const ringkasan = ringkasanBulan(dasar.pos, dasar.transaksi, bulan)
   const waktu = [
     ...(await muatPeristiwa(db, masjidId)).map((p) => p.waktu.getTime()),
     ...dasar.pos.map((p) => p.dibuatPada.getTime()),
@@ -132,6 +147,14 @@ export async function ringkasanKasTv(
     kas: {
       saldo: saldoSemuaPos(dasar.pos, dasar.transaksi),
       infaqJumat: infaqJumat(dasar.kategori, dasar.transaksi, dasar.hariIni),
+      sorot: dasar.tampilkanKasSorotan,
+      bulan,
+      masukBulanIni: ringkasan.total.masuk,
+      keluarBulanIni: ringkasan.total.keluar,
+      perPos: ringkasan.pos.map((p) => ({
+        nama: p.nama,
+        saldo: p.saldoAkhir,
+      })),
     },
     // reduce, bukan Math.max(...waktu): jumlah baris tidak dibatasi.
     terakhirDiubah:

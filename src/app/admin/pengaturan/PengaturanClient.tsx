@@ -130,6 +130,9 @@ export type PengaturanAwal = {
   suaraPengumuman?: boolean
   kecepatanTicker?: KecepatanTicker
   tampilkanKasPublik?: boolean
+  tampilkanKasSorotan?: boolean
+  tampilkanTerjemahanMurottal?: boolean
+  murottalPutarKarousel?: boolean
 }
 
 type ProfilFormState = {
@@ -443,6 +446,17 @@ export function PengaturanClient({
   const [suaraPengumuman, setSuaraPengumuman] = useState<boolean>(
     Boolean(awal.suaraPengumuman),
   )
+  const [awalTerjemahanMurottal, setAwalTerjemahanMurottal] = useState<boolean>(
+    Boolean(awal.tampilkanTerjemahanMurottal),
+  )
+  const [tampilkanTerjemahanMurottal, setTampilkanTerjemahanMurottal] =
+    useState<boolean>(Boolean(awal.tampilkanTerjemahanMurottal))
+  const [awalMurottalKarousel, setAwalMurottalKarousel] = useState<boolean>(
+    awal.murottalPutarKarousel ?? true,
+  )
+  const [murottalPutarKarousel, setMurottalPutarKarousel] = useState<boolean>(
+    awal.murottalPutarKarousel ?? true,
+  )
   const [galatSuara, setGalatSuara] = useState<string | null>(null)
   const [infoPratinjauSuara, setInfoPratinjauSuara] = useState<string | null>(
     null,
@@ -454,6 +468,12 @@ export function PengaturanClient({
   )
   const [tampilkanKasPublik, setTampilkanKasPublik] = useState<boolean>(
     awal.tampilkanKasPublik ?? true,
+  )
+  const [awalKasSorotan, setAwalKasSorotan] = useState<boolean>(
+    Boolean(awal.tampilkanKasSorotan),
+  )
+  const [tampilkanKasSorotan, setTampilkanKasSorotan] = useState<boolean>(
+    Boolean(awal.tampilkanKasSorotan),
   )
   const [galatKasPublik, setGalatKasPublik] = useState<string | null>(null)
   const [menyimpanKasPublik, setMenyimpanKasPublik] = useState(false)
@@ -478,8 +498,12 @@ export function PengaturanClient({
   const isDirtyTicker = kecepatanTicker !== awalKecepatanTicker
   const isDirtySuara =
     bunyiPengingat !== awalBunyiPengingat ||
-    suaraPengumuman !== awalSuaraPengumuman
-  const isDirtyKasPublik = tampilkanKasPublik !== awalTampilkanKas
+    suaraPengumuman !== awalSuaraPengumuman ||
+    tampilkanTerjemahanMurottal !== awalTerjemahanMurottal ||
+    murottalPutarKarousel !== awalMurottalKarousel
+  const isDirtyKasPublik =
+    tampilkanKasPublik !== awalTampilkanKas ||
+    tampilkanKasSorotan !== awalKasSorotan
   const isDirty =
     isDirtyProfil ||
     isDirtyTema ||
@@ -627,6 +651,8 @@ export function PengaturanClient({
     const valid = SkemaPengaturanSuara.safeParse({
       bunyiPengingat,
       suaraPengumuman,
+      tampilkanTerjemahanMurottal,
+      murottalPutarKarousel,
     })
     if (!valid.success) {
       setGalatSuara(
@@ -643,6 +669,8 @@ export function PengaturanClient({
       const res = await simpanPengaturanSuaraAction({
         bunyiPengingat,
         suaraPengumuman,
+        tampilkanTerjemahanMurottal,
+        murottalPutarKarousel,
       })
       if (!res.ok) {
         setGalatSuara(res.error)
@@ -650,6 +678,8 @@ export function PengaturanClient({
       }
       setAwalBunyiPengingat(bunyiPengingat)
       setAwalSuaraPengumuman(suaraPengumuman)
+      setAwalTerjemahanMurottal(tampilkanTerjemahanMurottal)
+      setAwalMurottalKarousel(murottalPutarKarousel)
       setStatusUmum('Pengaturan suara TV tersimpan')
       router.refresh()
     } catch (err) {
@@ -666,7 +696,11 @@ export function PengaturanClient({
   async function kirimTampilkanKas(e: React.FormEvent) {
     e.preventDefault()
     if (menyimpanKasPublik) return
-    const valid = SkemaTampilkanKas.safeParse({ tampilkan: tampilkanKasPublik })
+    const sorotEfektif = tampilkanKasPublik ? tampilkanKasSorotan : false
+    const valid = SkemaTampilkanKas.safeParse({
+      tampilkan: tampilkanKasPublik,
+      sorotTv: sorotEfektif,
+    })
     if (!valid.success) {
       setGalatKasPublik(
         valid.error.issues[0]?.message ?? 'Pengaturan kas publik tidak valid',
@@ -680,15 +714,20 @@ export function PengaturanClient({
     try {
       const res = await simpanTampilkanKasAction({
         tampilkan: tampilkanKasPublik,
+        sorotTv: sorotEfektif,
       })
       if (!res.ok) {
         setGalatKasPublik(res.error)
         return
       }
       setAwalTampilkanKas(tampilkanKasPublik)
+      setAwalKasSorotan(sorotEfektif)
+      setTampilkanKasSorotan(sorotEfektif)
       setStatusUmum(
         tampilkanKasPublik
-          ? 'Kas masjid ditampilkan di portal publik dan TV'
+          ? sorotEfektif
+            ? 'Kas masjid tampil di portal publik dan layar penuh TV'
+            : 'Kas masjid ditampilkan di portal publik dan TV'
           : 'Kas masjid disembunyikan dari portal publik dan TV',
       )
       router.refresh()
@@ -1679,6 +1718,85 @@ export function PengaturanClient({
               </div>
             </div>
 
+            <fieldset className="grid gap-3 border-0 p-0">
+              <legend className="mb-1 text-sm font-semibold text-foreground">
+                Mode tampilan panel kanan saat murottal
+              </legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {(
+                  [
+                    {
+                      nilai: true,
+                      id: 'murottal-karousel',
+                      label: 'Tampilkan karousel',
+                      keterangan:
+                        'Bergantian antara ayat murottal dan info masjid (agenda, kas, QRIS) dengan strip sedang diputar.',
+                    },
+                    {
+                      nilai: false,
+                      id: 'murottal-fokus',
+                      label: 'Hanya murottal',
+                      keterangan:
+                        'Tetap menampilkan surat dan ayat murottal tanpa berpindah ke slide info lain.',
+                    },
+                  ] as const
+                ).map((opsi) => {
+                  const terpilih = murottalPutarKarousel === opsi.nilai
+                  return (
+                    <label
+                      key={opsi.id}
+                      htmlFor={opsi.id}
+                      className={
+                        terpilih
+                          ? 'flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border-2 border-primary p-3'
+                          : 'flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border p-3'
+                      }
+                    >
+                      <input
+                        id={opsi.id}
+                        type="radio"
+                        name="murottalPutarKarousel"
+                        checked={terpilih}
+                        onChange={() => {
+                          setMurottalPutarKarousel(opsi.nilai)
+                          setGalatSuara(null)
+                        }}
+                        className="mt-1 size-4 shrink-0 accent-primary"
+                      />
+                      <span className="grid gap-0.5">
+                        <span className="text-sm font-medium text-foreground">
+                          {opsi.label}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {opsi.keterangan}
+                        </span>
+                      </span>
+                    </label>
+                  )
+                })}
+              </div>
+            </fieldset>
+
+            <div className="flex min-h-11 items-center justify-between gap-3 rounded-lg border p-4">
+              <div className="grid gap-0.5">
+                <Label htmlFor="tampilkan-terjemahan-murottal">
+                  Tampilkan terjemahan ayat saat murottal
+                </Label>
+                <span className="text-xs text-muted-foreground">
+                  Secara bawaan hanya teks Arab ayat yang ditampilkan agar lebih
+                  besar dan mudah dibaca di layar TV.
+                </span>
+              </div>
+              <Switch
+                id="tampilkan-terjemahan-murottal"
+                checked={tampilkanTerjemahanMurottal}
+                onCheckedChange={(checked) => {
+                  setTampilkanTerjemahanMurottal(checked)
+                  setGalatSuara(null)
+                }}
+              />
+            </div>
+
             {infoPratinjauSuara && (
               <p role="status" className="text-xs text-muted-foreground">
                 {infoPratinjauSuara}
@@ -1717,7 +1835,11 @@ export function PengaturanClient({
                   : 'rounded-full border border-border bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground'
               }
             >
-              {tampilkanKasPublik ? 'Aktif di TV & Beranda' : 'Disembunyikan'}
+              {tampilkanKasPublik
+                ? tampilkanKasSorotan
+                  ? 'Aktif · Layar penuh TV'
+                  : 'Aktif di TV & Beranda'
+                : 'Disembunyikan'}
             </span>
           </div>
         </CardHeader>
@@ -1744,6 +1866,28 @@ export function PengaturanClient({
                 checked={tampilkanKasPublik}
                 onCheckedChange={(checked) => {
                   setTampilkanKasPublik(checked)
+                  if (!checked) setTampilkanKasSorotan(false)
+                  setGalatKasPublik(null)
+                }}
+              />
+            </div>
+
+            <div className="flex min-h-11 items-center justify-between gap-4 rounded-lg border border-border p-4">
+              <div className="grid gap-1">
+                <Label htmlFor="tampilkan-kas-sorotan">
+                  Tampilkan laporan kas layar penuh di TV
+                </Label>
+                <span className="text-xs text-muted-foreground">
+                  Bergantian dengan poster sorotan dalam mode layar penuh
+                  dilengkapi indikator progres di layar TV.
+                </span>
+              </div>
+              <Switch
+                id="tampilkan-kas-sorotan"
+                disabled={!tampilkanKasPublik}
+                checked={tampilkanKasPublik && tampilkanKasSorotan}
+                onCheckedChange={(checked) => {
+                  setTampilkanKasSorotan(checked)
                   setGalatKasPublik(null)
                 }}
               />
