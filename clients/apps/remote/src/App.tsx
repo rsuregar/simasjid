@@ -1,11 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  cekPembaruanApk,
   masukPengurusBearer,
   normalisasiUrlServer,
+  parsePayloadQrPairing,
+  type InfoPembaruanApk,
   type JenisPerintahTv,
   type StatusTerakhirTv,
 } from '@simasjid/klien-core'
-import { penyimpananRemote } from './lib/native'
+import {
+  adaNativeAndroid,
+  penyimpananRemote,
+  RemoteNative,
+} from './lib/native'
 
 type SesiLokal = {
   serverUrl: string
@@ -33,6 +40,10 @@ type StatusMasjid = {
   } | null
 }
 
+type BarcodeDetectorCtor = new (opts?: { formats?: string[] }) => {
+  detect(source: HTMLVideoElement): Promise<Array<{ rawValue?: string }>>
+}
+
 const KUNCI_SESI = 'remote:sesi:v1'
 
 export function App() {
@@ -55,14 +66,29 @@ export function App() {
   const [perangkat, setPerangkat] = useState<PerangkatItem[]>([])
   const [perangkatId, setPerangkatId] = useState('')
   const [masjid, setMasjid] = useState<StatusMasjid | null>(null)
-  const [volume, setVolume] = useState(70)
+  const [volumeDraft, setVolumeDraft] = useState<{
+    id: string
+    nilai: number
+  } | null>(null)
   const timerVolRef = useRef<number | null>(null)
 
-  // Pairing & Darurat
+  // Pairing, QR scanner, rename TV & Darurat
   const [kode, setKode] = useState('')
   const [namaTv, setNamaTv] = useState('')
+  const [bukaPindaiQr, setBukaPindaiQr] = useState(false)
+  const [galatQr, setGalatQr] = useState<string | null>(null)
+  const videoQrRef = useRef<HTMLVideoElement | null>(null)
+
+  const [ubahNamaId, setUbahNamaId] = useState<string | null>(null)
+  const [namaEdit, setNamaEdit] = useState('')
+  const [sedangSimpanNama, setSedangSimpanNama] = useState(false)
+
   const [judulDarurat, setJudulDarurat] = useState('')
   const [isiDarurat, setIsiDarurat] = useState('')
+
+  // Self-update APK
+  const [infoUpdate, setInfoUpdate] = useState<InfoPembaruanApk | null>(null)
+  const [sedangCekUpdate, setSedangCekUpdate] = useState(false)
 
   useEffect(() => {
     void (async () => {
@@ -74,6 +100,82 @@ export function App() {
       setSiap(true)
     })()
   }, [])
+
+  // Kamera pemindai QR Pairing TV (BarcodeDetector API)
+  useEffect(() => {
+    if (!bukaPindaiQr) return
+    let aktif = true
+    let stream: MediaStream | null = null
+    let timerDeteksi: number | null = null
+
+    async function mulaiKamera() {
+      const ctor = (
+        window as unknown as { BarcodeDetector?: BarcodeDetectorCtor }
+      ).BarcodeDetector
+      if (!ctor || !navigator.mediaDevices?.getUserMedia) {
+        if (aktif) {
+          setGalatQr(
+            'Pemindai QR otomatis belum didukung browser ini. Ketik kode 6 huruf secara manual.',
+          )
+        }
+        return
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false,
+        })
+        if (!aktif) {
+          stream.getTracks().forEach((t) => t.stop())
+          return
+        }
+        const video = videoQrRef.current
+        if (video) {
+          video.srcObject = stream
+          await video.play()
+        }
+        const detector = new ctor({ formats: ['qr_code'] })
+        const pindai = async () => {
+          if (!aktif || !videoQrRef.current) return
+          try {
+            const hasil = await detector.detect(videoQrRef.current)
+            for (const item of hasil) {
+              const parsed = parsePayloadQrPairing(item.rawValue ?? '')
+              if (parsed) {
+                setKode(parsed.kode)
+                if (parsed.serverUrl && !sesi) {
+                  setServerInput(parsed.serverUrl)
+                }
+                setPesan(`QR TV terbaca (kode ${parsed.kode}).`)
+                setGalatQr(null)
+                setBukaPindaiQr(false)
+                return
+              }
+            }
+          } catch {
+            // Lanjutkan frame berikutnya
+          }
+          if (aktif) {
+            timerDeteksi = window.setTimeout(() => void pindai(), 350)
+          }
+        }
+        void pindai()
+      } catch {
+        if (aktif) {
+          setGalatQr(
+            'Izin kamera ditolak atau kamera tidak tersedia. Masukkan kode 6 huruf secara manual.',
+          )
+        }
+      }
+    }
+
+    void mulaiKamera()
+    return () => {
+      aktif = false
+      if (timerDeteksi !== null) window.clearTimeout(timerDeteksi)
+      stream?.getTracks().forEach((t) => t.stop())
+    }
+  }, [bukaPindaiQr, sesi])
 
   const authHeaders = useCallback(
     (s: SesiLokal): Record<string, string> => ({
@@ -150,6 +252,13 @@ export function App() {
     return () => window.clearInterval(id)
   }, [sesi, perangkatId, authHeaders])
 
+  const perangkatAktif = perangkat.find((p) => p.id === perangkatId) ?? null
+  const volume =
+    volumeDraft && volumeDraft.id === perangkatAktif?.id
+      ? volumeDraft.nilai
+      : (perangkatAktif?.statusTerakhir.volume ?? 70)
+  const terkunci = masjid?.terkunciSalat ?? false
+
   async function submitLogin(e: React.FormEvent) {
     e.preventDefault()
     const url = normalisasiUrlServer(serverInput)
@@ -215,8 +324,9 @@ export function App() {
   }
 
   function ubahVolume(v: number) {
+    if (!perangkatAktif) return
     const nilai = Math.max(0, Math.min(100, Math.round(v)))
-    setVolume(nilai)
+    setVolumeDraft({ id: perangkatAktif.id, nilai })
     if (timerVolRef.current !== null) window.clearTimeout(timerVolRef.current)
     timerVolRef.current = window.setTimeout(() => {
       void kirimPerintah('atur_volume', { volume: nilai })
@@ -247,9 +357,69 @@ export function App() {
     }
     setKode('')
     setNamaTv('')
+    setBukaPindaiQr(false)
     if (d.perangkatId) setPerangkatId(d.perangkatId)
     setPesan(`TV "${d.nama}" berhasil dipasangkan.`)
     void muatData(sesi)
+  }
+
+  async function simpanNamaPerangkat(e: React.FormEvent) {
+    e.preventDefault()
+    if (!sesi || !ubahNamaId) return
+    const namaBaru = namaEdit.trim()
+    if (!namaBaru) return
+    setSedangSimpanNama(true)
+    setGalat(null)
+    try {
+      const res = await fetch(
+        `${sesi.serverUrl}/api/remote/perangkat/${ubahNamaId}`,
+        {
+          method: 'PATCH',
+          headers: authHeaders(sesi),
+          credentials: 'include',
+          body: JSON.stringify({ nama: namaBaru }),
+        },
+      )
+      const d = (await res.json().catch(() => ({}))) as { error?: string }
+      if (!res.ok) {
+        setGalat(d.error ?? 'Gagal mengganti nama TV.')
+        return
+      }
+      setUbahNamaId(null)
+      setNamaEdit('')
+      setPesan(`Nama TV diubah menjadi "${namaBaru}".`)
+      void muatData(sesi)
+    } catch {
+      setGalat('Gagal menghubungi server.')
+    } finally {
+      setSedangSimpanNama(false)
+    }
+  }
+
+  async function periksaUpdateApk() {
+    setSedangCekUpdate(true)
+    setGalat(null)
+    try {
+      const hasil = await cekPembaruanApk({
+        aplikasi: 'remote',
+        lingkungan: __LINGKUNGAN__,
+        versiSekarang: __VERSI_APP__,
+        paksa: true,
+        cache: penyimpananRemote,
+      })
+      setInfoUpdate(hasil)
+      setPesan(
+        hasil.tersedia && hasil.versiTerbaru
+          ? `Tersedia SiMasjid Remote v${hasil.versiTerbaru}.`
+          : `Aplikasi sudah versi terbaru (v${__VERSI_APP__}).`,
+      )
+    } catch (err) {
+      setGalat(
+        err instanceof Error ? err.message : 'Gagal memeriksa pembaruan APK.',
+      )
+    } finally {
+      setSedangCekUpdate(false)
+    }
   }
 
   async function kirimDarurat(e: React.FormEvent) {
@@ -288,9 +458,6 @@ export function App() {
     setPesan('Pengumuman darurat dihentikan.')
     void muatData(sesi)
   }
-
-  const perangkatAktif = perangkat.find((p) => p.id === perangkatId) ?? null
-  const terkunci = masjid?.terkunciSalat ?? false
 
   if (!siap) return <div className="r-wrap">Memuat SiMasjid Remote…</div>
 
@@ -354,7 +521,9 @@ export function App() {
           }}
         >
           <div>
-            <strong>{masjid?.masjid.nama ?? 'SiMasjid Remote'}</strong>
+            <h1 style={{ margin: 0, fontSize: 18 }}>
+              {masjid?.masjid.nama ?? 'SiMasjid Remote'}
+            </h1>
             <div className="r-muted">{sesi.user.email}</div>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
@@ -387,11 +556,36 @@ export function App() {
         )}
 
         <div className="r-card">
-          <strong>Perangkat TV</strong>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 8,
+            }}
+          >
+            <strong>Perangkat TV</strong>
+            {perangkatAktif && ubahNamaId !== perangkatAktif.id && (
+              <button
+                type="button"
+                className="r-btn r-btn-ghost"
+                style={{ minHeight: 36, padding: '6px 10px', fontSize: 12 }}
+                onClick={() => {
+                  setUbahNamaId(perangkatAktif.id)
+                  setNamaEdit(perangkatAktif.nama)
+                }}
+              >
+                Ubah nama
+              </button>
+            )}
+          </div>
           {perangkat.length > 0 && (
             <select
               value={perangkatId}
-              onChange={(e) => setPerangkatId(e.target.value)}
+              onChange={(e) => {
+                setPerangkatId(e.target.value)
+                setUbahNamaId(null)
+              }}
               className="r-input"
             >
               {perangkat.map((p) => (
@@ -401,6 +595,38 @@ export function App() {
               ))}
             </select>
           )}
+
+          {ubahNamaId && (
+            <form
+              onSubmit={simpanNamaPerangkat}
+              style={{ display: 'flex', gap: 8 }}
+            >
+              <input
+                maxLength={60}
+                required
+                placeholder="Nama baru TV"
+                value={namaEdit}
+                onChange={(e) => setNamaEdit(e.target.value)}
+                className="r-input"
+                style={{ flex: 1 }}
+              />
+              <button
+                type="submit"
+                disabled={sedangSimpanNama}
+                className="r-btn r-btn-accent"
+              >
+                Simpan
+              </button>
+              <button
+                type="button"
+                className="r-btn r-btn-ghost"
+                onClick={() => setUbahNamaId(null)}
+              >
+                Batal
+              </button>
+            </form>
+          )}
+
           <form onSubmit={pasangkan} style={{ display: 'grid', gap: 8 }}>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
               <input
@@ -420,9 +646,45 @@ export function App() {
                 className="r-input"
               />
             </div>
-            <button type="submit" className="r-btn">
-              Hubungkan TV Baru
-            </button>
+
+            {bukaPindaiQr && (
+              <div
+                style={{
+                  borderRadius: 12,
+                  overflow: 'hidden',
+                  border: '1px solid #274B3B',
+                  background: '#000',
+                }}
+              >
+                <video
+                  ref={videoQrRef}
+                  playsInline
+                  muted
+                  style={{ width: '100%', maxHeight: 220, objectFit: 'cover' }}
+                />
+                {galatQr && (
+                  <p style={{ margin: 8, fontSize: 12, color: '#FCA5A5' }}>
+                    {galatQr}
+                  </p>
+                )}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button
+                type="button"
+                className="r-btn r-btn-ghost"
+                onClick={() => {
+                  setGalatQr(null)
+                  setBukaPindaiQr((v) => !v)
+                }}
+              >
+                {bukaPindaiQr ? 'Tutup Kamera' : 'Pindai QR TV'}
+              </button>
+              <button type="submit" className="r-btn" style={{ flex: 1 }}>
+                Hubungkan TV Baru
+              </button>
+            </div>
           </form>
         </div>
 
@@ -442,6 +704,14 @@ export function App() {
                 masjid?.siaranMurottal?.judul ??
                 'Kontrol Murottal & Volume'}
             </strong>
+            {perangkatAktif?.statusTerakhir.qariNama && (
+              <div className="r-muted">
+                Qari: {perangkatAktif.statusTerakhir.qariNama}
+                {perangkatAktif.statusTerakhir.statusMurottal
+                  ? ` · ${perangkatAktif.statusTerakhir.statusMurottal}`
+                  : ''}
+              </div>
+            )}
             <div className="r-row">
               <button
                 type="button"
@@ -554,9 +824,42 @@ export function App() {
             >
               Muat Ulang Layar TV
             </button>
+            <button
+              type="button"
+              disabled={!perangkatId}
+              onClick={() => void kirimPerintah('cek_update')}
+              className="r-btn r-btn-ghost"
+            >
+              Cek Pembaruan APK TV
+            </button>
+            <button
+              type="button"
+              disabled={sedangCekUpdate}
+              onClick={() => void periksaUpdateApk()}
+              className="r-btn r-btn-ghost"
+            >
+              {sedangCekUpdate
+                ? 'Memeriksa Pembaruan Remote…'
+                : `Cek Pembaruan Remote (v${__VERSI_APP__})`}
+            </button>
+            {infoUpdate?.tersedia && infoUpdate.urlApk && (
+              <button
+                type="button"
+                className="r-btn r-btn-accent"
+                onClick={() => {
+                  if (adaNativeAndroid()) {
+                    void RemoteNative.pasangApk({ url: infoUpdate.urlApk! })
+                  } else {
+                    window.open(infoUpdate.urlApk!, '_blank', 'noopener')
+                  }
+                }}
+              >
+                Pasang Remote v{infoUpdate.versiTerbaru}
+              </button>
+            )}
             {perangkatAktif && (
               <div className="r-muted">
-                APK: {perangkatAktif.versiApp ?? '—'} · Storage:{' '}
+                APK TV: {perangkatAktif.versiApp ?? '—'} · Storage:{' '}
                 {perangkatAktif.statusTerakhir.backendPenyimpanan ?? '—'} ·
                 Audio offline:{' '}
                 {perangkatAktif.statusTerakhir.audioOfflineJumlah ?? 0} berkas (

@@ -5,12 +5,14 @@ import {
   Activity,
   AlertTriangle,
   ArrowLeft,
+  Camera,
   CheckCircle2,
   Download,
   Lock,
   LogOut,
   Moon,
   Pause,
+  Pencil,
   Play,
   Plus,
   Radio,
@@ -36,8 +38,13 @@ import {
 } from 'react'
 import { LogoSiMasjid } from '#/components/LogoSiMasjid'
 import { authClient } from '#/lib/auth/klien'
+import { parsePayloadQrPairing } from '#/lib/remote/qr'
 import type { JenisPerintahTv, StatusTerakhirTv } from '#/lib/remote/types'
 import { cn } from '#/lib/utils'
+
+type BarcodeDetectorCtor = new (opts?: { formats?: string[] }) => {
+  detect(source: HTMLVideoElement): Promise<Array<{ rawValue?: string }>>
+}
 
 type PenggunaRemoteClient = {
   id: string
@@ -221,11 +228,18 @@ export function RemoteClient({
   } | null>(null)
   const timerVolumeRef = useRef<number | null>(null)
 
-  // Form pairing TV baru
+  // Form pairing TV baru + pemindai QR + ubah nama perangkat
   const [bukaPairing, setBukaPairing] = useState(false)
   const [kodePairing, setKodePairing] = useState('')
   const [namaTvBaru, setNamaTvBaru] = useState('')
   const [sedangPairing, setSedangPairing] = useState(false)
+  const [bukaPindaiQr, setBukaPindaiQr] = useState(false)
+  const [galatKamera, setGalatKamera] = useState<string | null>(null)
+  const videoQrRef = useRef<HTMLVideoElement | null>(null)
+
+  const [ubahNamaId, setUbahNamaId] = useState<string | null>(null)
+  const [namaEditTv, setNamaEditTv] = useState('')
+  const [sedangUbahNama, setSedangUbahNama] = useState(false)
 
   // Form darurat cepat
   const [judulDarurat, setJudulDarurat] = useState('')
@@ -435,6 +449,82 @@ export function RemoteClient({
     }, 250)
   }
 
+  // Kamera pemindai QR Pairing TV (BarcodeDetector API)
+  useEffect(() => {
+    if (!bukaPindaiQr) return
+    let aktif = true
+    let stream: MediaStream | null = null
+    let timerDeteksi: number | null = null
+
+    async function mulaiKamera() {
+      const ctor = (
+        window as unknown as { BarcodeDetector?: BarcodeDetectorCtor }
+      ).BarcodeDetector
+      if (!ctor || !navigator.mediaDevices?.getUserMedia) {
+        if (aktif) {
+          setGalatKamera(
+            'Pemindai QR otomatis belum didukung browser ini. Ketik kode 6 huruf secara manual.',
+          )
+        }
+        return
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false,
+        })
+        if (!aktif) {
+          stream.getTracks().forEach((t) => t.stop())
+          return
+        }
+        const video = videoQrRef.current
+        if (video) {
+          video.srcObject = stream
+          await video.play()
+        }
+        const detector = new ctor({ formats: ['qr_code'] })
+        const pindai = async () => {
+          if (!aktif || !videoQrRef.current) return
+          try {
+            const hasil = await detector.detect(videoQrRef.current)
+            for (const item of hasil) {
+              const parsed = parsePayloadQrPairing(item.rawValue ?? '')
+              if (parsed) {
+                setKodePairing(parsed.kode)
+                setPesanStatus({
+                  jenis: 'ok',
+                  teks: `QR TV terbaca (${parsed.kode}). Isi nama TV lalu pasangkan.`,
+                })
+                setGalatKamera(null)
+                setBukaPindaiQr(false)
+                return
+              }
+            }
+          } catch {
+            // Lanjutkan frame berikutnya
+          }
+          if (aktif) {
+            timerDeteksi = window.setTimeout(() => void pindai(), 350)
+          }
+        }
+        void pindai()
+      } catch {
+        if (aktif) {
+          setGalatKamera(
+            'Izin kamera ditolak atau tidak tersedia. Masukkan kode 6 huruf secara manual.',
+          )
+        }
+      }
+    }
+
+    void mulaiKamera()
+    return () => {
+      aktif = false
+      if (timerDeteksi !== null) window.clearTimeout(timerDeteksi)
+      stream?.getTracks().forEach((t) => t.stop())
+    }
+  }, [bukaPindaiQr])
+
   async function pasangkanTv(e: React.FormEvent) {
     e.preventDefault()
     setSedangPairing(true)
@@ -476,6 +566,44 @@ export function RemoteClient({
       })
     } finally {
       setSedangPairing(false)
+    }
+  }
+
+  async function simpanNamaTv(e: React.FormEvent) {
+    e.preventDefault()
+    if (!ubahNamaId) return
+    const namaBaru = namaEditTv.trim()
+    if (!namaBaru) return
+    setSedangUbahNama(true)
+    setPesanStatus(null)
+    try {
+      const res = await fetch(`/api/remote/perangkat/${ubahNamaId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nama: namaBaru }),
+      })
+      const data = (await res.json().catch(() => ({}))) as { error?: string }
+      if (!res.ok) {
+        setPesanStatus({
+          jenis: 'galat',
+          teks: data.error ?? 'Gagal mengganti nama TV.',
+        })
+        return
+      }
+      setUbahNamaId(null)
+      setNamaEditTv('')
+      setPesanStatus({
+        jenis: 'ok',
+        teks: `Nama perangkat diubah menjadi "${namaBaru}".`,
+      })
+      await muatSemua()
+    } catch {
+      setPesanStatus({
+        jenis: 'galat',
+        teks: 'Koneksi gagal saat mengganti nama TV.',
+      })
+    } finally {
+      setSedangUbahNama(false)
     }
   }
 
@@ -846,9 +974,22 @@ export function RemoteClient({
               )}
             >
               <p className={cn('text-xs', temaRedup)}>
-                Masukkan kode 6 karakter yang tampil pada layar onboarding
-                aplikasi Android TV SiMasjid.
+                Pindai QR Code atau masukkan kode 6 karakter yang tampil pada
+                layar onboarding aplikasi Android TV SiMasjid.
               </p>
+              {bukaPindaiQr && (
+                <div className="overflow-hidden rounded-lg border border-[#274B3B] bg-black">
+                  <video
+                    ref={videoQrRef}
+                    playsInline
+                    muted
+                    className="max-h-56 w-full object-cover"
+                  />
+                  {galatKamera && (
+                    <p className="p-2 text-xs text-red-300">{galatKamera}</p>
+                  )}
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-2">
                 <input
                   type="text"
@@ -875,13 +1016,31 @@ export function RemoteClient({
                   )}
                 />
               </div>
-              <button
-                type="submit"
-                disabled={sedangPairing || !online}
-                className="min-h-11 rounded-lg bg-[#C99B45] px-4 text-xs font-bold text-[#15201B] disabled:opacity-60"
-              >
-                {sedangPairing ? 'Memasangkan…' : 'Pasangkan TV sekarang'}
-              </button>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGalatKamera(null)
+                    setBukaPindaiQr((v) => !v)
+                  }}
+                  className={cn(
+                    'inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold',
+                    modeGelap
+                      ? 'border-[#274B3B] bg-[#143024] text-[#F6F4EC]'
+                      : 'border-[#DFE2DA] bg-white text-[#15201B]',
+                  )}
+                >
+                  <Camera className="size-3.5" />
+                  {bukaPindaiQr ? 'Tutup QR' : 'Pindai QR TV'}
+                </button>
+                <button
+                  type="submit"
+                  disabled={sedangPairing || !online}
+                  className="min-h-11 flex-1 rounded-lg bg-[#C99B45] px-4 text-xs font-bold text-[#15201B] disabled:opacity-60"
+                >
+                  {sedangPairing ? 'Memasangkan…' : 'Pasangkan TV sekarang'}
+                </button>
+              </div>
             </form>
           )}
 
@@ -892,21 +1051,84 @@ export function RemoteClient({
             </p>
           ) : (
             <div className="grid gap-2">
-              <select
-                aria-label="Pilih perangkat TV"
-                value={perangkatAktif?.id ?? ''}
-                onChange={(e) => setPerangkatAktifId(e.target.value)}
-                className={cn(
-                  'min-h-11 w-full rounded-xl border px-3 text-sm font-medium',
-                  temaInput,
+              <div className="flex gap-2">
+                <select
+                  aria-label="Pilih perangkat TV"
+                  value={perangkatAktif?.id ?? ''}
+                  onChange={(e) => {
+                    setPerangkatAktifId(e.target.value)
+                    setUbahNamaId(null)
+                  }}
+                  className={cn(
+                    'min-h-11 flex-1 rounded-xl border px-3 text-sm font-medium',
+                    temaInput,
+                  )}
+                >
+                  {perangkat.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nama}
+                    </option>
+                  ))}
+                </select>
+                {perangkatAktif && ubahNamaId !== perangkatAktif.id && (
+                  <button
+                    type="button"
+                    aria-label="Ubah nama TV"
+                    onClick={() => {
+                      setUbahNamaId(perangkatAktif.id)
+                      setNamaEditTv(perangkatAktif.nama)
+                    }}
+                    className={cn(
+                      'inline-flex min-h-11 items-center gap-1 rounded-xl border px-3 text-xs font-medium',
+                      modeGelap
+                        ? 'border-[#274B3B] bg-[#0E231A] text-[#F6F4EC]'
+                        : 'border-[#DFE2DA] bg-[#F5F4EE] text-[#15201B]',
+                    )}
+                  >
+                    <Pencil className="size-3.5" aria-hidden="true" />
+                    <span className="hidden sm:inline">Ubah nama</span>
+                  </button>
                 )}
-              >
-                {perangkat.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.nama}
-                  </option>
-                ))}
-              </select>
+              </div>
+
+              {ubahNamaId && (
+                <form
+                  onSubmit={simpanNamaTv}
+                  className="flex items-center gap-2"
+                >
+                  <input
+                    type="text"
+                    maxLength={60}
+                    required
+                    aria-label="Nama baru perangkat TV"
+                    value={namaEditTv}
+                    onChange={(e) => setNamaEditTv(e.target.value)}
+                    className={cn(
+                      'min-h-11 flex-1 rounded-lg border px-3 text-sm',
+                      temaInput,
+                    )}
+                  />
+                  <button
+                    type="submit"
+                    disabled={sedangUbahNama || !online}
+                    className="min-h-11 rounded-lg bg-[#C99B45] px-3 text-xs font-bold text-[#15201B] disabled:opacity-60"
+                  >
+                    {sedangUbahNama ? 'Menyimpan…' : 'Simpan'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setUbahNamaId(null)}
+                    className={cn(
+                      'min-h-11 rounded-lg border px-3 text-xs font-medium',
+                      modeGelap
+                        ? 'border-[#274B3B] text-[#B7C8BF]'
+                        : 'border-[#DFE2DA] text-[#55615B]',
+                    )}
+                  >
+                    Batal
+                  </button>
+                </form>
+              )}
 
               {perangkatAktif && (
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">

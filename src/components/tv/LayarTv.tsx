@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { useKontrolMurottal } from '#/hooks/tv/useKontrolMurottal'
 import { useSuaraTv } from '#/hooks/tv/useSuaraTv'
@@ -141,6 +141,70 @@ export function LayarTv({
     keSuratSebelumnya,
     toggleBisuMurottal,
     keSuratKe,
+  ])
+
+  const suratAktif = isMurottalAktif
+    ? (daftarMurottal[indeksPlaylist] ?? daftarMurottal[0] ?? null)
+    : null
+  const telemetriRef = useRef<{ kunci: string; dikirimPada: number }>({
+    kunci: '',
+    dikirimPada: 0,
+  })
+
+  // Laporkan status layar & murottal ke shell Android TV (postMessage dua arah).
+  useEffect(() => {
+    if (sebagaiPratinjau) return
+    if (typeof window === 'undefined' || window.parent === window) return
+    const statusPayload = {
+      modeLayar: keadaan?.jenis ?? 'normal',
+      statusMurottal: isMurottalAktif ? statusMurottal : ('berhenti' as const),
+      suratNomor: suratAktif?.suratNomor ?? null,
+      suratNama: suratAktif?.suratNama ?? suratAktif?.judul ?? null,
+      qariNama: siaranMurottal?.qariNama || siaranMurottal?.qari || null,
+      indeksPlaylist: isMurottalAktif ? indeksPlaylist : 0,
+      jumlahPlaylist: isMurottalAktif ? daftarMurottal.length : 0,
+      posisiDetik: isMurottalAktif ? Math.floor(posisiMurottal) : 0,
+      durasiDetik: isMurottalAktif ? Math.floor(durasiMurottal) : 0,
+      bisu: murottalBisu,
+    }
+    const kunciInti = [
+      statusPayload.modeLayar,
+      statusPayload.statusMurottal,
+      statusPayload.suratNomor ?? '',
+      statusPayload.indeksPlaylist,
+      statusPayload.jumlahPlaylist,
+      statusPayload.bisu ? 1 : 0,
+    ].join('|')
+    const sekarang = Date.now()
+    const posisiBerubah =
+      isMurottalAktif &&
+      statusPayload.statusMurottal === 'memutar' &&
+      sekarang - telemetriRef.current.dikirimPada >= 5_000
+    if (kunciInti === telemetriRef.current.kunci && !posisiBerubah) return
+    telemetriRef.current = { kunci: kunciInti, dikirimPada: sekarang }
+    try {
+      window.parent.postMessage(
+        { sumber: 'simasjid-tv-layar', status: statusPayload },
+        '*',
+      )
+    } catch {
+      // Abaikan bila parent tidak menerima postMessage
+    }
+  }, [
+    sebagaiPratinjau,
+    keadaan?.jenis,
+    isMurottalAktif,
+    statusMurottal,
+    suratAktif?.suratNomor,
+    suratAktif?.suratNama,
+    suratAktif?.judul,
+    siaranMurottal?.qariNama,
+    siaranMurottal?.qari,
+    indeksPlaylist,
+    daftarMurottal.length,
+    posisiMurottal,
+    durasiMurottal,
+    murottalBisu,
   ])
 
   const kunciLayar = keadaan
