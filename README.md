@@ -29,7 +29,7 @@ Selain versi web (`/tv`, `/admin`, `/remote`, `/`, `/kas`), repositori ini juga 
    Klik tombol **Deploy to Vercel** di atas, **atau** *(lebih andal bila muncul galat izin membuat repo di GitHub)*: **Fork** repositori ini ke akun GitHub Anda → buka [vercel.com/new](https://vercel.com/new) → pilih **`simasjid`** di **Import Git Repository** → klik **Import**.
 
 2. **Tambahkan Database Neon (PostgreSQL)**
-   Di Dashboard Vercel proyek Anda → tab **Storage** → **Create Database** → pilih **Neon** (region **Singapore**, paket gratis). Variabel `DATABASE_URL` akan terisi otomatis.
+   Di Dashboard Vercel proyek Anda → tab **Storage** → **Create Database** → pilih **Neon** (matikan **Managed Better Auth** & **Realtime**, pilih paket **Free** & region **Singapore**). Variabel `DATABASE_URL` akan terisi otomatis.
 
 3. **Tambahkan Vercel Blob (untuk Poster, QRIS, & Foto Tema)**
    Di tab **Storage** → **Create Database** → pilih **Blob** dengan akses **Public**. Variabel `BLOB_READ_WRITE_TOKEN` akan terisi otomatis.

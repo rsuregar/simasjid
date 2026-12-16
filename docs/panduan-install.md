@@ -40,7 +40,11 @@ Panduan lengkap instalasi SiMasjid dari nol — baik melalui **Vercel (Hobby / G
 
 1. Buka proyek `simasjid` di Dashboard Vercel → tab **Storage**.
 2. Klik **Create Database** → pilih **Neon** (*Serverless Postgres*).
-3. Pilih region terdekat dengan Indonesia (mis. **Singapore `ap-southeast-1`**) dan paket **Free**.
+3. Pada modal **Install Integration (Neon)**, atur opsi berikut:
+   - **Managed Better Auth:** **MATIKAN (`OFF`)** *(SiMasjid sudah menjalankan Better Auth & skema tabel auth sendiri lewat Drizzle; menyalakannya tidak dibutuhkan dan bisa membentrokkan variabel/skema auth)*.
+   - **Realtime:** biarkan **`OFF`** *(sinkronisasi TV memakai Two-Step CDN Signal, bukan Neon Realtime)*.
+   - **Installation Plans:** pilih **Free** (1 GB storage, 100 CU-jam/bulan).
+   - **Region:** pilih region terdekat dengan Indonesia (mis. **Singapore `ap-southeast-1`**).
 4. Klik **Create** → hubungkan ke proyek `simasjid` untuk environment **Production** (dan **Preview** bila perlu).
 5. Pastikan variabel **`DATABASE_URL`** sudah otomatis muncul di **Project → Settings → Environment Variables**.
 
