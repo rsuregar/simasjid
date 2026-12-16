@@ -1110,7 +1110,7 @@ export function RemoteClient({
                   <p className={cn('text-xs font-semibold', temaRedup)}>
                     Antrean Playlist ({murottalAktif.daftar.length} surat)
                   </p>
-                  <div className="grid max-h-56 gap-1.5 overflow-y-auto">
+                  <div className="flex max-h-56 flex-col gap-1.5 overflow-y-auto pr-1">
                     {murottalAktif.daftar.map((item) => {
                       const aktif = statusTv.indeksPlaylist === item.indeks
                       return (
@@ -1124,7 +1124,7 @@ export function RemoteClient({
                             })
                           }
                           className={cn(
-                            'flex min-h-11 items-center justify-between rounded-xl border px-3 text-left text-xs font-medium disabled:opacity-40',
+                            'flex min-h-11 shrink-0 items-center justify-between rounded-xl border px-3 py-2 text-left text-xs font-medium disabled:opacity-40',
                             aktif
                               ? 'border-[#C99B45] bg-[#C99B45]/20 text-[#E8C476]'
                               : modeGelap

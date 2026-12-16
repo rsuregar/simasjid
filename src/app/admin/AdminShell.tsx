@@ -253,7 +253,7 @@ export function AdminShell({
 
         <nav
           aria-label="Menu admin"
-          className="flex-1 space-y-5 overflow-y-auto px-3 py-4"
+          className="scrollbar-sidebar flex-1 space-y-5 overflow-y-auto px-3 py-4"
         >
           {URUTAN_GRUP.map((grup) => {
             const items = menuTerlihat.filter((i) => i.grup === grup.id)

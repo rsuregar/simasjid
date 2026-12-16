@@ -1,0 +1,73 @@
+name: "Release SiMasjid Klien (TV & Remote)"
+
+on:
+  push:
+    tags:
+      - 'release-all-*'
+      - 'release-clients-*'
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Nomor versi SemVer (cth. 0.2.0 - kosongkan untuk ambil dari package.json)'
+        required: false
+        default: ''
+      environment:
+        description: 'Target Environment'
+        type: choice
+        options:
+          - production
+          - staging
+        default: production
+      build_type:
+        description: 'Build Type'
+        type: choice
+        options:
+          - release
+          - debug
+        default: release
+
+concurrency:
+  group: release-clients-${{ github.ref_name || github.run_id }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  ci:
+    name: CI & Quality Gate Klien
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: clients
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: clients/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run build
+
+  build-android-tv:
+    name: Android TV APK
+    needs: ci
+    uses: ./.github/workflows/build-android-tv.yml
+    with:
+      environment: ${{ inputs.environment || (contains(github.ref, 'staging') && 'staging' || 'production') }}
+      build_type: ${{ inputs.build_type || 'release' }}
+      version_name: ${{ inputs.version_name || '' }}
+    secrets: inherit
+
+  build-android-remote:
+    name: Android Remote APK
+    needs: ci
+    uses: ./.github/workflows/build-android-remote.yml
+    with:
+      environment: ${{ inputs.environment || (contains(github.ref, 'staging') && 'staging' || 'production') }}
+      build_type: ${{ inputs.build_type || 'release' }}
+      version_name: ${{ inputs.version_name || '' }}
+    secrets: inherit
