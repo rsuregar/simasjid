@@ -30,7 +30,7 @@ async function muatUntukSlug(slug: string) {
     Date.now(),
     data.masjid.zonaWaktu,
   )
-  return { data, berikut }
+  return { slug: m.slug, data, berikut }
 }
 
 export default async function MasjidSlugHomePage({
@@ -41,5 +41,11 @@ export default async function MasjidSlugHomePage({
   const { slug } = await params
   const hasil = await muatUntukSlug(slug)
   if (!hasil) notFound()
-  return <BerandaPublikView data={hasil.data} berikut={hasil.berikut} />
+  return (
+    <BerandaPublikView
+      data={hasil.data}
+      berikut={hasil.berikut}
+      slugMasjid={hasil.slug}
+    />
+  )
 }

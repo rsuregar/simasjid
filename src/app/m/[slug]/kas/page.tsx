@@ -31,5 +31,12 @@ export default async function MasjidSlugKasPage({
   if (!m) notFound()
   const laporan = await ambilLaporanKasPublik(bulan, m.id)
 
-  return <LaporanKasPublikView namaMasjid={m.nama} laporan={laporan} />
+  return (
+    <LaporanKasPublikView
+      namaMasjid={m.nama}
+      laporan={laporan}
+      berandaHref={`/m/${m.slug}`}
+      kasHref={`/m/${m.slug}/kas`}
+    />
+  )
 }

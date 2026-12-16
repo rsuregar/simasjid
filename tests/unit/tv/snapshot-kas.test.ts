@@ -33,6 +33,11 @@ describe('Snapshot & siklus slide kas TV', () => {
     expect(awal?.kas).toEqual({
       saldo: 0,
       infaqJumat: { tanggal: HARI_INI, jumlah: 0 },
+      bulan: '2026-12',
+      masukBulanIni: 0,
+      keluarBulanIni: 0,
+      perPos: [{ nama: 'Kas umum', saldo: 0 }],
+      sorot: false,
     })
 
     const txId = randomUUID()
@@ -57,6 +62,11 @@ describe('Snapshot & siklus slide kas TV', () => {
     expect(sesudahCatat?.kas).toEqual({
       saldo: 1_500_000,
       infaqJumat: { tanggal: HARI_INI, jumlah: 1_500_000 },
+      bulan: '2026-12',
+      masukBulanIni: 1_500_000,
+      keluarBulanIni: 0,
+      perPos: [{ nama: 'Kas umum', saldo: 1_500_000 }],
+      sorot: false,
     })
     expect(sesudahCatat?.generatedAt).toBe(new Date(waktuCatat).toISOString())
     const mentah = JSON.stringify(sesudahCatat)

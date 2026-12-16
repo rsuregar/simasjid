@@ -6,6 +6,7 @@ import {
   CalendarDays,
   Clock,
   ExternalLink,
+  GraduationCap,
   HandHeart,
   Megaphone,
   MonitorPlay,
@@ -137,6 +138,13 @@ const PINTASAN_CEPAT: readonly TautanCepat[] = [
     keterangan: 'Progres target pembangunan tertaut ke pos kas.',
     icon: Target,
     peran: ['admin', 'bendahara', 'editor'],
+  },
+  {
+    href: '/admin/kajian',
+    judul: 'Kajian & Acara',
+    keterangan: 'Arsip rekaman kajian YouTube dan pendaftaran acara jamaah.',
+    icon: GraduationCap,
+    peran: ['admin', 'editor'],
   },
   {
     href: '/admin/jadwal',
@@ -300,8 +308,11 @@ export default async function BerandaAdminPage({
       ? `/tv/${masjid.slug}?pratinjau=1`
       : '/tv?pratinjau=1'
 
-  const pintasanTerlihat = PINTASAN_CEPAT.filter((item) =>
-    peranPengguna.some((p) => (item.peran as readonly string[]).includes(p)),
+  const adalahOwner = peranPengguna.includes('owner')
+  const pintasanTerlihat = PINTASAN_CEPAT.filter(
+    (item) =>
+      adalahOwner ||
+      peranPengguna.some((p) => (item.peran as readonly string[]).includes(p)),
   )
 
   const runningText = masjid?.runningText?.trim() ?? ''
