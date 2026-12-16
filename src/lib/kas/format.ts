@@ -54,6 +54,30 @@ export function parseJumlah(teks: string): number | null {
   return n === null || n > JUMLAH_MAKS ? null : n
 }
 
+const BULAN_PANJANG = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+] as const
+
+/** Format "YYYY-MM" menjadi "Desember 2026". */
+export function formatBulanPanjang(bulan: string): string {
+  const m = /^(\d{4})-(\d{2})$/.exec(bulan)
+  if (!m) return bulan
+  const indeks = Number(m[2]) - 1
+  const nama = BULAN_PANJANG[indeks]
+  return nama ? `${nama} ${m[1]}` : bulan
+}
+
 /** Angka bulat yang valid tetapi melewati `JUMLAH_MAKS` (mis. 14 digit). */
 export function jumlahMelebihiBatas(teks: string): boolean {
   const n = bacaBulat(teks)

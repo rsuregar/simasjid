@@ -277,8 +277,9 @@ export function FormTransaksi({ pos, kategori, hariIni }: PropsFormTransaksi) {
               <label
                 key={j}
                 className={cn(
-                  'flex min-h-11 flex-1 cursor-pointer items-center gap-2 rounded-md border border-input px-3 text-sm',
-                  isi.jenis === j && 'border-primary bg-primary/10',
+                  'flex min-h-11 flex-1 cursor-pointer items-center gap-2 rounded-md border border-input bg-card px-3 text-sm transition-colors hover:bg-muted/50',
+                  isi.jenis === j &&
+                    'border-primary bg-accent font-semibold text-primary',
                 )}
               >
                 <input
@@ -423,7 +424,7 @@ export function FormTransaksi({ pos, kategori, hariIni }: PropsFormTransaksi) {
           {pesanGalat('kas-keterangan')}
         </div>
 
-        <div className="sticky bottom-0 z-10 border-t bg-background pt-3 pb-[env(safe-area-inset-bottom)]">
+        <div className="sticky bottom-0 z-10 border-t border-border bg-background pt-3 pb-[env(safe-area-inset-bottom)]">
           <Button
             type="submit"
             className="mb-3 min-h-11 w-full sm:w-auto"
