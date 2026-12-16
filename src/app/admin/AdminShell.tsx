@@ -6,6 +6,7 @@ import {
   CalendarDays,
   Clock,
   ExternalLink,
+  GraduationCap,
   HandHeart,
   HelpCircle,
   Home,
@@ -61,6 +62,7 @@ export type RuteAdmin =
   | '/admin/inventaris'
   | '/admin/ziswaf'
   | '/admin/donasi'
+  | '/admin/kajian'
   | '/admin/jadwal'
   | '/admin/pengaturan'
   | '/admin/masjid'
@@ -162,6 +164,13 @@ const DAFTAR_MENU: readonly ItemMenu[] = [
     label: 'Program Donasi',
     icon: Target,
     peran: ['admin', 'bendahara', 'editor'],
+    grup: 'operasional',
+  },
+  {
+    href: '/admin/kajian',
+    label: 'Kajian & Acara',
+    icon: GraduationCap,
+    peran: ['admin', 'editor'],
     grup: 'operasional',
   },
   {

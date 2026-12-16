@@ -7,6 +7,7 @@ import type {
 import { IkonEqualizer } from './IkonEqualizer'
 import type { SlidePanel } from '#/lib/tv/siklus'
 import type {
+  TvAcaraDaftar,
   TvAgendaItem,
   TvHariBesar,
   TvKas,
@@ -614,6 +615,54 @@ function SlideDonasi({ data, t }: { data: TvProgramDonasi; t: TokenTema }) {
   )
 }
 
+function SlideAcaraDaftar({
+  data,
+  t,
+}: {
+  data: TvAcaraDaftar
+  t: TokenTema
+}) {
+  return (
+    <div
+      data-testid="slide-acara-daftar"
+      className="flex flex-col justify-between gap-4 flex-1 min-h-0"
+    >
+      <LabelBadge teks="Pendaftaran Kegiatan" />
+      <div className="flex flex-col gap-2">
+        <h2 className="m-0 text-[32px] leading-[1.18] font-extrabold text-tv-text line-clamp-2">
+          {data.judul}
+        </h2>
+        <p className="m-0 text-xl font-semibold text-tv-accent">
+          {formatTanggalPendek(data.tanggal)} · {data.waktuTeks}
+        </p>
+        <p className="m-0 text-xl text-tv-muted truncate">{data.lokasi}</p>
+      </div>
+      <div
+        className="flex items-baseline justify-between gap-4 pt-3.5"
+        style={{ borderTop: `1px solid ${t.border}` }}
+      >
+        <div>
+          <p className="m-0 text-lg font-semibold text-tv-muted">
+            Peserta Terdaftar
+          </p>
+          <p className="m-0 text-[36px] leading-[1.1] font-extrabold text-tv-text tabular-nums">
+            {data.terdaftar}
+            {data.kuota ? ` / ${data.kuota}` : ''}{' '}
+            <span className="text-xl font-bold text-tv-muted">jamaah</span>
+          </p>
+        </div>
+        <span className="rounded-full bg-tv-cell border border-tv-border px-4 py-2 text-lg font-bold text-tv-accent">
+          {data.sisaKuota === null
+            ? 'Terbuka untuk Umum'
+            : data.sisaKuota > 0
+              ? `Sisa ${data.sisaKuota} kuota`
+              : 'Kuota Penuh'}
+        </span>
+      </div>
+    </div>
+  )
+}
+
 const ANGKA_ARAB = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'] as const
 
 function angkaArab(n: number): string {
@@ -969,6 +1018,8 @@ export function PanelInfo({
                   <SlideKurban data={s.data} t={t} />
                 ) : s.jenis === 'donasi' ? (
                   <SlideDonasi data={s.data} t={t} />
+                ) : s.jenis === 'acaraDaftar' ? (
+                  <SlideAcaraDaftar data={s.data} t={t} />
                 ) : s.jenis === 'qris' ? (
                   <SlideQris data={s.data} />
                 ) : s.jenis === 'haribesar' ? (

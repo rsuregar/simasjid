@@ -158,11 +158,17 @@ export function LayarTv({
   useEffect(() => {
     if (sebagaiPratinjau) return
     if (typeof window === 'undefined' || window.parent === window) return
+    const modeEfektif =
+      keadaan?.jenis === 'normal' && tampilan && tampilan.mode !== 'normal'
+        ? tampilan.mode
+        : (keadaan?.jenis ?? 'normal')
     const statusPayload = {
-      modeLayar: keadaan?.jenis ?? 'normal',
+      modeLayar: modeEfektif,
       statusMurottal: isMurottalAktif ? statusMurottal : ('berhenti' as const),
       suratNomor: suratAktif?.suratNomor ?? null,
       suratNama: suratAktif?.suratNama ?? suratAktif?.judul ?? null,
+      ayatNomor: isMurottalAktif ? (ayatAktif?.nomorAyat ?? null) : null,
+      ayatTotal: isMurottalAktif ? (ayatAktif?.jumlahAyat ?? null) : null,
       qariNama: siaranMurottal?.qariNama || siaranMurottal?.qari || null,
       indeksPlaylist: isMurottalAktif ? indeksPlaylist : 0,
       jumlahPlaylist: isMurottalAktif ? daftarMurottal.length : 0,
@@ -174,6 +180,7 @@ export function LayarTv({
       statusPayload.modeLayar,
       statusPayload.statusMurottal,
       statusPayload.suratNomor ?? '',
+      statusPayload.ayatNomor ?? '',
       statusPayload.indeksPlaylist,
       statusPayload.jumlahPlaylist,
       statusPayload.bisu ? 1 : 0,
@@ -196,11 +203,14 @@ export function LayarTv({
   }, [
     sebagaiPratinjau,
     keadaan?.jenis,
+    tampilan,
     isMurottalAktif,
     statusMurottal,
     suratAktif?.suratNomor,
     suratAktif?.suratNama,
     suratAktif?.judul,
+    ayatAktif?.nomorAyat,
+    ayatAktif?.jumlahAyat,
     siaranMurottal?.qariNama,
     siaranMurottal?.qari,
     indeksPlaylist,

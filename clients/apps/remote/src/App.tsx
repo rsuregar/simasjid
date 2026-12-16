@@ -703,6 +703,13 @@ export function App() {
               {perangkatAktif?.statusTerakhir.suratNama ??
                 masjid?.siaranMurottal?.judul ??
                 'Kontrol Murottal & Volume'}
+              {perangkatAktif?.statusTerakhir.ayatNomor
+                ? ` · Ayat ${perangkatAktif.statusTerakhir.ayatNomor}${
+                    perangkatAktif.statusTerakhir.ayatTotal
+                      ? `/${perangkatAktif.statusTerakhir.ayatTotal}`
+                      : ''
+                  }`
+                : ''}
             </strong>
             {perangkatAktif?.statusTerakhir.qariNama && (
               <div className="r-muted">

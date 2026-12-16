@@ -37,6 +37,8 @@ export type StatusTerakhirTv = {
   statusMurottal?: 'memutar' | 'jeda' | 'terblokir' | 'mati' | null
   suratNomor?: number | null
   suratNama?: string | null
+  ayatNomor?: number | null
+  ayatTotal?: number | null
   qariNama?: string | null
   indeksPlaylist?: number | null
   jumlahPlaylist?: number | null

@@ -25,6 +25,10 @@ describe('sinyal adaptif & ekstraksi media offline 7 hari', () => {
       {
         masjid: { fotoLatarUrl: '/api/media/latar.webp' },
         qris: { url: 'https://blob.example/qris.png' },
+        programDonasi: [
+          { qris: { url: 'https://blob.example/qris-donasi.png' } },
+          { qris: null },
+        ],
         tayangan: [
           { gambarUrl: 'https://blob.example/poster1.webp' },
           { gambarUrl: null },
@@ -50,6 +54,7 @@ describe('sinyal adaptif & ekstraksi media offline 7 hari', () => {
     expect(urls).toEqual([
       'https://masjid.vercel.app/api/media/latar.webp',
       'https://blob.example/qris.png',
+      'https://blob.example/qris-donasi.png',
       'https://blob.example/poster1.webp',
       'https://cdn.equran.id/audio-full/Misyari/018.mp3',
       'https://cdn.equran.id/audio-full/Misyari/036.mp3',

@@ -107,6 +107,26 @@ type RiwayatItem = {
   catatan: string | null
 }
 
+const LABEL_MODE_LAYAR: Record<string, string> = {
+  normal: 'Normal',
+  menjelang: 'Menjelang Salat',
+  iqamah: 'Iqamah',
+  salat: 'Salat',
+  jumat: 'Khutbah Jumat',
+  murottal: 'Murottal',
+  youtube: 'Siaran YouTube',
+  posterSorotan: 'Sorotan Poster',
+  kasSorotan: 'Sorotan Kas',
+  donasiSorotan: 'Sorotan Donasi',
+  darurat: 'Pengumuman Darurat',
+  duka: 'Kabar Duka',
+}
+
+function labelModeLayar(mode: string | null | undefined): string {
+  if (!mode) return 'Normal'
+  return LABEL_MODE_LAYAR[mode] ?? mode
+}
+
 type TabRemote = 'kontrol' | 'darurat' | 'diagnostik'
 
 const PRESET_DARURAT = [
@@ -1142,9 +1162,9 @@ export function RemoteClient({
                     <strong>{koneksiTv.label}</strong>
                     <span className={temaRedup}>
                       · Mode:{' '}
-                      {statusTv.modeLayar ??
-                        statusMasjid?.keadaanLayar ??
-                        'normal'}
+                      {labelModeLayar(
+                        statusTv.modeLayar ?? statusMasjid?.keadaanLayar,
+                      )}
                     </span>
                   </span>
                   <span className={temaRedup}>
@@ -1192,6 +1212,12 @@ export function RemoteClient({
                     {statusTv.suratNama ??
                       murottalAktif?.judul ??
                       'Tidak ada siaran murottal aktif'}
+                    {statusTv.ayatNomor ? (
+                      <span className="ml-2 inline-flex rounded-full bg-[#C99B45]/20 px-2 py-0.5 font-sans text-xs font-semibold text-[#E8C476] tabular-nums">
+                        Ayat {statusTv.ayatNomor}
+                        {statusTv.ayatTotal ? `/${statusTv.ayatTotal}` : ''}
+                      </span>
+                    ) : null}
                   </h3>
                   <p className={cn('text-xs', temaRedup)}>
                     {statusTv.qariNama ??
