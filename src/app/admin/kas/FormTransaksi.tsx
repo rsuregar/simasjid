@@ -6,12 +6,15 @@ import { useDirtyGuard } from '#/hooks/useDirtyGuard'
 import { formatRibuan, formatRupiah, parseJumlah } from '#/lib/kas/format'
 import {
   bangunPayload,
+  buatIdTransaksi,
   LABEL_JENIS,
+  PESAN_TRANSAKSI_SUDAH_TERCATAT,
   periksaTransaksi,
   type GalatRingkasan,
   type IsianTransaksi,
   type JenisForm,
 } from '#/lib/kas/form'
+import { PESAN_ID_TRANSAKSI_BENTROK } from '#/lib/kas/skema'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -59,7 +62,7 @@ export function FormTransaksi({ pos, kategori, hariIni }: PropsFormTransaksi) {
     bacaPosTerakhir,
     () => null,
   )
-  const [id, setId] = useState(() => crypto.randomUUID())
+  const [id, setId] = useState(buatIdTransaksi)
   const [isi, setIsi] = useState<Isi>(() => ({
     jenis: 'masuk',
     tanggal: hariIni,
@@ -69,11 +72,6 @@ export function FormTransaksi({ pos, kategori, hariIni }: PropsFormTransaksi) {
     kategoriId: '',
     keterangan: '',
   }))
-  // Titik awal untuk menilai "belum dicatat"; bergeser setelah tiap simpan.
-  const [dasar, setDasar] = useState<{
-    jenis: JenisForm
-    posTujuanId: string
-  }>({ jenis: 'masuk', posTujuanId: '' })
   const [galatKolom, setGalatKolom] = useState<Record<string, string>>({})
   const [ringkasan, setRingkasan] = useState<GalatRingkasan[]>([])
   const [failTick, setFailTick] = useState(0)
@@ -89,19 +87,19 @@ export function FormTransaksi({ pos, kategori, hariIni }: PropsFormTransaksi) {
   // hanya pos aktif yang dihitung.
   const aktif = (v: string | null) =>
     v !== null && pos.some((p) => String(p.id) === v)
-  const posId = aktif(isi.posId)
-    ? isi.posId
-    : aktif(posTersimpan)
-      ? (posTersimpan ?? '')
-      : String(pos[0]?.id ?? '')
+  const pilihPos = (dipilih: string) =>
+    aktif(dipilih)
+      ? dipilih
+      : aktif(posTersimpan)
+        ? (posTersimpan ?? '')
+        : String(pos[0]?.id ?? '')
+  const posId = pilihPos(isi.posId)
   const isian: IsianTransaksi = { id, ...isi, posId }
 
-  const dirty =
-    isi.jumlah !== '' ||
-    isi.keterangan !== '' ||
-    isi.kategoriId !== '' ||
-    isi.jenis !== dasar.jenis ||
-    isi.posTujuanId !== dasar.posTujuanId
+  // Hanya jumlah dan keterangan yang diketik yang hilang bila halaman
+  // ditinggalkan; memilih jenis, kategori, atau pos tujuan bukan pekerjaan
+  // yang layak ditanyakan.
+  const dirty = isi.jumlah !== '' || isi.keterangan !== ''
   useDirtyGuard(dirty, 'Isian transaksi belum dicatat. Tinggalkan halaman ini?')
 
   useEffect(() => {
@@ -112,7 +110,10 @@ export function FormTransaksi({ pos, kategori, hariIni }: PropsFormTransaksi) {
     const berikut: Isi = { ...isi, ...sebagian }
     setIsi(berikut)
     // Galat yang sudah tampil diperbarui atau dihapus saat isiannya diperbaiki.
-    const kini = periksaTransaksi({ id, ...berikut, posId }).kolom
+    const kini = periksaTransaksi(
+      { id, ...berikut, posId: pilihPos(berikut.posId) },
+      hariIni,
+    ).kolom
     setGalatKolom((prev) => {
       const salinan: Record<string, string> = {}
       for (const k of Object.keys(prev)) if (kini[k]) salinan[k] = kini[k]
@@ -138,7 +139,7 @@ export function FormTransaksi({ pos, kategori, hariIni }: PropsFormTransaksi) {
   }
 
   function periksaKolom(idKolom: string) {
-    const { kolom } = periksaTransaksi(isian)
+    const { kolom } = periksaTransaksi(isian, hariIni)
     setGalatKolom((prev) => {
       const salinan = { ...prev }
       if (kolom[idKolom]) salinan[idKolom] = kolom[idKolom]
@@ -156,7 +157,7 @@ export function FormTransaksi({ pos, kategori, hariIni }: PropsFormTransaksi) {
     e.preventDefault()
     if (sedangKirim.current) return
 
-    const hasil = periksaTransaksi(isian)
+    const hasil = periksaTransaksi(isian, hariIni)
     if (hasil.ringkasan.length > 0) {
       setGalatKolom(hasil.kolom)
       setStatus('')
@@ -172,7 +173,20 @@ export function FormTransaksi({ pos, kategori, hariIni }: PropsFormTransaksi) {
     try {
       const res = await catatTransaksiAction(bangunPayload(isian))
       if (!res.ok) {
-        tampilkanRingkasan([{ id: 'form-kas', pesan: res.error }])
+        if (res.error === PESAN_ID_TRANSAKSI_BENTROK) {
+          // Percobaan sebelumnya ternyata sudah sampai, lalu isian diubah
+          // sebelum dicoba lagi. Id lama milik transaksi itu: isian ini perlu
+          // id baru, dan daftar perlu disegarkan agar yang sudah tercatat
+          // terlihat.
+          setId(buatIdTransaksi())
+          setTerputus(false)
+          router.refresh()
+          tampilkanRingkasan([
+            { id: 'form-kas', pesan: PESAN_TRANSAKSI_SUDAH_TERCATAT },
+          ])
+        } else {
+          tampilkanRingkasan([{ id: 'form-kas', pesan: res.error }])
+        }
         return
       }
       try {
@@ -184,8 +198,7 @@ export function FormTransaksi({ pos, kategori, hariIni }: PropsFormTransaksi) {
         `Transaksi dicatat: ${LABEL_JENIS[isi.jenis]} ${formatRupiah(parseJumlah(isi.jumlah) ?? 0)}`,
       )
       setIsi((s) => ({ ...s, jumlah: '', kategoriId: '', keterangan: '' }))
-      setDasar({ jenis: isi.jenis, posTujuanId: isi.posTujuanId })
-      setId(crypto.randomUUID())
+      setId(buatIdTransaksi())
       setTerputus(false)
       router.refresh()
       jumlahRef.current?.focus()
@@ -417,7 +430,7 @@ export function FormTransaksi({ pos, kategori, hariIni }: PropsFormTransaksi) {
             aria-busy={menyimpan}
           >
             {menyimpan
-              ? 'Menyimpan...'
+              ? 'Menyimpan…'
               : terputus
                 ? 'Coba simpan lagi'
                 : 'Catat transaksi'}

@@ -3,6 +3,12 @@ import { JUMLAH_MAKS } from './format'
 
 export { JUMLAH_MAKS }
 
+// Dipakai bersama oleh domain (aksi.ts) dan form agar teksnya tidak menyimpang.
+export const PESAN_ID_TRANSAKSI_BENTROK =
+  'ID transaksi sudah dipakai dengan isian yang berbeda'
+export const PESAN_TANGGAL_MASA_DEPAN =
+  'Tanggal transaksi tidak boleh di masa depan'
+
 /** Batas bawah tanggal transaksi dan saldo awal; menangkap salah ketik tahun (mis. 0202). */
 const TANGGAL_MINIMAL = '2000-01-01'
 

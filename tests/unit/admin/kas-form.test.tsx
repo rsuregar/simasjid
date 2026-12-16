@@ -19,6 +19,7 @@ vi.mock('../../../src/app/admin/actions-m4', () => ({
   batalkanTransaksiAction: vi.fn(),
 }))
 
+import { PESAN_ID_TRANSAKSI_BENTROK } from '#/lib/kas/skema'
 import {
   FormTransaksi,
   type PropsFormTransaksi,
@@ -57,7 +58,7 @@ const posSelect = () =>
 const keterangan = () => screen.getByLabelText('Keterangan') as HTMLInputElement
 const tombolKirim = () =>
   screen.getByRole('button', {
-    name: /^(Catat transaksi|Menyimpan\.\.\.|Coba simpan lagi)$/,
+    name: /^(Catat transaksi|Menyimpan…|Coba simpan lagi)$/,
   })
 
 function ketik(el: HTMLElement, value: string) {
@@ -320,6 +321,81 @@ describe('FormTransaksi: validasi', () => {
   })
 })
 
+describe('FormTransaksi: tanggal dan jumlah', () => {
+  const tanggal = () => screen.getByLabelText('Tanggal')
+
+  it('tanggal di masa depan ditolak: ringkasan, tautan ke kolom, aksi tidak dipanggil', () => {
+    tampil()
+    isiMasukValid()
+    ketik(tanggal(), '2026-12-12')
+    fireEvent.click(tombolKirim())
+    expect(
+      within(screen.getByRole('alert')).getByRole('link', {
+        name: 'Tanggal transaksi tidak boleh di masa depan',
+      }),
+    ).toHaveAttribute('href', '#kas-tanggal')
+    expect(tanggal()).toHaveAttribute('aria-invalid', 'true')
+    expect(catat).not.toHaveBeenCalled()
+  })
+
+  it('hari ini masih boleh', async () => {
+    catat.mockResolvedValue({ ok: true, id: 'x' })
+    tampil()
+    isiMasukValid()
+    fireEvent.click(tombolKirim())
+    await waitFor(() => expect(catat).toHaveBeenCalledTimes(1))
+    expect(tanggal()).toHaveAttribute('aria-invalid', 'false')
+  })
+
+  it('blur pada tanggal masa depan memunculkan galat kolom itu', () => {
+    tampil()
+    ketik(tanggal(), '2026-12-12')
+    fireEvent.blur(tanggal())
+    expect(tanggal()).toHaveAttribute('aria-invalid', 'true')
+    expect(document.getElementById('kas-tanggal-galat')).toHaveTextContent(
+      'Tanggal transaksi tidak boleh di masa depan',
+    )
+  })
+
+  it('galat tanggal masa depan bertahan selama tanggalnya masih di masa depan, hilang saat diperbaiki', () => {
+    tampil()
+    isiMasukValid()
+    ketik(tanggal(), '2026-12-12')
+    fireEvent.click(tombolKirim())
+    ketik(tanggal(), '2026-12-20')
+    expect(tanggal()).toHaveAttribute('aria-invalid', 'true')
+    ketik(tanggal(), HARI_INI)
+    expect(tanggal()).toHaveAttribute('aria-invalid', 'false')
+    expect(document.getElementById('kas-tanggal-galat')).toBeNull()
+  })
+
+  it('tanggal dikosongkan: Tanggal wajib diisi', () => {
+    tampil()
+    isiMasukValid()
+    ketik(tanggal(), '')
+    fireEvent.click(tombolKirim())
+    expect(
+      within(screen.getByRole('alert')).getByRole('link', {
+        name: 'Tanggal wajib diisi',
+      }),
+    ).toHaveAttribute('href', '#kas-tanggal')
+    expect(catat).not.toHaveBeenCalled()
+  })
+
+  it('jumlah yang melewati batas dibilang terlalu besar, bukan bukan-bulat', () => {
+    tampil()
+    isiMasukValid()
+    ketik(jumlah(), '99999999999999')
+    fireEvent.click(tombolKirim())
+    const ringkasan = screen.getByRole('alert')
+    expect(within(ringkasan).getByText('Jumlah terlalu besar')).toBeVisible()
+    expect(
+      within(ringkasan).queryByText('Jumlah harus berupa angka bulat'),
+    ).not.toBeInTheDocument()
+    expect(catat).not.toHaveBeenCalled()
+  })
+})
+
 describe('FormTransaksi: pengiriman', () => {
   it('galat bisnis tampil di ringkasan tanpa tautan, isian dan id tetap', async () => {
     catat.mockResolvedValueOnce({ ok: false, error: 'Pos tidak aktif' })
@@ -415,6 +491,75 @@ describe('FormTransaksi: pengiriman', () => {
     )
   })
 
+  it('tanpa crypto.randomUUID (HTTP biasa) formulir tetap tampil dan id berbentuk UUID v4', async () => {
+    vi.stubGlobal('crypto', {
+      getRandomValues: (a: Uint8Array) => a.fill(0xab),
+    })
+    catat.mockResolvedValue({ ok: true, id: 'x' })
+    tampil()
+    isiMasukValid()
+    fireEvent.click(tombolKirim())
+    await waitFor(() => expect(catat).toHaveBeenCalledTimes(1))
+    expect(catat.mock.calls[0][0].id).toBe(
+      'abababab-abab-4bab-abab-abababababab',
+    )
+  })
+
+  it('percobaan terputus lalu isian diubah dan server menjawab id bentrok: pesan jelas, daftar disegarkan, id baru', async () => {
+    catat.mockRejectedValueOnce(new Error('Failed to fetch'))
+    catat.mockResolvedValueOnce({
+      ok: false,
+      error: PESAN_ID_TRANSAKSI_BENTROK,
+    })
+    catat.mockResolvedValueOnce({ ok: true, id: 'x' })
+    tampil()
+    isiMasukValid()
+    fireEvent.click(tombolKirim())
+    await waitFor(() =>
+      expect(tombolKirim()).toHaveTextContent('Coba simpan lagi'),
+    )
+    expect(refresh).not.toHaveBeenCalled()
+
+    ketik(jumlah(), '2000000')
+    fireEvent.click(tombolKirim())
+    const ringkasan = await screen.findByRole('alert')
+    await waitFor(() =>
+      expect(ringkasan).toHaveTextContent(
+        /Transaksi sebelumnya sudah tercatat dengan isian yang berbeda\. Periksa daftar transaksi, batalkan yang keliru, lalu catat ulang\./,
+      ),
+    )
+    expect(ringkasan).not.toHaveTextContent(PESAN_ID_TRANSAKSI_BENTROK)
+    expect(within(ringkasan).queryByRole('link')).not.toBeInTheDocument()
+    await waitFor(() => expect(ringkasan).toHaveFocus())
+    expect(refresh).toHaveBeenCalledTimes(1)
+    expect(tombolKirim()).toHaveTextContent('Catat transaksi')
+    expect(jumlah()).toHaveValue('2.000.000')
+    expect(kategori()).toHaveValue('4')
+
+    fireEvent.click(tombolKirim())
+    await waitFor(() => expect(catat).toHaveBeenCalledTimes(3))
+    const ids = catat.mock.calls.map((c) => c[0].id)
+    expect(ids).toEqual([
+      '00000000-0000-4000-8000-000000000001',
+      '00000000-0000-4000-8000-000000000001',
+      '00000000-0000-4000-8000-000000000002',
+    ])
+    expect(catat.mock.calls[2][0].jumlah).toBe(2000000)
+  })
+
+  it('galat bisnis lain tidak mengganti id dan tidak menyegarkan daftar', async () => {
+    catat.mockResolvedValueOnce({ ok: false, error: 'Pos tidak aktif' })
+    catat.mockResolvedValueOnce({ ok: true, id: 'x' })
+    tampil()
+    isiMasukValid()
+    fireEvent.click(tombolKirim())
+    await screen.findByRole('alert')
+    fireEvent.click(tombolKirim())
+    await waitFor(() => expect(catat).toHaveBeenCalledTimes(2))
+    expect(catat.mock.calls[1][0].id).toBe(catat.mock.calls[0][0].id)
+    expect(refresh).toHaveBeenCalledTimes(1)
+  })
+
   it('klik kedua saat permintaan berjalan diabaikan', async () => {
     let selesai: (v: { ok: true; id: string }) => void = () => {}
     catat.mockReturnValue(
@@ -425,7 +570,7 @@ describe('FormTransaksi: pengiriman', () => {
     tampil()
     isiMasukValid()
     fireEvent.click(tombolKirim())
-    expect(tombolKirim()).toHaveTextContent('Menyimpan...')
+    expect(tombolKirim()).toHaveTextContent('Menyimpan…')
     expect(tombolKirim()).toHaveAttribute('aria-busy', 'true')
     expect(tombolKirim()).not.toBeDisabled()
     fireEvent.click(tombolKirim())
@@ -456,5 +601,46 @@ describe('FormTransaksi: penjaga isian belum disimpan', () => {
     const kemudian = new Event('beforeunload', { cancelable: true })
     window.dispatchEvent(kemudian)
     expect(kemudian.defaultPrevented).toBe(true)
+  })
+
+  const cobaTinggalkan = () => {
+    const e = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(e)
+    return e.defaultPrevented
+  }
+
+  it('keterangan saja sudah dianggap isian', () => {
+    tampil()
+    ketik(keterangan(), 'Setoran Jumat')
+    expect(cobaTinggalkan()).toBe(true)
+  })
+
+  it('hanya memilih jenis, kategori, atau pos tujuan tidak dianggap isian', () => {
+    tampil()
+    fireEvent.click(screen.getByRole('radio', { name: 'Keluar' }))
+    ketik(kategori(), '6')
+    expect(cobaTinggalkan()).toBe(false)
+    fireEvent.click(screen.getByRole('radio', { name: 'Pindah pos' }))
+    ketik(screen.getByRole('combobox', { name: 'Pos tujuan' }), '2')
+    expect(cobaTinggalkan()).toBe(false)
+  })
+
+  it('jumlah yang dikosongkan lagi tidak lagi dianggap isian', () => {
+    tampil()
+    ketik(jumlah(), '5000')
+    expect(cobaTinggalkan()).toBe(true)
+    ketik(jumlah(), '')
+    expect(cobaTinggalkan()).toBe(false)
+  })
+
+  it('setelah sukses tidak ada isian yang tersisa', async () => {
+    catat.mockResolvedValue({ ok: true, id: 'x' })
+    tampil()
+    isiMasukValid()
+    ketik(keterangan(), 'Setoran')
+    expect(cobaTinggalkan()).toBe(true)
+    fireEvent.click(tombolKirim())
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1))
+    expect(cobaTinggalkan()).toBe(false)
   })
 })

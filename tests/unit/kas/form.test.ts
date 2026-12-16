@@ -1,11 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   bangunPayload,
+  buatIdTransaksi,
   idKolomTransaksi,
   LABEL_JENIS,
   periksaTransaksi,
   type IsianTransaksi,
 } from '#/lib/kas/form'
+import { SkemaBatalkanTransaksi } from '#/lib/kas/skema'
 
 const ID = '3f1c2a52-8c9b-4f57-9d0e-0a6a0a1b2c3d'
 
@@ -184,6 +186,123 @@ describe('periksaTransaksi: galat gabungan', () => {
     expect(h.kolom['kas-pos-tujuan']).toBe(
       'Pos tujuan wajib diisi dan berbeda dari pos asal',
     )
+  })
+})
+
+describe('periksaTransaksi: tanggal', () => {
+  it('tanggal kosong: Tanggal wajib diisi', () => {
+    const h = periksaTransaksi(isian({ tanggal: '' }))
+    expect(h.kolom['kas-tanggal']).toBe('Tanggal wajib diisi')
+  })
+
+  it('tanggal di masa depan ditolak bila hariIni diberikan, tertaut ke kolom tanggal', () => {
+    const h = periksaTransaksi(isian({ tanggal: '2026-12-12' }), '2026-12-11')
+    expect(h.ringkasan).toEqual([
+      {
+        id: 'kas-tanggal',
+        pesan: 'Tanggal transaksi tidak boleh di masa depan',
+      },
+    ])
+  })
+
+  it('hari ini dan tanggal lampau lolos', () => {
+    expect(
+      periksaTransaksi(isian({ tanggal: '2026-12-11' }), '2026-12-11'),
+    ).toEqual({ kolom: {}, ringkasan: [] })
+    expect(
+      periksaTransaksi(isian({ tanggal: '2026-01-01' }), '2026-12-11'),
+    ).toEqual({ kolom: {}, ringkasan: [] })
+  })
+
+  it('tanpa hariIni tidak ada pemeriksaan masa depan', () => {
+    expect(
+      periksaTransaksi(isian({ tanggal: '2099-01-01' })).ringkasan,
+    ).toEqual([])
+  })
+
+  it('format yang salah tetap memakai pesan skema, bukan pesan masa depan', () => {
+    const h = periksaTransaksi(isian({ tanggal: '2026-13-40' }), '2026-12-11')
+    expect(h.kolom['kas-tanggal']).toBe(
+      'Tanggal harus berformat YYYY-MM-DD yang valid',
+    )
+  })
+})
+
+describe('periksaTransaksi: jumlah di atas batas', () => {
+  it('angka bulat di atas batas: Jumlah terlalu besar', () => {
+    for (const j of [
+      '10.000.000.000.000',
+      '99.999.999.999.999',
+      '10.000.000.000.000,00',
+    ]) {
+      expect(periksaTransaksi(isian({ jumlah: j })).kolom['kas-jumlah']).toBe(
+        'Jumlah terlalu besar',
+      )
+    }
+  })
+
+  it('tepat di batas lolos', () => {
+    expect(
+      periksaTransaksi(isian({ jumlah: '9.999.999.999.999' })).ringkasan,
+    ).toEqual([])
+  })
+
+  it('di atas batas dengan pecahan bukan nol tetap dianggap bukan angka bulat', () => {
+    expect(
+      periksaTransaksi(isian({ jumlah: '10.000.000.000.000,50' })).kolom[
+        'kas-jumlah'
+      ],
+    ).toBe('Jumlah harus berupa angka bulat')
+  })
+})
+
+describe('buatIdTransaksi', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('memakai crypto.randomUUID bila tersedia', () => {
+    vi.stubGlobal('crypto', {
+      randomUUID: () => '11111111-2222-4333-8444-555555555555',
+    })
+    expect(buatIdTransaksi()).toBe('11111111-2222-4333-8444-555555555555')
+  })
+
+  it('tanpa randomUUID (HTTP biasa) merakit UUID v4 dari getRandomValues', () => {
+    vi.stubGlobal('crypto', {
+      getRandomValues: (b: Uint8Array) => {
+        b.forEach((_, i) => {
+          b[i] = i
+        })
+        return b
+      },
+    })
+    // byte 6: 0x06 -> 0x46 (versi 4); byte 8: 0x08 -> 0x88 (varian RFC 4122).
+    expect(buatIdTransaksi()).toBe('00010203-0405-4607-8809-0a0b0c0d0e0f')
+  })
+
+  it('bit versi dan varian benar untuk byte ekstrem, dan lolos pemeriksaan UUID skema', () => {
+    vi.stubGlobal('crypto', {
+      getRandomValues: (b: Uint8Array) => b.fill(0xff),
+    })
+    const penuh = buatIdTransaksi()
+    expect(penuh).toBe('ffffffff-ffff-4fff-bfff-ffffffffffff')
+    vi.stubGlobal('crypto', { getRandomValues: (b: Uint8Array) => b.fill(0) })
+    const nol = buatIdTransaksi()
+    expect(nol).toBe('00000000-0000-4000-8000-000000000000')
+    for (const id of [penuh, nol]) {
+      expect(SkemaBatalkanTransaksi.shape.id.safeParse(id).success).toBe(true)
+    }
+  })
+
+  it('crypto bawaan menghasilkan UUID v4 yang berbeda tiap panggilan', () => {
+    const pola =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+    const a = buatIdTransaksi()
+    const b = buatIdTransaksi()
+    expect(a).toMatch(pola)
+    expect(b).toMatch(pola)
+    expect(a).not.toBe(b)
   })
 })
 

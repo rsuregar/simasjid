@@ -37,14 +37,25 @@ export function formatRibuan(teks: string): string {
   return pecahan === null ? hasil : `${hasil},${pecahan}`
 }
 
+/** Bagian bulat bila teks adalah angka bulat (pecahan nol diterima), selain itu null. */
+function bacaBulat(teks: string): number | null {
+  const { bulat, pecahan } = pecah(teks)
+  if (bulat.length === 0) return null
+  if (pecahan !== null && /[1-9]/.test(pecahan)) return null
+  return Number(bulat)
+}
+
 /**
  * Rupiah itu bulat: pecahan nol ("1.500.000,00", hasil tempelan mutasi bank)
  * diterima, pecahan bukan nol atau format Inggris ("1,500,000.00") ditolak.
  */
 export function parseJumlah(teks: string): number | null {
-  const { bulat, pecahan } = pecah(teks)
-  if (bulat.length === 0) return null
-  if (pecahan !== null && /[1-9]/.test(pecahan)) return null
-  const n = Number(bulat)
-  return n > JUMLAH_MAKS ? null : n
+  const n = bacaBulat(teks)
+  return n === null || n > JUMLAH_MAKS ? null : n
+}
+
+/** Angka bulat yang valid tetapi melewati `JUMLAH_MAKS` (mis. 14 digit). */
+export function jumlahMelebihiBatas(teks: string): boolean {
+  const n = bacaBulat(teks)
+  return n !== null && n > JUMLAH_MAKS
 }

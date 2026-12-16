@@ -85,7 +85,12 @@ const DAFTAR: TransaksiAdmin[] = [
   }),
 ]
 
-const NAMA_MASUK = 'Batalkan transaksi Masuk Rp 1.500.000 Jum, 11 Des 2026'
+const NAMA_MASUK =
+  'Batalkan transaksi Masuk Rp 1.500.000 Jum, 11 Des 2026, Kas umum, Infaq Jumat'
+const NAMA_KELUAR =
+  'Batalkan transaksi Keluar Rp 500.000 Kam, 10 Des 2026, Kas umum, Listrik dan air'
+const NAMA_PINDAH =
+  'Batalkan transaksi Pindah pos Rp 250.000 Rab, 9 Des 2026, Kas umum → Rekening bank'
 
 function tampil(daftar = DAFTAR, onCatat = vi.fn()) {
   render(<DaftarTransaksi transaksi={daftar} onCatat={onCatat} />)
@@ -102,6 +107,56 @@ function bukaDialog() {
 
 function tombolKonfirmasi(dialog: HTMLElement) {
   return within(dialog).getByRole('button', { name: 'Batalkan transaksi' })
+}
+
+/** Memberi waktu pada penghitung waktu Radix (pendengar klik-di-luar, fokus). */
+const tunggu = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 20))
+  })
+
+function tekanEscape() {
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+}
+
+/**
+ * Radix menunda penutupan karena klik di luar sampai `click` tiba, jadi seluruh
+ * urutan klik ikut disimulasikan.
+ */
+async function klikDiLuarDialog() {
+  const luar = document.body
+  fireEvent.pointerDown(luar, { button: 0 })
+  fireEvent.mouseDown(luar)
+  fireEvent.pointerUp(luar)
+  fireEvent.mouseUp(luar)
+  fireEvent.click(luar)
+  await tunggu()
+}
+
+/** Membuka dialog, mengisi alasan, lalu mengirim; jawaban server ditahan. */
+async function kirimTertunda() {
+  let selesai: (
+    v: { ok: true } | { ok: false; error: string },
+  ) => void = () => {}
+  batalkan.mockReturnValue(
+    new Promise((res) => {
+      selesai = res
+    }),
+  )
+  tampil()
+  const dialog = bukaDialog()
+  fireEvent.change(within(dialog).getByLabelText('Alasan pembatalan'), {
+    target: { value: 'Salah catat' },
+  })
+  await tunggu()
+  fireEvent.click(tombolKonfirmasi(dialog))
+  return {
+    dialog,
+    jawab: (v: { ok: true } | { ok: false; error: string }) =>
+      act(async () => {
+        selesai(v)
+      }),
+  }
 }
 
 beforeEach(() => {
@@ -207,21 +262,36 @@ describe('DaftarTransaksi: isi baris', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('nama tombol batalkan memuat jenis, jumlah, dan tanggal', () => {
+  it('nama tombol batalkan memuat jenis, jumlah, tanggal, pos, dan kategori', () => {
     tampil()
     expect(
       tabel().getByRole('button', { name: NAMA_MASUK }),
     ).toBeInTheDocument()
     expect(
-      kartu().getByRole('button', {
-        name: 'Batalkan transaksi Keluar Rp 500.000 Kam, 10 Des 2026',
-      }),
+      kartu().getByRole('button', { name: NAMA_KELUAR }),
     ).toBeInTheDocument()
     expect(
-      tabel().getByRole('button', {
-        name: 'Batalkan transaksi Pindah pos Rp 250.000 Rab, 9 Des 2026',
-      }),
+      tabel().getByRole('button', { name: NAMA_PINDAH }),
     ).toBeInTheDocument()
+  })
+
+  it('dua transaksi dengan jenis, jumlah, dan tanggal sama tetap bernama beda bila pos atau kategorinya beda', () => {
+    tampil([
+      trx({ id: ID_MASUK }),
+      trx({ id: ID_KELUAR, posId: 2, posNama: 'Rekening bank' }),
+      trx({ id: ID_PINDAH, kategoriId: 5, kategoriNama: 'Donatur' }),
+    ])
+    for (const wadah of [tabel(), kartu()]) {
+      const nama = wadah
+        .getAllByRole('button')
+        .map((b) => b.getAttribute('aria-label'))
+      expect(nama).toEqual([
+        'Batalkan transaksi Masuk Rp 1.500.000 Jum, 11 Des 2026, Kas umum, Infaq Jumat',
+        'Batalkan transaksi Masuk Rp 1.500.000 Jum, 11 Des 2026, Rekening bank, Infaq Jumat',
+        'Batalkan transaksi Masuk Rp 1.500.000 Jum, 11 Des 2026, Kas umum, Donatur',
+      ])
+      expect(new Set(nama).size).toBe(3)
+    }
   })
 })
 
@@ -372,14 +442,130 @@ describe('DialogBatal lewat DaftarTransaksi', () => {
       target: { value: 'Salah catat' },
     })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Tutup' }))
-    fireEvent.click(
-      kartu().getByRole('button', {
-        name: 'Batalkan transaksi Keluar Rp 500.000 Kam, 10 Des 2026',
-      }),
-    )
+    fireEvent.click(kartu().getByRole('button', { name: NAMA_KELUAR }))
     dialog = screen.getByRole('dialog', { name: 'Batalkan transaksi' })
     expect(within(dialog).getByLabelText('Alasan pembatalan')).toHaveValue('')
     expect(dialog).toHaveTextContent('Keluar Rp 500.000')
+  })
+})
+
+describe('DialogBatal: dialog ditutup', () => {
+  it('Escape menutup dialog bila tidak ada permintaan berjalan', async () => {
+    tampil()
+    bukaDialog()
+    await tunggu()
+    tekanEscape()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('klik di luar menutup dialog bila tidak ada permintaan berjalan', async () => {
+    tampil()
+    bukaDialog()
+    await tunggu()
+    await klikDiLuarDialog()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('Escape tidak menutup dialog selama permintaan berjalan', async () => {
+    const { jawab } = await kirimTertunda()
+    tekanEscape()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    await jawab({ ok: true })
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
+  })
+
+  it('klik di luar tidak menutup dialog selama permintaan berjalan', async () => {
+    const { jawab } = await kirimTertunda()
+    await klikDiLuarDialog()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    await jawab({ ok: true })
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
+  })
+
+  it('Tutup nonaktif selama permintaan berjalan dan aktif lagi setelah gagal', async () => {
+    const { dialog, jawab } = await kirimTertunda()
+    expect(within(dialog).getByRole('button', { name: 'Tutup' })).toBeDisabled()
+    await jawab({ ok: false, error: 'Transaksi sudah dibatalkan' })
+    expect(within(dialog).getByRole('button', { name: 'Tutup' })).toBeEnabled()
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(
+      'Transaksi sudah dibatalkan',
+    )
+  })
+
+  it('setelah gagal, Escape kembali menutup dialog', async () => {
+    const { jawab } = await kirimTertunda()
+    await jawab({ ok: false, error: 'Transaksi sudah dibatalkan' })
+    tekanEscape()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})
+
+describe('DaftarTransaksi: fokus setelah dialog ditutup', () => {
+  it('Tutup mengembalikan fokus ke tombol Batalkan yang membukanya', async () => {
+    tampil()
+    const pembuka = tabel().getByRole('button', { name: NAMA_MASUK })
+    fireEvent.click(pembuka)
+    expect(pembuka).not.toHaveFocus()
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Tutup' }),
+    )
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(pembuka).toHaveFocus()
+    await tunggu()
+    expect(pembuka).toHaveFocus()
+  })
+
+  it('pembukanya di tampilan kartu juga yang mendapat fokus kembali', async () => {
+    tampil()
+    const pembuka = kartu().getByRole('button', { name: NAMA_KELUAR })
+    fireEvent.click(pembuka)
+    await tunggu()
+    tekanEscape()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await tunggu()
+    expect(pembuka).toHaveFocus()
+    expect(tabel().getByRole('button', { name: NAMA_KELUAR })).not.toHaveFocus()
+  })
+
+  it('setelah berhasil membatalkan, fokus pindah ke wilayah status', async () => {
+    batalkan.mockResolvedValue({ ok: true })
+    tampil()
+    const dialog = bukaDialog()
+    fireEvent.change(within(dialog).getByLabelText('Alasan pembatalan'), {
+      target: { value: 'Salah catat' },
+    })
+    fireEvent.click(tombolKonfirmasi(dialog))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
+    await tunggu()
+    const status = screen.getByRole('status')
+    expect(status).toHaveTextContent('Transaksi dibatalkan')
+    expect(status).toHaveAttribute('tabindex', '-1')
+    expect(status).toHaveFocus()
+  })
+
+  it('pembuka sudah tidak ada: fokus ke wilayah status, bukan hilang ke body', () => {
+    const { rerender } = render(
+      <DaftarTransaksi transaksi={DAFTAR} onCatat={vi.fn()} />,
+    )
+    fireEvent.click(tabel().getByRole('button', { name: NAMA_MASUK }))
+    rerender(<DaftarTransaksi transaksi={DAFTAR.slice(1)} onCatat={vi.fn()} />)
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Tutup' }),
+    )
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveFocus()
+  })
+
+  it('membuka dialog tidak memindahkan fokus ke wilayah status', () => {
+    tampil()
+    bukaDialog()
+    expect(screen.getByRole('status')).not.toHaveFocus()
   })
 })
 

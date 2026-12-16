@@ -1,5 +1,5 @@
-import { parseJumlah } from './format'
-import { SkemaCatatTransaksi } from './skema'
+import { jumlahMelebihiBatas, parseJumlah } from './format'
+import { PESAN_TANGGAL_MASA_DEPAN, SkemaCatatTransaksi } from './skema'
 
 export type JenisForm = 'masuk' | 'keluar' | 'pindah'
 
@@ -23,6 +23,27 @@ export const LABEL_JENIS: Record<JenisForm, string> = {
 }
 
 export type GalatRingkasan = { id: string; pesan: string }
+
+/**
+ * Tampil bila server menjawab bahwa id ini sudah dipakai dengan isian lain:
+ * percobaan pertama ternyata sampai, lalu pengguna mengubah isiannya.
+ */
+export const PESAN_TRANSAKSI_SUDAH_TERCATAT =
+  'Transaksi sebelumnya sudah tercatat dengan isian yang berbeda. Periksa daftar transaksi, batalkan yang keliru, lalu catat ulang.'
+
+/**
+ * Id transaksi adalah kunci idempotensi. `crypto.randomUUID` hanya ada di
+ * konteks aman (HTTPS atau localhost); instalasi sendiri yang dibuka lewat HTTP
+ * di jaringan lokal tidak memilikinya, sedangkan `getRandomValues` selalu ada.
+ */
+export function buatIdTransaksi(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  const b = crypto.getRandomValues(new Uint8Array(16))
+  b[6] = (b[6] & 0x0f) | 0x40 // versi 4
+  b[8] = (b[8] & 0x3f) | 0x80 // varian RFC 4122
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
+}
 
 const ID_KOLOM: Record<string, string> = {
   jenis: 'kas-jenis',
@@ -90,7 +111,14 @@ function semuaIsu(i: IsianTransaksi) {
   return isu
 }
 
-export function periksaTransaksi(i: IsianTransaksi): {
+/**
+ * `hariIni` (YYYY-MM-DD di zona masjid) menambahkan pemeriksaan tanggal masa
+ * depan yang sama dengan domain, supaya pesannya tertaut ke kolom tanggal.
+ */
+export function periksaTransaksi(
+  i: IsianTransaksi,
+  hariIni?: string,
+): {
   kolom: Record<string, string>
   ringkasan: GalatRingkasan[]
 } {
@@ -102,8 +130,19 @@ export function periksaTransaksi(i: IsianTransaksi): {
     if (kolom[id]) continue
     kolom[id] =
       id === 'kas-jumlah' && jumlahTakTerbaca
-        ? 'Jumlah harus berupa angka bulat'
+        ? jumlahMelebihiBatas(i.jumlah)
+          ? 'Jumlah terlalu besar'
+          : 'Jumlah harus berupa angka bulat'
         : isu.message
+  }
+  if (i.tanggal.trim() === '') {
+    kolom['kas-tanggal'] = 'Tanggal wajib diisi'
+  } else if (
+    hariIni !== undefined &&
+    kolom['kas-tanggal'] === undefined &&
+    i.tanggal > hariIni
+  ) {
+    kolom['kas-tanggal'] = PESAN_TANGGAL_MASA_DEPAN
   }
   const ringkasan = Object.keys(kolom)
     .sort((a, b) => URUTAN_KOLOM.indexOf(a) - URUTAN_KOLOM.indexOf(b))

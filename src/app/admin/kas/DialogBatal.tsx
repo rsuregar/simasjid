@@ -88,7 +88,17 @@ function IsiDialog({
     : transaksi.posNama
 
   return (
-    <DialogContent showCloseButton={false}>
+    <DialogContent
+      showCloseButton={false}
+      // Selama permintaan berjalan dialog tetap terbuka: hasilnya, entah galat
+      // atau sukses, harus bisa dibaca di sini dan tidak boleh hilang diam-diam.
+      onEscapeKeyDown={(e) => {
+        if (sedangKirim.current) e.preventDefault()
+      }}
+      onInteractOutside={(e) => {
+        if (sedangKirim.current) e.preventDefault()
+      }}
+    >
       <form onSubmit={kirim} noValidate className="grid gap-4">
         <DialogHeader>
           <DialogTitle>Batalkan transaksi</DialogTitle>
@@ -128,6 +138,7 @@ function IsiDialog({
             type="button"
             variant="outline"
             className="min-h-11"
+            disabled={menyimpan}
             onClick={onTutup}
           >
             Tutup

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { formatRibuan, formatRupiah, parseJumlah } from '#/lib/kas/format'
+import {
+  formatRibuan,
+  formatRupiah,
+  jumlahMelebihiBatas,
+  parseJumlah,
+} from '#/lib/kas/format'
 
 describe('format kas', () => {
   it('formatRupiah', () => {
@@ -37,5 +42,28 @@ describe('format kas', () => {
   it('format Inggris ditolak, bukan dibaca keliru', () => {
     expect(parseJumlah('1,500,000.00')).toBeNull()
     expect(parseJumlah('1,5')).toBeNull()
+  })
+})
+
+describe('jumlahMelebihiBatas', () => {
+  it('benar hanya untuk angka bulat yang valid tetapi di atas batas', () => {
+    expect(jumlahMelebihiBatas('10.000.000.000.000')).toBe(true)
+    expect(jumlahMelebihiBatas('99.999.999.999.999')).toBe(true)
+    expect(jumlahMelebihiBatas('10.000.000.000.000,00')).toBe(true)
+    expect(jumlahMelebihiBatas('9'.repeat(400))).toBe(true)
+  })
+
+  it('salah di batas, di bawahnya, untuk pecahan bukan nol, dan untuk teks bukan angka', () => {
+    expect(jumlahMelebihiBatas('9.999.999.999.999')).toBe(false)
+    expect(jumlahMelebihiBatas('1.500.000')).toBe(false)
+    expect(jumlahMelebihiBatas('10.000.000.000.000,50')).toBe(false)
+    expect(jumlahMelebihiBatas('abc')).toBe(false)
+    expect(jumlahMelebihiBatas(',50')).toBe(false)
+    expect(jumlahMelebihiBatas('')).toBe(false)
+  })
+
+  it('selaras dengan parseJumlah: di atas batas berarti tidak terbaca', () => {
+    expect(parseJumlah('10.000.000.000.000')).toBeNull()
+    expect(jumlahMelebihiBatas('10.000.000.000.000')).toBe(true)
   })
 })

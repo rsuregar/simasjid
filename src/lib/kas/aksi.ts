@@ -11,6 +11,8 @@ import type { DepsAksi, PenggunaSesi } from '#/lib/admin/aksi'
 import { muatTransaksiHitung } from './baca'
 import { saldoPos } from './hitung'
 import {
+  PESAN_ID_TRANSAKSI_BENTROK,
+  PESAN_TANGGAL_MASA_DEPAN,
   SkemaBatalkanTransaksi,
   SkemaCatatTransaksi,
   SkemaKategoriKas,
@@ -52,7 +54,7 @@ async function sudahAda(db: Db, data: DataTransaksi): Promise<boolean> {
     ada.kategoriId === data.kategoriId &&
     ada.keterangan === data.keterangan
   if (!sama) {
-    throw new Error('ID transaksi sudah dipakai dengan isian yang berbeda')
+    throw new Error(PESAN_ID_TRANSAKSI_BENTROK)
   }
   return true
 }
@@ -90,7 +92,7 @@ export async function catatTransaksi(
 
   const nowMs = deps?.nowMs ?? Date.now()
   if (data.tanggal > (await hariIniMasjid(db, nowMs))) {
-    throw new Error('Tanggal transaksi tidak boleh di masa depan')
+    throw new Error(PESAN_TANGGAL_MASA_DEPAN)
   }
   await pastikanPosAktif(db, data.posId, data.tanggal, 'Pos')
   if (data.posTujuanId !== null) {
