@@ -1,0 +1,31 @@
+{
+  "name": "simasjid-klien",
+  "private": true,
+  "license": "MIT",
+  "description": "Aplikasi klien SiMasjid: Android TV (Capacitor 7) dan Remote Control (Android APK + Web PWA), selaras stack erapor-cbt.",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev:tv": "npm run dev -w @simasjid/tv",
+    "dev:remote": "npm run dev -w @simasjid/remote",
+    "build": "npm run build --workspaces --if-present",
+    "build:tv": "npm run build -w @simasjid/tv",
+    "build:tv:native": "VITE_TARGET_NATIVE=1 npm run build -w @simasjid/tv",
+    "build:remote": "npm run build -w @simasjid/remote",
+    "build:remote:native": "VITE_TARGET_NATIVE=1 npm run build -w @simasjid/remote",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.1.0"
+  }
+}

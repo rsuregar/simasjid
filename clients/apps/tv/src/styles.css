@@ -1,0 +1,129 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0e231a;
+  color: #f4f1e8;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid #e8c476;
+  outline-offset: 2px;
+}
+
+.tv-shell {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at top, #153527, #0e231a 70%);
+}
+
+.tv-iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #000;
+}
+
+.tv-card {
+  width: min(92vw, 720px);
+  border-radius: 20px;
+  border: 1px solid #274b3b;
+  background: rgba(19, 43, 32, 0.96);
+  padding: 36px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+}
+
+.tv-badge {
+  display: inline-block;
+  border-radius: 999px;
+  border: 1px solid rgba(201, 155, 69, 0.45);
+  background: rgba(201, 155, 69, 0.15);
+  color: #e8c476;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tv-kode {
+  margin: 20px 0;
+  padding: 20px;
+  border-radius: 16px;
+  border: 2px dashed rgba(201, 155, 69, 0.65);
+  background: #0e231a;
+  text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 54px;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  color: #e8c476;
+}
+
+.tv-input {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 12px;
+  border: 1px solid #274b3b;
+  background: #0e231a;
+  color: #f4f1e8;
+  padding: 0 16px;
+  font-size: 18px;
+}
+
+.tv-btn {
+  min-height: 52px;
+  border-radius: 12px;
+  border: 1px solid #274b3b;
+  background: #185c3e;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+  padding: 0 22px;
+  cursor: pointer;
+}
+
+.tv-btn-accent {
+  background: #c99b45;
+  border-color: #c99b45;
+  color: #15201b;
+}
+
+.tv-btn-ghost {
+  background: #0e231a;
+  color: #f4f1e8;
+}
+
+.tv-btn-danger {
+  background: #7f1d1d;
+  border-color: #b91c1c;
+  color: #fee2e2;
+}
+
+.tv-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 17, 13, 0.82);
+  backdrop-filter: blur(8px);
+}
