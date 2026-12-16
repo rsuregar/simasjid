@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { pastikanTvModeNormal } from './bantu'
 
 const ENAM_SALAT = [
   'subuh',
@@ -10,6 +11,10 @@ const ENAM_SALAT = [
 ] as const
 
 test.describe('Layar TV (/tv)', () => {
+  test.beforeEach(async ({ page }) => {
+    await pastikanTvModeNormal(page)
+  })
+
   test('menampilkan nama masjid dan 6 jam salat', async ({ page }) => {
     await page.goto('/tv')
 

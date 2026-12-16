@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
-import { loginAdmin, tungguAnimasiSelesai } from './bantu'
+import { loginAdmin, pastikanTvModeNormal, tungguAnimasiSelesai } from './bantu'
 
 const PNG_1X1_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
@@ -24,9 +24,7 @@ test.describe('Alur Konten Masjid & Layar TV M2', () => {
     // 2. Agenda
     await page.goto('/admin/agenda')
     await page.getByLabel('Judul agenda').fill('Kajian Tafsir E2E')
-    const besok = new Date(Date.now() + 86_400_000)
-      .toISOString()
-      .slice(0, 10)
+    const besok = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10)
     await page.getByLabel(/Waktu mulai/i).fill(`${besok}T18:30`)
     await page.getByLabel(/Pemateri/i).fill('Ust. Mansur E2E')
     await page.getByRole('button', { name: 'Simpan agenda' }).click()
@@ -73,9 +71,9 @@ test.describe('Alur Konten Masjid & Layar TV M2', () => {
     }
     expect(snap.petugasJumat?.khatib).toBe('Ust. H. Abdurrahman E2E')
     expect(snap.agenda?.some((a) => a.judul === 'Kajian Tafsir E2E')).toBe(true)
-    expect(
-      snap.tayangan?.some((t) => t.judul === 'Info Kerja Bakti E2E'),
-    ).toBe(true)
+    expect(snap.tayangan?.some((t) => t.judul === 'Info Kerja Bakti E2E')).toBe(
+      true,
+    )
     expect(snap.qris?.penerima).toBe('DKM Masjid Al Akhyar E2E')
 
     // 5. Pengumuman Darurat -> verifikasi di /tv -> hentikan di /admin
@@ -89,6 +87,7 @@ test.describe('Alur Konten Masjid & Layar TV M2', () => {
       .click()
     await expect(page.getByRole('status')).toBeVisible()
 
+    await pastikanTvModeNormal(page)
     await page.goto('/tv')
     await expect(page.getByTestId('layar-darurat')).toBeVisible()
     await expect(page.getByText('PENGUMUMAN PENTING')).toBeVisible()
@@ -131,6 +130,7 @@ test.describe('Alur Konten Masjid & Layar TV M2', () => {
     await page.getByRole('button', { name: 'Simpan teks berjalan' }).click()
     await expect(page.getByRole('status')).toBeVisible()
 
+    await pastikanTvModeNormal(page)
     await page.goto('/tv')
     const trek = page.getByTestId('tv-ticker-track')
     await expect(trek).toBeVisible()
