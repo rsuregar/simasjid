@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import {
   hapusAksesPengurusMasjid,
+  resetSandiPengurusMasjid,
   tambahPengurusMasjid,
   ubahPeranPengurusMasjid,
 } from '#/lib/admin/pengurus'
@@ -163,6 +164,23 @@ export async function hapusAksesPengurusMasjidAction(
     return {
       ok: false,
       error: pesanGalat(err, 'Gagal mencabut akses pengurus'),
+    }
+  }
+}
+
+export async function resetSandiPengurusMasjidAction(
+  input: unknown,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const auth = await sesiPeranAtauError('admin')
+  if (!auth.ok) return { ok: false, error: auth.error }
+  try {
+    const res = await resetSandiPengurusMasjid(db, auth.pengguna, input)
+    revalidatePath('/admin/pengaturan')
+    return res
+  } catch (err) {
+    return {
+      ok: false,
+      error: pesanGalat(err, 'Gagal mengatur ulang kata sandi pengurus'),
     }
   }
 }

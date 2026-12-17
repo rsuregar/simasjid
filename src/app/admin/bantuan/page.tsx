@@ -219,6 +219,7 @@ const DAFTAR_BAGIAN: readonly BagianBantuan[] = [
       'Tersedia 5 tema bawaan (Zaitun, Kobalt, Pualam, Bata, Arang) dan pilihan Foto Masjid Sendiri yang otomatis diberi lapisan gelap agar kontras jadwal tetap tinggi.',
       'Perubahan tema atau profil langsung menyegarkan cache /api/tv sehingga TV memperbarui tampilannya maksimal dalam 1 menit.',
       'Buat akun terpisah untuk tiap pengurus (Admin, Editor, Bendahara) dan nonaktifkan akun bila pengurus sudah tidak bertugas.',
+      'Pengurus lupa sandi: Admin/Owner menekan "Reset sandi" pada baris pengurus di Pengaturan, lalu menyampaikan sandi baru secara langsung. Sandi sendiri dapat diganti lewat kartu "Ubah kata sandi saya". Owner yang lupa sandi memakai /pemulihan.',
     ],
   },
   {

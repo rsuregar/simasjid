@@ -1,5 +1,6 @@
 import { daftarPengurusMasjid } from '#/lib/admin/pengurus'
 import type { KecepatanTicker } from '#/lib/admin/skema'
+import type { SesiDenganMasjid } from '#/lib/auth/sesi'
 import { db } from '#/lib/db/client'
 import { bacaMasjid } from '#/lib/masjid/repo'
 import { buatSnapshot } from '#/lib/tv/snapshot'
@@ -9,15 +10,22 @@ import { wajibPeranAtauRedirect } from '../akses'
 import { BackupRestoreCard } from './BackupRestoreCard'
 import { PengaturanClient } from './PengaturanClient'
 import { PengurusMasjidCard } from './PengurusMasjidCard'
+import { UbahSandiSayaCard } from './UbahSandiSayaCard'
 
 export const dynamic = 'force-dynamic'
 
-async function muatDataPengaturan(masjidId: number) {
+async function muatDataPengaturan(sesi: SesiDenganMasjid) {
+  const masjidId = sesi.masjidId
   const nowMsAwal = Date.now()
   const [m, snapshotPratinjau, pengurus] = await Promise.all([
     bacaMasjid(db, masjidId),
     buatSnapshot(db, nowMsAwal, masjidId),
-    daftarPengurusMasjid(db, masjidId),
+    daftarPengurusMasjid(db, masjidId, {
+      id: sesi.user.id,
+      peran: sesi.user.peran ?? [],
+      nonaktifPada: sesi.user.nonaktifPada ?? null,
+      masjidId,
+    }),
   ])
   if (!m) throw new Error('Masjid belum diatur')
   return { m, snapshotPratinjau, pengurus, nowMsAwal }
@@ -27,7 +35,7 @@ export default async function PengaturanAdminPage() {
   const sesi = await wajibPeranAtauRedirect('admin')
 
   const { m, snapshotPratinjau, pengurus, nowMsAwal } =
-    await muatDataPengaturan(sesi.masjidId)
+    await muatDataPengaturan(sesi)
 
   return (
     <div className="space-y-8">
@@ -64,6 +72,7 @@ export default async function PengaturanAdminPage() {
         pengurusAwal={pengurus}
         userIdAktif={sesi.user.id}
       />
+      <UbahSandiSayaCard />
       <BackupRestoreCard namaMasjid={m.nama} />
     </div>
   )

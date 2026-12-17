@@ -181,6 +181,10 @@ export function MasukClient() {
                   {memproses ? 'Memproses…' : 'Masuk'}
                 </Button>
               </form>
+              <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
+                Lupa kata sandi? Minta admin masjid Anda mengatur ulang lewat
+                Pengaturan → Pengurus.
+              </p>
             </CardContent>
           </Card>
         </div>

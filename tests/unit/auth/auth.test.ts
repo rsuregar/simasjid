@@ -178,4 +178,37 @@ describe('aturKataSandiDengan', () => {
       aturKataSandiDengan(auth, 'tidak-ada', 'kata-sandi-baru1'),
     ).rejects.toThrow('Akun kata sandi pengguna tidak ditemukan')
   })
+
+  it('mengenali IP klien dari x-real-ip meski x-forwarded-for berisi lebih dari satu alamat', async () => {
+    const auth = buatAuth(h.db, SECRET)
+    expect(auth.options.advanced?.ipAddress?.ipAddressHeaders).toEqual([
+      'x-real-ip',
+      'x-forwarded-for',
+    ])
+    const id = await buatPengguna(h.db, {
+      nama: 'Penguji IP',
+      email: 'ip@contoh.id',
+      kataSandi: 'kata-sandi-panjang',
+      peran: ['admin'],
+    })
+    const res = await auth.handler(
+      new Request('http://localhost:3000/api/auth/sign-in/email', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          origin: 'http://localhost:3000',
+          'x-real-ip': '203.0.113.42',
+          'x-forwarded-for': '203.0.113.42, 172.71.0.10',
+        },
+        body: JSON.stringify({
+          email: 'ip@contoh.id',
+          password: 'kata-sandi-panjang',
+        }),
+      }),
+    )
+    expect(res.status).toBe(200)
+    const sesi = await h.db.select().from(session).where(eq(session.userId, id))
+    expect(sesi).toHaveLength(1)
+    expect(sesi[0].ipAddress).toBe('203.0.113.42')
+  })
 })

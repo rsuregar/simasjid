@@ -43,6 +43,13 @@ export function buatAuth(db: Db, secret = process.env.BETTER_AUTH_SECRET) {
       max: 100,
       customRules: { '/sign-in/email': { window: 60, max: 5 } },
     },
+    advanced: {
+      // Nginx/reverse-proxy menyetel X-Real-IP satu alamat (`$remote_addr`),
+      // sehingga tetap terbaca meski `X-Forwarded-For` berisi > 1 hop (Cloudflare).
+      ipAddress: {
+        ipAddressHeaders: ['x-real-ip', 'x-forwarded-for'],
+      },
+    },
     hooks: {
       // Akun hanya dibuat lewat setup/admin (server). Pendaftaran publik lewat
       // HTTP ditolak; panggilan `auth.api` dari server tidak membawa request.

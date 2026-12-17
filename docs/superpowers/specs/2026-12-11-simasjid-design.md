@@ -58,6 +58,8 @@ termurahnya.
 | **Editor** (marbot/remaja masjid) | Pengumuman, agenda, petugas Jumat | HP |
 | **Jamaah** (tanpa login) | Melihat TV dan halaman publik | TV di dinding (jarak 3–15 m), HP |
 
+**Kata sandi pengurus.** Tidak ada pemulihan lewat email. Admin/Owner masjid dapat mereset sandi pengurus (Pengaturan → Pengurus → Reset sandi; sesi lama target dicabut). Aturan: target harus anggota masjid aktif; bukan diri sendiri; bukan Owner (pemilik masjid atau peran global owner); bila aktor bukan Owner global, target tidak boleh terdaftar di masjid lain. Setiap pengurus dapat mengganti sandinya sendiri lewat "Ubah kata sandi saya". Owner yang lupa sandi memakai `/pemulihan` dengan `PEMULIHAN_TOKEN`. Form tambah pengurus meminta konfirmasi sandi dan menyediakan pembuat sandi acak.
+
 | Asumsi | Uji termurah |
 |---|---|
 | Pengurus lebih sering memakai HP daripada laptop | Tanya 3 pengurus masjid Al Akhyar perangkat apa yang dipakai untuk WhatsApp grup takmir |

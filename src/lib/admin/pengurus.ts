@@ -1,7 +1,7 @@
-import { and, asc, eq } from 'drizzle-orm'
+import { and, asc, eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
-import { buatPengguna } from '#/lib/auth/auth'
-import { KATA_SANDI_MINIMAL } from '#/lib/auth/peran'
+import { aturKataSandi, buatPengguna } from '#/lib/auth/auth'
+import { KATA_SANDI_MINIMAL, punyaPeran } from '#/lib/auth/peran'
 import { user } from '#/lib/db/auth-schema'
 import { penggunaMasjid } from '#/lib/db/schema'
 import type { Db } from '#/lib/db/types'
@@ -33,6 +33,16 @@ export const SkemaUbahPeranPengurus = z.object({
     .min(1, 'Pilih minimal satu peran pengurus'),
 })
 
+export const SkemaResetSandiPengurus = z.object({
+  userId: z.string().min(1),
+  kataSandi: z
+    .string()
+    .min(
+      KATA_SANDI_MINIMAL,
+      `Kata sandi minimal ${KATA_SANDI_MINIMAL} karakter`,
+    ),
+})
+
 export type ItemPengurusMasjid = {
   userId: string
   nama: string
@@ -40,11 +50,54 @@ export type ItemPengurusMasjid = {
   peran: string[]
   adalahOwner: boolean
   nonaktif: boolean
+  /** Aktor yang melihat daftar ini boleh mengatur ulang sandi pengurus ini. */
+  bolehResetSandi: boolean
+}
+
+/**
+ * Satu-satunya sumber aturan "siapa boleh mereset sandi siapa". Mengembalikan
+ * pesan galat bila ditolak, atau `null` bila boleh. Dipakai oleh
+ * `resetSandiPengurusMasjid` dan oleh `daftarPengurusMasjid` (`bolehResetSandi`).
+ */
+export function alasanTolakResetSandi(k: {
+  aktorId: string | undefined
+  aktorOwnerGlobal: boolean
+  targetId: string
+  targetOwnerGlobal: boolean
+  ownerIdMasjid: string | null | undefined
+  jumlahMasjidTarget: number
+}): string | null {
+  if (k.aktorId === k.targetId) {
+    return 'Gunakan menu Ubah kata sandi saya untuk sandi Anda sendiri'
+  }
+  if (k.ownerIdMasjid === k.targetId || k.targetOwnerGlobal) {
+    return 'Sandi Owner tidak dapat diatur ulang di sini'
+  }
+  if (!k.aktorOwnerGlobal && k.jumlahMasjidTarget > 1) {
+    return 'Pengurus ini juga terdaftar di masjid lain; hanya Owner yang dapat mengatur ulang sandinya'
+  }
+  return null
+}
+
+/** Jumlah masjid tempat tiap pengguna menjadi anggota. */
+async function hitungKeanggotaan(
+  db: Db,
+  userIds: string[],
+): Promise<Map<string, number>> {
+  const peta = new Map<string, number>()
+  if (userIds.length === 0) return peta
+  const baris = await db
+    .select({ userId: penggunaMasjid.userId })
+    .from(penggunaMasjid)
+    .where(inArray(penggunaMasjid.userId, userIds))
+  for (const b of baris) peta.set(b.userId, (peta.get(b.userId) ?? 0) + 1)
+  return peta
 }
 
 export async function daftarPengurusMasjid(
   db: Db,
   masjidId: number = 1,
+  aktor?: PenggunaSesi | null,
 ): Promise<ItemPengurusMasjid[]> {
   const m = await bacaMasjid(db, masjidId)
   const baris = await db
@@ -54,11 +107,17 @@ export async function daftarPengurusMasjid(
       nama: user.name,
       email: user.email,
       nonaktifPada: user.nonaktifPada,
+      peranGlobal: user.peran,
     })
     .from(penggunaMasjid)
     .innerJoin(user, eq(user.id, penggunaMasjid.userId))
     .where(eq(penggunaMasjid.masjidId, masjidId))
     .orderBy(asc(penggunaMasjid.id))
+
+  const bolehKelola = aktor != null && punyaPeran(aktor, 'admin')
+  const jumlah = bolehKelola
+    ? await hitungKeanggotaan(db, baris.map((b) => b.userId))
+    : new Map<string, number>()
 
   return baris.map((b) => ({
     userId: b.userId,
@@ -67,6 +126,16 @@ export async function daftarPengurusMasjid(
     peran: b.peran,
     adalahOwner: m?.ownerId === b.userId || b.peran.includes('owner'),
     nonaktif: b.nonaktifPada !== null,
+    bolehResetSandi:
+      bolehKelola &&
+      alasanTolakResetSandi({
+        aktorId: aktor?.id,
+        aktorOwnerGlobal: Boolean(aktor?.peran.includes('owner')),
+        targetId: b.userId,
+        targetOwnerGlobal: b.peranGlobal.includes('owner'),
+        ownerIdMasjid: m?.ownerId,
+        jumlahMasjidTarget: jumlah.get(b.userId) ?? 1,
+      }) === null,
   }))
 }
 
@@ -219,5 +288,60 @@ export async function hapusAksesPengurusMasjid(
 
   if (!dihapus) throw new Error('Pengurus tidak ditemukan pada masjid ini')
   await sinkronPeranGlobal(db, userId)
+  return { ok: true }
+}
+
+/**
+ * Mengatur ulang kata sandi pengurus oleh admin/owner masjid. Aturan otorisasi
+ * ada di `alasanTolakResetSandi`. Sesi lama target dicabut oleh `aturSandi`.
+ * Kata sandi tidak pernah dicatat ke log.
+ */
+export async function resetSandiPengurusMasjid(
+  db: Db,
+  aktor: PenggunaSesi | null,
+  input: unknown,
+  aturSandi: (userId: string, kataSandi: string) => Promise<void> = aturKataSandi,
+): Promise<{ ok: true }> {
+  pastikanPeran(aktor, 'admin')
+  const masjidId = aktor?.masjidId ?? 1
+  const data = SkemaResetSandiPengurus.parse(input)
+
+  const [anggota] = await db
+    .select({ id: penggunaMasjid.id })
+    .from(penggunaMasjid)
+    .where(
+      and(
+        eq(penggunaMasjid.userId, data.userId),
+        eq(penggunaMasjid.masjidId, masjidId),
+      ),
+    )
+    .limit(1)
+  if (!anggota) throw new Error('Pengurus tidak ditemukan pada masjid ini')
+
+  const [target] = await db
+    .select({ peran: user.peran })
+    .from(user)
+    .where(eq(user.id, data.userId))
+    .limit(1)
+  if (!target) throw new Error('Pengurus tidak ditemukan pada masjid ini')
+
+  const m = await bacaMasjid(db, masjidId)
+  const jumlah = await hitungKeanggotaan(db, [data.userId])
+  const alasan = alasanTolakResetSandi({
+    aktorId: aktor?.id,
+    aktorOwnerGlobal: Boolean(aktor?.peran.includes('owner')),
+    targetId: data.userId,
+    targetOwnerGlobal: target.peran.includes('owner'),
+    ownerIdMasjid: m?.ownerId,
+    jumlahMasjidTarget: jumlah.get(data.userId) ?? 1,
+  })
+  if (alasan) throw new Error(alasan)
+
+  await aturSandi(data.userId, data.kataSandi)
+  console.warn('[pengurus] kata sandi pengurus diatur ulang', {
+    aktor: aktor?.id,
+    target: data.userId,
+    masjidId,
+  })
   return { ok: true }
 }

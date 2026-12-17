@@ -104,6 +104,12 @@ Kelola konten yang bergilir di panel kanan layar TV serta pita teks berjalan di 
 - **Suara & Pengingat:** aktifkan bunyi pengingat adzan/iqamah (`Mati`, `Bip`, atau `Nada`) serta pengumuman suara menjelang salat dan iqamah.
 - **Pengguna:** tambah akun pengurus baru (`admin`, `editor`, `bendahara`), ubah peran, atau nonaktifkan akun pengurus yang sudah tidak aktif.
 
+### Kata sandi pengurus
+
+- **Pengurus lupa sandi:** Admin/Owner membuka **Pengaturan → Pengurus**, menekan **Reset sandi** pada baris pengurus, lalu mengisi sandi baru dua kali (atau **Buat acak** lalu **Salin**). Sampaikan sandi baru langsung kepada yang bersangkutan; sesi lamanya otomatis dikeluarkan. Admin tidak dapat mereset sandi Owner, sandi sendiri, atau pengurus yang juga terdaftar di masjid lain (hanya Owner yang bisa).
+- **Ubah sandi sendiri:** kartu **Ubah kata sandi saya** di halaman Pengaturan (isi sandi saat ini, sandi baru, ulangi sandi baru). Perangkat lain akan dikeluarkan.
+- **Owner lupa sandi:** gunakan halaman `/pemulihan` dengan `PEMULIHAN_TOKEN` dari server.
+
 ---
 
 ## 11. Remote TV dari HP (`/remote`)
