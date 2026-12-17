@@ -1,0 +1,503 @@
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use std::path::PathBuf;
+use std::process::{Child, Command, Stdio};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use tauri::menu::{MenuBuilder, MenuItemBuilder};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{
+    AppHandle, Manager, PhysicalPosition, PhysicalSize, State, WebviewUrl, WebviewWindowBuilder,
+    WindowEvent,
+};
+use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_opener::OpenerExt;
+
+const CTL_PORT: u16 = 48921;
+
+struct AppState {
+    ctl_token: String,
+    dir_data: PathBuf,
+    daemon_child: Arc<Mutex<Option<Child>>>,
+    sedang_keluar: Arc<Mutex<bool>>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct StatusDesktop {
+    siap: bool,
+    galat: Option<String>,
+    port: u16,
+    url_lokal: String,
+    url_lan: Option<String>,
+    qr_remote_svg: Option<String>,
+    jumlah_layar: usize,
+    tv_terbuka: bool,
+    auto_start: bool,
+    auto_buka_tv_layar2: bool,
+    dir_data: String,
+    backup_terakhir: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct HasilBackup {
+    ok: bool,
+    pesan: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct InputOpsi {
+    auto_start: Option<bool>,
+    auto_buka_tv_layar2: Option<bool>,
+}
+
+fn buat_token_acak() -> String {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let pid = std::process::id();
+    format!("simasjid-{:x}-{:x}", nanos, pid)
+}
+
+fn temukan_path_sidecar_node(app: &AppHandle) -> PathBuf {
+    let nama_bin = if cfg!(target_os = "windows") {
+        "simasjid-node.exe"
+    } else {
+        "simasjid-node"
+    };
+
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(parent) = exe.parent() {
+            let kandidat = parent.join(nama_bin);
+            if kandidat.exists() {
+                return kandidat;
+            }
+        }
+    }
+
+    if let Ok(res_dir) = app.path().resource_dir() {
+        let kandidat = res_dir.join("binaries").join(nama_bin);
+        if kandidat.exists() {
+            return kandidat;
+        }
+    }
+
+    PathBuf::from(if cfg!(target_os = "windows") {
+        "node.exe"
+    } else {
+        "node"
+    })
+}
+
+fn temukan_direktori_runtime(app: &AppHandle) -> (PathBuf, PathBuf) {
+    if let Ok(res_dir) = app.path().resource_dir() {
+        let daemon_res = res_dir.join("resources").join("daemon").join("dist").join("daemon.js");
+        let server_res = res_dir.join("resources").join("app-server");
+        if daemon_res.exists() && server_res.exists() {
+            return (daemon_res, server_res);
+        }
+        let daemon_alt = res_dir.join("daemon").join("dist").join("daemon.js");
+        let server_alt = res_dir.join("app-server");
+        if daemon_alt.exists() && server_alt.exists() {
+            return (daemon_alt, server_alt);
+        }
+    }
+
+    let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let desktop_root = manifest.parent().unwrap_or(&manifest);
+    let daemon_dev = desktop_root.join("dist").join("daemon.js");
+    let server_dev = desktop_root.join("resources").join("app-server");
+    (daemon_dev, server_dev)
+}
+
+fn nyalakan_daemon(app: &AppHandle, dir_data: &PathBuf, token: &str) -> Option<Child> {
+    let node_bin = temukan_path_sidecar_node(app);
+    let (daemon_js, server_dir) = temukan_direktori_runtime(app);
+
+    let mut cmd = Command::new(&node_bin);
+    cmd.arg(&daemon_js)
+        .env("SIMASJID_DATA_DIR", dir_data)
+        .env("SIMASJID_SERVER_DIR", &server_dir)
+        .env("SIMASJID_CTL_PORT", CTL_PORT.to_string())
+        .env("SIMASJID_CTL_TOKEN", token)
+        .stdin(Stdio::null())
+        .stdout(Stdio::inherit())
+        .stderr(Stdio::inherit());
+
+    match cmd.spawn() {
+        Ok(child) => Some(child),
+        Err(err) => {
+            eprintln!("[tauri] Gagal menyalakan sidecar daemon ({:?}): {}", node_bin, err);
+            None
+        }
+    }
+}
+
+fn panggil_daemon_get(token: &str, path: &str) -> Result<Value, String> {
+    let url = format!("http://127.0.0.1:{}{}", CTL_PORT, path);
+    let resp = ureq::get(&url)
+        .set("Authorization", &format!("Bearer {}", token))
+        .timeout(Duration::from_secs(4))
+        .call()
+        .map_err(|e| e.to_string())?;
+    resp.into_json::<Value>().map_err(|e| e.to_string())
+}
+
+fn panggil_daemon_post(token: &str, path: &str, body: Value) -> Result<Value, String> {
+    let url = format!("http://127.0.0.1:{}{}", CTL_PORT, path);
+    let resp = ureq::post(&url)
+        .set("Authorization", &format!("Bearer {}", token))
+        .timeout(Duration::from_secs(30))
+        .send_json(body)
+        .map_err(|e| e.to_string())?;
+    resp.into_json::<Value>().map_err(|e| e.to_string())
+}
+
+fn kumpulkan_status(app: &AppHandle, state: &AppState) -> StatusDesktop {
+    let jumlah_layar = app
+        .available_monitors()
+        .map(|m| m.len())
+        .unwrap_or(1);
+    let tv_terbuka = app.get_webview_window("tv").is_some();
+
+    match panggil_daemon_get(&state.ctl_token, "/status") {
+        Ok(v) => StatusDesktop {
+            siap: v["siap"].as_bool().unwrap_or(false),
+            galat: v["galat"].as_str().map(|s| s.to_string()),
+            port: v["port"].as_u64().unwrap_or(3000) as u16,
+            url_lokal: v["urlLokal"]
+                .as_str()
+                .unwrap_or("http://127.0.0.1:3000")
+                .to_string(),
+            url_lan: v["urlLan"].as_str().map(|s| s.to_string()),
+            qr_remote_svg: v["qrRemoteSvg"].as_str().map(|s| s.to_string()),
+            jumlah_layar,
+            tv_terbuka,
+            auto_start: v["autoStart"].as_bool().unwrap_or(false),
+            auto_buka_tv_layar2: v["autoBukaTvLayar2"].as_bool().unwrap_or(false),
+            dir_data: v["dirData"]
+                .as_str()
+                .unwrap_or(&state.dir_data.to_string_lossy())
+                .to_string(),
+            backup_terakhir: v["backupTerakhir"].as_str().map(|s| s.to_string()),
+        },
+        Err(_) => StatusDesktop {
+            siap: false,
+            galat: None,
+            port: 3000,
+            url_lokal: "http://127.0.0.1:3000".to_string(),
+            url_lan: None,
+            qr_remote_svg: None,
+            jumlah_layar,
+            tv_terbuka,
+            auto_start: false,
+            auto_buka_tv_layar2: false,
+            dir_data: state.dir_data.to_string_lossy().to_string(),
+            backup_terakhir: None,
+        },
+    }
+}
+
+fn buka_jendela_tv_internal(app: &AppHandle, state: &AppState, layar_kedua: bool) -> bool {
+    if let Some(win) = app.get_webview_window("tv") {
+        let _ = win.show();
+        let _ = win.set_focus();
+        return true;
+    }
+
+    let status = kumpulkan_status(app, state);
+    if !status.siap {
+        return false;
+    }
+
+    let url_tv = match format!("{}/tv", status.url_lokal).parse() {
+        Ok(u) => WebviewUrl::External(u),
+        Err(_) => return false,
+    };
+
+    let monitors = app.available_monitors().unwrap_or_default();
+    let primary = app.primary_monitor().ok().flatten();
+    let target = if layar_kedua && monitors.len() > 1 {
+        let primary_pos = primary.as_ref().map(|m| *m.position());
+        monitors
+            .into_iter()
+            .find(|m| Some(*m.position()) != primary_pos)
+            .or(primary)
+    } else {
+        primary
+    };
+
+    let mut builder = WebviewWindowBuilder::new(app, "tv", url_tv)
+        .title("SiMasjid TV")
+        .decorations(!layar_kedua)
+        .fullscreen(layar_kedua);
+
+    if let Some(m) = target {
+        let pos: PhysicalPosition<i32> = *m.position();
+        let size: PhysicalSize<u32> = *m.size();
+        builder = builder
+            .position(pos.x as f64, pos.y as f64)
+            .inner_size(size.width as f64, size.height as f64);
+    }
+
+    builder.build().is_ok()
+}
+
+fn tutup_jendela_tv_internal(app: &AppHandle) {
+    if let Some(win) = app.get_webview_window("tv") {
+        let _ = win.close();
+    }
+}
+
+fn keluar_aman_internal(app: &AppHandle, state: &AppState) {
+    if let Ok(mut guard) = state.sedang_keluar.lock() {
+        if *guard {
+            return;
+        }
+        *guard = true;
+    }
+    tutup_jendela_tv_internal(app);
+    let _ = panggil_daemon_post(&state.ctl_token, "/shutdown", json!({}));
+    std::thread::sleep(Duration::from_millis(400));
+    if let Ok(mut guard) = state.daemon_child.lock() {
+        if let Some(mut child) = guard.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+    app.exit(0);
+}
+
+#[tauri::command]
+fn baca_status(app: AppHandle, state: State<'_, AppState>) -> StatusDesktop {
+    kumpulkan_status(&app, &state)
+}
+
+#[tauri::command]
+fn buka_admin(app: AppHandle, state: State<'_, AppState>) {
+    let status = kumpulkan_status(&app, &state);
+    let _ = app
+        .opener()
+        .open_url(format!("{}/admin", status.url_lokal), None::<&str>);
+}
+
+#[tauri::command]
+fn buka_tv(app: AppHandle, state: State<'_, AppState>, layar_kedua: bool) -> bool {
+    buka_jendela_tv_internal(&app, &state, layar_kedua)
+}
+
+#[tauri::command]
+fn tutup_tv(app: AppHandle) {
+    tutup_jendela_tv_internal(&app);
+}
+
+#[tauri::command]
+fn backup_sekarang(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    pilih_folder: bool,
+) -> HasilBackup {
+    let tujuan = if pilih_folder {
+        match app
+            .dialog()
+            .file()
+            .set_title("Pilih Folder / Flashdisk Tujuan Backup SiMasjid")
+            .blocking_pick_folder()
+        {
+            Some(path) => path.to_string(),
+            None => {
+                return HasilBackup {
+                    ok: false,
+                    pesan: "Backup dibatalkan.".to_string(),
+                }
+            }
+        }
+    } else {
+        String::new()
+    };
+
+    let body = if tujuan.is_empty() {
+        json!({})
+    } else {
+        json!({ "tujuan": tujuan })
+    };
+
+    match panggil_daemon_post(&state.ctl_token, "/backup", body) {
+        Ok(v) => HasilBackup {
+            ok: v["ok"].as_bool().unwrap_or(false),
+            pesan: v["pesan"]
+                .as_str()
+                .or_else(|| v["error"].as_str())
+                .unwrap_or("Backup selesai.")
+                .to_string(),
+        },
+        Err(err) => HasilBackup {
+            ok: false,
+            pesan: format!("Gagal menghubungi daemon backup: {}", err),
+        },
+    }
+}
+
+#[tauri::command]
+fn buka_folder_data(app: AppHandle, state: State<'_, AppState>) {
+    let _ = app
+        .opener()
+        .open_path(state.dir_data.to_string_lossy().to_string(), None::<&str>);
+}
+
+#[tauri::command]
+fn atur_opsi(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    opsi: InputOpsi,
+) -> StatusDesktop {
+    let _ = panggil_daemon_post(
+        &state.ctl_token,
+        "/opsi",
+        json!({
+            "autoStart": opsi.auto_start,
+            "autoBukaTvLayar2": opsi.auto_buka_tv_layar2,
+        }),
+    );
+    kumpulkan_status(&app, &state)
+}
+
+#[tauri::command]
+fn keluar_aman(app: AppHandle, state: State<'_, AppState>) {
+    keluar_aman_internal(&app, &state);
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .setup(|app| {
+            let dir_data = app
+                .path()
+                .app_data_dir()
+                .unwrap_or_else(|_| PathBuf::from(".simasjid-data"))
+                .join("simasjid-data");
+            let _ = std::fs::create_dir_all(&dir_data);
+
+            let token = buat_token_acak();
+            let child = nyalakan_daemon(app.handle(), &dir_data, &token);
+
+            app.manage(AppState {
+                ctl_token: token,
+                dir_data,
+                daemon_child: Arc::new(Mutex::new(child)),
+                sedang_keluar: Arc::new(Mutex::new(false)),
+            });
+
+            // System Tray menu
+            let item_dasbor = MenuItemBuilder::with_id("dasbor", "Tampilkan Dasbor").build(app)?;
+            let item_admin =
+                MenuItemBuilder::with_id("admin", "Buka Panel Admin (Browser)").build(app)?;
+            let item_tv = MenuItemBuilder::with_id("tv", "Buka Layar TV").build(app)?;
+            let item_tv2 =
+                MenuItemBuilder::with_id("tv2", "Buka Layar TV Monitor 2 (HDMI)").build(app)?;
+            let item_tutup_tv =
+                MenuItemBuilder::with_id("tutup_tv", "Tutup Layar TV").build(app)?;
+            let item_keluar =
+                MenuItemBuilder::with_id("keluar", "Keluar Aman (Tutup DB)").build(app)?;
+
+            let menu = MenuBuilder::new(app)
+                .item(&item_dasbor)
+                .separator()
+                .item(&item_admin)
+                .item(&item_tv)
+                .item(&item_tv2)
+                .item(&item_tutup_tv)
+                .separator()
+                .item(&item_keluar)
+                .build()?;
+
+            let mut tray_builder = TrayIconBuilder::new()
+                .menu(&menu)
+                .tooltip("SiMasjid Desktop (Server Lokal)")
+                .on_menu_event(|app, event| {
+                    let state = app.state::<AppState>();
+                    match event.id().as_ref() {
+                        "dasbor" => {
+                            if let Some(w) = app.get_webview_window("main") {
+                                let _ = w.show();
+                                let _ = w.set_focus();
+                            }
+                        }
+                        "admin" => {
+                            let s = kumpulkan_status(app, &state);
+                            let _ = app
+                                .opener()
+                                .open_url(format!("{}/admin", s.url_lokal), None::<&str>);
+                        }
+                        "tv" => {
+                            buka_jendela_tv_internal(app, &state, false);
+                        }
+                        "tv2" => {
+                            buka_jendela_tv_internal(app, &state, true);
+                        }
+                        "tutup_tv" => tutup_jendela_tv_internal(app),
+                        "keluar" => keluar_aman_internal(app, &state),
+                        _ => {}
+                    }
+                })
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        let app = tray.app_handle();
+                        if let Some(w) = app.get_webview_window("main") {
+                            let _ = w.show();
+                            let _ = w.set_focus();
+                        }
+                    }
+                });
+
+            if let Some(icon) = app.default_window_icon() {
+                tray_builder = tray_builder.icon(icon.clone());
+            }
+            let _ = tray_builder.build(app)?;
+
+            // Tutup jendela utama = sembunyikan ke tray agar server masjid tetap hidup 24/7
+            if let Some(main_win) = app.get_webview_window("main") {
+                let handle = app.handle().clone();
+                main_win.on_window_event(move |ev| {
+                    if let WindowEvent::CloseRequested { api, .. } = ev {
+                        let state = handle.state::<AppState>();
+                        let keluar = state
+                            .sedang_keluar
+                            .lock()
+                            .map(|g| *g)
+                            .unwrap_or(false);
+                        if !keluar {
+                            api.prevent_close();
+                            if let Some(w) = handle.get_webview_window("main") {
+                                let _ = w.hide();
+                            }
+                        }
+                    }
+                });
+            }
+
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            baca_status,
+            buka_admin,
+            buka_tv,
+            tutup_tv,
+            backup_sekarang,
+            buka_folder_data,
+            atur_opsi,
+            keluar_aman,
+        ])
+        .run(tauri::generate_context!())
+        .expect("Gagal menjalankan SiMasjid Desktop (Tauri)");
+}

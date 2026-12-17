@@ -1,0 +1,33 @@
+{
+  "name": "simasjid-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "SiMasjid Desktop Offline-First (Tauri v2 + Embedded PGlite + Next.js Standalone)",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build:ts": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "prepare:bundle": "npm run build:ts && node scripts/prepare-bundle.mjs",
+    "prepare:sidecar": "node scripts/download-node-sidecar.mjs",
+    "tauri": "tauri",
+    "dev": "npm run build:ts && tauri dev",
+    "build": "npm run prepare:bundle && npm run prepare:sidecar && tauri build"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@electric-sql/pglite-socket": "^0.3.3",
+    "drizzle-orm": "^0.45.4",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.5.0",
+    "@types/node": "^22.10.2",
+    "@types/qrcode": "^1.5.6",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

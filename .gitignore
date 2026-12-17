@@ -25,3 +25,10 @@ tsconfig.tsbuildinfo
 clients/node_modules
 clients/apps/*/dist
 clients/apps/*/android
+desktop/node_modules
+desktop/dist
+desktop/resources
+desktop/release
+desktop/src-tauri/target
+desktop/src-tauri/binaries
+desktop/src-tauri/gen
