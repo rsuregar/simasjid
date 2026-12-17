@@ -10,9 +10,9 @@ SiMasjid membedakan 3 peran pengguna agar pengelolaan aman dan jejak kas tetap j
 
 | Peran | Menu yang Dapat Diakses |
 |---|---|
-| **Admin Takmir** (`admin`) | Semua menu, termasuk Pengaturan Masjid, Manajemen Pengguna, Jadwal, dan Remote TV. |
-| **Editor Konten** (`editor`) | Beranda, Petugas Jumat, Agenda, Tayangan, Siaran, Pengumuman, Remote TV, dan Bantuan. |
-| **Bendahara** (`bendahara`) | Beranda, Kas, QRIS, dan Bantuan. |
+| **Admin Takmir** (`owner` / `admin`) | Semua menu, termasuk Pengaturan Masjid, Manajemen Pengguna, Jadwal, Inventaris, ZISWAF, Donasi, Kajian, dan Remote TV. |
+| **Editor Konten** (`editor`) | Beranda, Petugas (Jumat/Harian/Marbot/DKM), Agenda, Kajian & RSVP, Tayangan, Siaran, Pengumuman, Inventaris & Aset, Remote TV, dan Bantuan. |
+| **Bendahara** (`bendahara`) | Beranda, Kas (termasuk Cetak Mading & Ekspor CSV), QRIS, ZISWAF & Kurban, Program Donasi, dan Bantuan. |
 
 > Disarankan membuat akun terpisah untuk tiap pengurus agar riwayat pencatatan kas dan perubahan konten tercatat atas nama masing-masing.
 
@@ -21,8 +21,8 @@ SiMasjid membedakan 3 peran pengguna agar pengelolaan aman dan jejak kas tetap j
 ## 1. Beranda (`/admin`)
 
 Menampilkan ringkasan cepat kondisi masjid hari ini:
-- **Pratinjau Layar TV** secara langsung (`?pratinjau=1`) serta tautan cepat membuka layar penuh `/tv` dan `/remote`.
-- **Kartu Status** jadwal salat berikutnya, petugas Jumat pekan ini, jumlah agenda aktif, status pengumuman darurat (beserta tombol hentikan cepat), dan ringkasan kas bulan berjalan.
+- **Pratinjau Layar TV** secara langsung (`?pratinjau=1`), tombol **Cetak Poster QR Portal** (membuat poster A4 siap cetak berisi QR Portal Jamaah, Arsip Kajian & RSVP, serta Laporan Kas), serta tautan cepat membuka layar penuh `/tv` dan `/remote`.
+- **Kartu Status** jadwal salat berikutnya, petugas Jumat pekan ini, jumlah agenda aktif, status pengumuman darurat (beserta tombol hentikan cepat), pengingat perawatan & peminjaman inventaris, serta ringkasan kas bulan berjalan.
 
 ---
 
@@ -84,7 +84,8 @@ Kelola konten yang bergilir di panel kanan layar TV serta pita teks berjalan di 
 - **Prinsip Transparansi & Imutabilitas:** setiap transaksi masuk, keluar, atau pindah pos yang sudah dicatat **tidak dapat diubah atau dihapus**. Jika ada salah catat, gunakan tombol **Batalkan** dengan menuliskan alasan pembatalan — catatan asli tetap tersimpan sebagai jejak audit.
 - **Pos & Kategori:** kelola beberapa pos kas (mis. Kas Operasional, Kas Pembangunan, Kas Yatim) dan saldo awal (khusus Admin).
 - **Ekspor CSV (`/admin/kas/ekspor`):** unduh buku kas per bulan atau per pos dalam format CSV yang siap dibuka di Excel / Google Sheets.
-- **Transparansi Publik:** aktifkan sakelar **"Tampilkan kas di halaman publik & TV"** di Pengaturan jika ingin menampilkan ringkasan kas Jumat pada layar TV dan laporan publik di `/kas`.
+- **Cetak Laporan Kas Mading (`@media print`):** klik tombol **Cetak Mading** di halaman Kas untuk mencetak ringkasan kas bulanan 1 halaman A4 lengkap dengan kop masjid, 4 angka ringkasan, tabel saldo per pos, dan kolom tanda tangan Ketua DKM & Bendahara — tanpa menampilkan nama donatur (_zero-PII_).
+- **Transparansi Publik:** aktifkan sakelar **"Tampilkan kas di halaman publik & TV"** di Pengaturan jika ingin menampilkan ringkasan kas Jumat pada layar TV dan laporan publik di `/kas` (atau `/m/[slug]/kas`).
 
 ---
 
@@ -106,6 +107,45 @@ Kelola konten yang bergilir di panel kanan layar TV serta pita teks berjalan di 
 
 ## 11. Remote TV dari HP (`/remote`)
 
-- Pengurus (`admin` atau `editor`) dapat membuka **`https://<domain-masjid>/remote`** di browser HP lalu memilih **Add to Home Screen** (atau memasang APK **SiMasjid Remote**).
-- **Pasangkan TV:** masukkan kode 6 karakter dari Aplikasi Android TV (atau pindai QR code).
-- **Kendali yang tersedia:** putar/jeda/ganti surat murottal, atur volume & bisu TV, kirim/hentikan pengumuman darurat cepat, sinkron paksa / muat ulang TV, dan cek status online/offline TV.
+- Pengurus (`owner`, `admin`, atau `editor`) dapat membuka **`https://<domain-masjid>/remote`** di browser HP lalu memilih **Add to Home Screen** (atau memasang APK **SiMasjid Remote**).
+- **Pemilih Masjid Aktif (_Masjid Switcher_):** bila akun pengurus mengelola lebih dari satu masjid, pilih masjid tujuan langsung di header Remote.
+- **Pasangkan TV:** masukkan kode 6 karakter dari Aplikasi Android TV (atau pindai QR code). Di APK Android pada jaringan Wi-Fi masjid yang sama, perangkat TV juga terdeteksi otomatis melalui **LAN Direct**.
+- **Kendali yang tersedia:** putar/jeda/ganti surat murottal, atur volume & bisu TV, pilih preset & durasi pengumuman darurat cepat, ganti tema TV seketika, sinkron paksa / muat ulang TV, dan cek status online/offline TV.
+- **Tab Konten & Tema Lengkap:** kelola tema & foto latar masjid (dengan pratinjau thumbnail), _running text_, petugas Khutbah Jumat, agenda (tambah & edit cepat), poster/tayangan (unggah gambar, pratinjau thumbnail, edit cepat, sakelar sorot), serta siaran murottal/YouTube langsung dari HP.
+
+---
+
+## 12. Inventaris, Aset, & Wakaf Publik (`/admin/inventaris`)
+
+- Catat katalog barang/aset masjid beserta foto, kategori, kondisi, dan status wakaf.
+- Kelola **peminjaman inventaris warga** (dengan tenggat kembali) dan **jadwal perawatan berkala** (peringatan otomatis tampil di Beranda Admin saat jatuh tempo).
+- **Wakaf Publik:** aktifkan sakelar **Tampilkan aset wakaf di portal publik** agar jamaah dapat melihat daftar aset wakaf masjid secara transparan di portal tanpa menampilkan data pribadi peminjam (_zero-PII_).
+
+---
+
+## 13. ZISWAF & Kurban (`/admin/ziswaf`)
+
+- **Buku Zakat (_Void-Only_):** catat zakat fitrah (beras dalam presisi gram maupun uang) serta zakat mal/infak/fidyah. Transaksi hanya bisa dibatalkan beralasan untuk menjaga jejak audit.
+- **Cetak Kuitansi Zakat (`ZKT-xxxx`):** setiap penerimaan zakat dapat dicetak langsung sebagai bukti resmi untuk muzakki.
+- **Manajemen Kurban & Kupon Daging (`KBN-xx-xxx`):** kelola kelompok patungan sapi (maks. 7 peserta) atau kambing, distribusi daging mustahik, dan cetak lembar kupon pengambilan daging.
+- **Privasi TV:** slide ZISWAF & Kurban di layar TV hanya menampilkan total agregat tanpa nama muzakki atau mustahik.
+
+---
+
+## 14. Petugas Harian, Piket Marbot, & Pengurus DKM (`/admin/petugas`)
+
+- Selain jadwal petugas Jumat, kelola **Imam & Muadzin salat 5 waktu** (otomatis tampil di kartu harian), **jadwal piket marbot** (privat internal pengurus), serta **struktur pengurus DKM** yang tampil rapi di portal publik.
+
+---
+
+## 15. Program Donasi & Progres Pembangunan (`/admin/donasi`)
+
+- Buat kampanye donasi khusus (mis. renovasi tempat wudhu, pengadaan karpet) yang terhubung ke salah satu Pos Kas atau nominal manual.
+- Progres capaian target tampil sebagai bilah kemajuan di portal publik serta dapat disorot di layar penuh TV.
+
+---
+
+## 16. Arsip Kajian & RSVP Jamaah (`/admin/kajian`, `/kajian`)
+
+- Catat seri kajian rutin/tematik lengkap dengan pemateri, tautan rekaman/materi, dan kuota kehadiran.
+- Jamaah dapat mendaftar **RSVP** langsung melalui halaman publik `/kajian` (atau `/m/[slug]/kajian`) tanpa perlu membuat akun, sementara daftar peserta tetap bersifat privat di panel admin.

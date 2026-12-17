@@ -205,6 +205,32 @@ export function BerandaPublikView({
               </div>
             </div>
           </div>
+
+          <nav
+            aria-label="Pintasan cepat portal seluler"
+            className="flex items-center gap-2 overflow-x-auto pb-4 sm:hidden"
+          >
+            <Link
+              href={kajianHref}
+              className="inline-flex min-h-10 shrink-0 items-center rounded-full border border-sidebar-border bg-[#153527] px-3.5 text-xs font-semibold text-sidebar-foreground transition-colors hover:border-brass/60 hover:text-white"
+            >
+              Kajian &amp; Acara
+            </Link>
+            {kas !== null && (
+              <Link
+                href={kasHref}
+                className="inline-flex min-h-10 shrink-0 items-center rounded-full border border-sidebar-border bg-[#153527] px-3.5 text-xs font-semibold text-sidebar-foreground transition-colors hover:border-brass/60 hover:text-white"
+              >
+                Laporan kas
+              </Link>
+            )}
+            <Link
+              href={tvHref}
+              className="inline-flex min-h-10 shrink-0 items-center rounded-full border border-sidebar-border bg-[#153527] px-3.5 text-xs font-semibold text-[#E8C476] transition-colors hover:border-brass/60 hover:text-white"
+            >
+              Layar TV
+            </Link>
+          </nav>
         </div>
       </header>
 
@@ -552,7 +578,10 @@ export function BerandaPublikView({
             </div>
             <div className="grid gap-4 md:grid-cols-2">
               {programDonasi.map((prog) => (
-                <Card key={prog.id} className="overflow-hidden border-primary/30">
+                <Card
+                  key={prog.id}
+                  className="overflow-hidden border-primary/30"
+                >
                   <CardContent className="grid gap-4 pt-5">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 space-y-1">

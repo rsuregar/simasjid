@@ -14,6 +14,7 @@ import { formatHijriah, formatTanggalPanjang } from '#/lib/waktu/hijriah'
 import { hariDiZona, jamDiZona, tanggalDiZona } from '#/lib/waktu/zona'
 import { BarisJadwal } from './BarisJadwal'
 import { BilahProgres } from './BilahProgres'
+import { hitungInfoRamadanTv } from './info-ramadan'
 import { JamBesar } from './JamBesar'
 import { PanelInfo } from './PanelInfo'
 import type { InfoMurottal } from './PanelInfo'
@@ -77,6 +78,9 @@ export function LayarNormal({
   )
   const punyaTicker =
     Boolean(dukaTicker?.trim()) || snapshot.pengaturan.runningText.trim() !== ''
+  const infoRamadan = ramadan
+    ? hitungInfoRamadanTv(hariIni, besok, nowMs, zona)
+    : null
 
   const TagJudul = sebagaiPratinjau ? 'p' : 'h1'
 
@@ -128,6 +132,24 @@ export function LayarNormal({
             </span>
           </p>
           <BilahProgres progres={progres} t={t} width={900} height={12} />
+          {infoRamadan && (
+            <div
+              data-testid="lencana-ramadan-tv"
+              className="mt-1 inline-flex w-fit items-center gap-4 rounded-2xl border px-5 py-2.5 text-[24px] leading-none font-semibold"
+              style={{
+                borderColor: `${t.accent}80`,
+                backgroundColor: `${t.accent}18`,
+                color: t.text,
+              }}
+            >
+              <span style={{ color: t.accent }}>
+                Ramadan · {infoRamadan.label} ({infoRamadan.jam})
+              </span>
+              <span className="font-extrabold tabular-nums">
+                {infoRamadan.sisa}
+              </span>
+            </div>
+          )}
         </section>
 
         <PanelInfo

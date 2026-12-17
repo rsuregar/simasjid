@@ -1,5 +1,6 @@
 import { db } from '#/lib/db/client'
 import { muatHalamanKas } from '#/lib/kas/baca'
+import { bacaMasjid } from '#/lib/masjid/repo'
 import { wajibPeranAtauRedirect } from '../akses'
 import { KasClient } from './KasClient'
 
@@ -38,15 +39,20 @@ export default async function KasAdminPage({
 
   const posTerpilih = parseIdOpsional(params.posId)
   const kategoriTerpilih = parseIdOpsional(params.kategoriId)
-  const data = await muatData(pengguna, {
-    bulan: params.bulan,
-    posId: posTerpilih,
-    kategoriId: kategoriTerpilih,
-  })
+  const [data, masjid] = await Promise.all([
+    muatData(pengguna, {
+      bulan: params.bulan,
+      posId: posTerpilih,
+      kategoriId: kategoriTerpilih,
+    }),
+    bacaMasjid(db, sesi.masjidId),
+  ])
 
   return (
     <KasClient
       data={data}
+      namaMasjid={masjid?.nama ?? 'Masjid'}
+      alamatMasjid={masjid?.alamat ?? undefined}
       bisaUbahSaldoAwal={peran.includes('admin') || peran.includes('owner')}
       posTerpilih={posTerpilih}
       kategoriTerpilih={kategoriTerpilih}

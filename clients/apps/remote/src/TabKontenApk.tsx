@@ -36,6 +36,7 @@ type RingkasanKontenApk = {
     id: number
     jenis: 'teks' | 'poster' | 'ayat' | 'doa'
     judul: string
+    isi: string | null
     gambarUrl: string | null
     sorot: boolean
     aktif: boolean
@@ -74,12 +75,14 @@ function gabungTanggalJam(tanggal: string, jam: string): string {
 export function TabKontenApk({
   serverUrl,
   token,
+  masjidId = null,
   onPesan,
   onGalat,
   onSegarkan,
 }: {
   serverUrl: string
   token: string
+  masjidId?: number | null
   onPesan: (msg: string) => void
   onGalat: (msg: string) => void
   onSegarkan: () => void
@@ -96,10 +99,14 @@ export function TabKontenApk({
   const [kasSorotan, setKasSorotan] = useState(false)
   const [terjemahMurottal, setTerjemahMurottal] = useState(false)
   const [karouselMurottal, setKarouselMurottal] = useState(true)
-  const [bunyiPengingat, setBunyiPengingat] = useState<'mati' | 'bip' | 'nada'>('mati')
+  const [bunyiPengingat, setBunyiPengingat] = useState<'mati' | 'bip' | 'nada'>(
+    'mati',
+  )
   const [suaraPengumuman, setSuaraPengumuman] = useState(false)
   const [runningText, setRunningText] = useState('')
-  const [kecepatanTicker, setKecepatanTicker] = useState<'lambat' | 'sedang' | 'cepat'>('sedang')
+  const [kecepatanTicker, setKecepatanTicker] = useState<
+    'lambat' | 'sedang' | 'cepat'
+  >('sedang')
 
   // Petugas Jumat
   const [jumatTanggal, setJumatTanggal] = useState('')
@@ -108,7 +115,8 @@ export function TabKontenApk({
   const [muadzin, setMuadzin] = useState('')
   const [temaKhutbah, setTemaKhutbah] = useState('')
 
-  // Agenda
+  // Agenda (+ edit inline)
+  const [agEditId, setAgEditId] = useState<number | null>(null)
   const [agJudul, setAgJudul] = useState('')
   const [agTanggal, setAgTanggal] = useState('')
   const [agJam, setAgJam] = useState('19:30')
@@ -116,7 +124,8 @@ export function TabKontenApk({
   const [agTempat, setAgTempat] = useState('Ruang Utama')
   const [agMingguan, setAgMingguan] = useState(false)
 
-  // Poster / Tayangan
+  // Poster / Tayangan (+ edit inline)
+  const [tayEditId, setTayEditId] = useState<number | null>(null)
   const [tayJenis, setTayJenis] = useState<'poster' | 'teks'>('poster')
   const [tayJudul, setTayJudul] = useState('')
   const [tayIsi, setTayIsi] = useState('')
@@ -129,7 +138,9 @@ export function TabKontenApk({
   const [siarTanggal, setSiarTanggal] = useState('')
   const [siarMulai, setSiarMulai] = useState('17:30')
   const [siarSelesai, setSiarSelesai] = useState('18:10')
-  const [siarBerulang, setSiarBerulang] = useState<'tidak' | 'harian' | 'mingguan'>('harian')
+  const [siarBerulang, setSiarBerulang] = useState<
+    'tidak' | 'harian' | 'mingguan'
+  >('harian')
   const [siarQari, setSiarQari] = useState('05')
   const [siarSurat, setSiarSurat] = useState('18')
   const [siarUrlYoutube, setSiarUrlYoutube] = useState('')
@@ -137,8 +148,16 @@ export function TabKontenApk({
   const [siarLive, setSiarLive] = useState(false)
 
   const authHeader = useCallback((): Record<string, string> => {
-    return token ? { Authorization: `Bearer ${token}` } : {}
-  }, [token])
+    return {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(masjidId ? { 'X-Masjid-Id': String(masjidId) } : {}),
+    }
+  }, [token, masjidId])
+
+  const urlPenuhGambar = (url: string) =>
+    /^https?:\/\//i.test(url)
+      ? url
+      : `${serverUrl}${url.startsWith('/') ? '' : '/'}${url}`
 
   const muatKonten = useCallback(async () => {
     setMemuat(true)
@@ -162,7 +181,9 @@ export function TabKontenApk({
       setKecepatanTicker(d.kecepatanTicker)
 
       setJumatTanggal((prev) => prev || d.jumatBerikutnya)
-      const terdekat = d.petugasJumat.find((p) => p.tanggal === d.jumatBerikutnya)
+      const terdekat = d.petugasJumat.find(
+        (p) => p.tanggal === d.jumatBerikutnya,
+      )
       if (terdekat) {
         setKhatib(terdekat.khatib)
         setImam(terdekat.imam)
@@ -248,7 +269,13 @@ export function TabKontenApk({
 
   return (
     <div className="r-card">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+        }}
+      >
         <strong>Konten &amp; Tema TV</strong>
         <button
           type="button"
@@ -261,7 +288,9 @@ export function TabKontenApk({
         </button>
       </div>
 
-      <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4 }}>
+      <div
+        style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4 }}
+      >
         {(
           [
             ['tema', 'Tema & Teks'],
@@ -276,7 +305,12 @@ export function TabKontenApk({
             type="button"
             onClick={() => setSub(id)}
             className={`r-btn ${sub === id ? 'r-btn-accent' : 'r-btn-ghost'}`}
-            style={{ minHeight: 38, padding: '6px 12px', fontSize: 12, whiteSpace: 'nowrap' }}
+            style={{
+              minHeight: 38,
+              padding: '6px 12px',
+              fontSize: 12,
+              whiteSpace: 'nowrap',
+            }}
           >
             {label}
           </button>
@@ -285,7 +319,13 @@ export function TabKontenApk({
 
       {sub === 'tema' && (
         <div style={{ display: 'grid', gap: 10 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(3, 1fr)',
+              gap: 6,
+            }}
+          >
             {DAFTAR_TEMA.map((t) => (
               <button
                 key={t.id}
@@ -314,14 +354,33 @@ export function TabKontenApk({
                 }}
               />
               {fotoLatarUrl && (
-                <div className="r-muted" style={{ fontSize: 11 }}>
-                  Foto: {fotoLatarUrl}
+                <div style={{ display: 'grid', gap: 4 }}>
+                  <img
+                    src={urlPenuhGambar(fotoLatarUrl)}
+                    alt="Pratinjau foto latar"
+                    style={{
+                      width: '100%',
+                      maxHeight: 140,
+                      objectFit: 'cover',
+                      borderRadius: 10,
+                      border: '1px solid #274B3B',
+                    }}
+                  />
+                  <div className="r-muted" style={{ fontSize: 11 }}>
+                    Foto: {fotoLatarUrl}
+                  </div>
                 </div>
               )}
             </div>
           )}
 
-          <label style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+          <label
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              fontSize: 13,
+            }}
+          >
             <span>Sorotan kas layar penuh</span>
             <input
               type="checkbox"
@@ -329,7 +388,13 @@ export function TabKontenApk({
               onChange={(e) => setKasSorotan(e.target.checked)}
             />
           </label>
-          <label style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+          <label
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              fontSize: 13,
+            }}
+          >
             <span>Terjemahan ayat murottal</span>
             <input
               type="checkbox"
@@ -337,7 +402,13 @@ export function TabKontenApk({
               onChange={(e) => setTerjemahMurottal(e.target.checked)}
             />
           </label>
-          <label style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+          <label
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              fontSize: 13,
+            }}
+          >
             <span>Putar karousel saat murottal</span>
             <input
               type="checkbox"
@@ -345,7 +416,13 @@ export function TabKontenApk({
               onChange={(e) => setKarouselMurottal(e.target.checked)}
             />
           </label>
-          <label style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+          <label
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              fontSize: 13,
+            }}
+          >
             <span>Suara pengumuman (adzan/iqamah)</span>
             <input
               type="checkbox"
@@ -394,7 +471,12 @@ export function TabKontenApk({
                 kecepatanTicker,
               })
             }}
-            style={{ display: 'grid', gap: 8, paddingTop: 8, borderTop: '1px solid #274B3B' }}
+            style={{
+              display: 'grid',
+              gap: 8,
+              paddingTop: 8,
+              borderTop: '1px solid #274B3B',
+            }}
           >
             <strong style={{ fontSize: 13 }}>Running Text TV</strong>
             <textarea
@@ -481,7 +563,11 @@ export function TabKontenApk({
               onChange={(e) => setTemaKhutbah(e.target.value)}
               className="r-input"
             />
-            <button type="submit" disabled={menyimpan} className="r-btn r-btn-accent">
+            <button
+              type="submit"
+              disabled={menyimpan}
+              className="r-btn r-btn-accent"
+            >
               Simpan Petugas Jumat
             </button>
           </form>
@@ -531,6 +617,7 @@ export function TabKontenApk({
               const ok = await kirimAksi({
                 aksi: 'simpan_agenda',
                 data: {
+                  ...(agEditId ? { id: agEditId } : {}),
                   judul: agJudul,
                   mulai: gabungTanggalJam(agTanggal, agJam),
                   selesai: null,
@@ -541,6 +628,7 @@ export function TabKontenApk({
                 },
               })
               if (ok) {
+                setAgEditId(null)
                 setAgJudul('')
                 setAgPemateri('')
               }
@@ -555,7 +643,13 @@ export function TabKontenApk({
               onChange={(e) => setAgJudul(e.target.value)}
               className="r-input"
             />
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: 6,
+              }}
+            >
               <input
                 type="date"
                 required
@@ -593,9 +687,29 @@ export function TabKontenApk({
               />
               <span>Ulangi mingguan</span>
             </label>
-            <button type="submit" disabled={menyimpan} className="r-btn r-btn-accent">
-              Tambah Agenda TV
-            </button>
+            <div style={{ display: 'flex', gap: 6 }}>
+              {agEditId && (
+                <button
+                  type="button"
+                  className="r-btn r-btn-ghost"
+                  onClick={() => {
+                    setAgEditId(null)
+                    setAgJudul('')
+                    setAgPemateri('')
+                  }}
+                >
+                  Batal
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={menyimpan}
+                className="r-btn r-btn-accent"
+                style={{ flex: 1 }}
+              >
+                {agEditId ? 'Simpan Perubahan' : 'Tambah Agenda TV'}
+              </button>
+            </div>
           </form>
 
           {data?.agenda.map((a) => (
@@ -618,14 +732,38 @@ export function TabKontenApk({
                   {a.pemateri ? ` · ${a.pemateri}` : ''}
                 </div>
               </div>
-              <button
-                type="button"
-                className="r-btn r-btn-danger"
-                style={{ minHeight: 34, padding: '4px 10px', fontSize: 11 }}
-                onClick={() => void kirimAksi({ aksi: 'hapus_agenda', id: a.id })}
-              >
-                Hapus
-              </button>
+              <div style={{ display: 'flex', gap: 4 }}>
+                <button
+                  type="button"
+                  className="r-btn r-btn-ghost"
+                  style={{ minHeight: 34, padding: '4px 10px', fontSize: 11 }}
+                  onClick={() => {
+                    const d = new Date(a.mulai)
+                    const pad = (n: number) => String(n).padStart(2, '0')
+                    setAgEditId(a.id)
+                    setAgJudul(a.judul)
+                    setAgTanggal(
+                      `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+                    )
+                    setAgJam(`${pad(d.getHours())}:${pad(d.getMinutes())}`)
+                    setAgPemateri(a.pemateri ?? '')
+                    setAgTempat(a.tempat ?? '')
+                    setAgMingguan(a.berulang === 'mingguan')
+                  }}
+                >
+                  Ubah
+                </button>
+                <button
+                  type="button"
+                  className="r-btn r-btn-danger"
+                  style={{ minHeight: 34, padding: '4px 10px', fontSize: 11 }}
+                  onClick={() =>
+                    void kirimAksi({ aksi: 'hapus_agenda', id: a.id })
+                  }
+                >
+                  Hapus
+                </button>
+              </div>
             </div>
           ))}
         </div>
@@ -639,6 +777,7 @@ export function TabKontenApk({
               const ok = await kirimAksi({
                 aksi: 'simpan_tayangan',
                 data: {
+                  ...(tayEditId ? { id: tayEditId } : {}),
                   jenis: tayJenis,
                   judul: tayJudul,
                   isi: tayJenis === 'teks' ? tayIsi : tayIsi || null,
@@ -651,6 +790,7 @@ export function TabKontenApk({
                 },
               })
               if (ok) {
+                setTayEditId(null)
                 setTayJudul('')
                 setTayIsi('')
                 setTayGambarUrl('')
@@ -700,8 +840,22 @@ export function TabKontenApk({
                   }}
                 />
                 {tayGambarUrl && (
-                  <div className="r-muted" style={{ fontSize: 11 }}>
-                    Terunggah: {tayGambarUrl}
+                  <div style={{ display: 'grid', gap: 4 }}>
+                    <img
+                      src={urlPenuhGambar(tayGambarUrl)}
+                      alt="Pratinjau poster"
+                      style={{
+                        width: '100%',
+                        maxHeight: 140,
+                        objectFit: 'contain',
+                        borderRadius: 10,
+                        border: '1px solid #274B3B',
+                        background: 'rgba(0,0,0,0.2)',
+                      }}
+                    />
+                    <div className="r-muted" style={{ fontSize: 11 }}>
+                      Terunggah: {tayGambarUrl}
+                    </div>
                   </div>
                 )}
                 <label style={{ display: 'flex', gap: 8, fontSize: 13 }}>
@@ -725,13 +879,35 @@ export function TabKontenApk({
                 style={{ padding: 10 }}
               />
             )}
-            <button
-              type="submit"
-              disabled={menyimpan || mengunggah || (tayJenis === 'poster' && !tayGambarUrl)}
-              className="r-btn r-btn-accent"
-            >
-              Tambah ke Layar TV
-            </button>
+            <div style={{ display: 'flex', gap: 6 }}>
+              {tayEditId && (
+                <button
+                  type="button"
+                  className="r-btn r-btn-ghost"
+                  onClick={() => {
+                    setTayEditId(null)
+                    setTayJudul('')
+                    setTayIsi('')
+                    setTayGambarUrl('')
+                    setTaySorot(false)
+                  }}
+                >
+                  Batal
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={
+                  menyimpan ||
+                  mengunggah ||
+                  (tayJenis === 'poster' && !tayGambarUrl)
+                }
+                className="r-btn r-btn-accent"
+                style={{ flex: 1 }}
+              >
+                {tayEditId ? 'Simpan Perubahan' : 'Tambah ke Layar TV'}
+              </button>
+            </div>
           </form>
 
           {data?.tayangan.map((t) => (
@@ -748,7 +924,20 @@ export function TabKontenApk({
                 border: '1px solid #274B3B',
               }}
             >
-              <div style={{ fontSize: 12 }}>
+              {t.jenis === 'poster' && t.gambarUrl && (
+                <img
+                  src={urlPenuhGambar(t.gambarUrl)}
+                  alt={t.judul}
+                  style={{
+                    width: 40,
+                    height: 40,
+                    objectFit: 'cover',
+                    borderRadius: 6,
+                    border: '1px solid #274B3B',
+                  }}
+                />
+              )}
+              <div style={{ fontSize: 12, flex: 1 }}>
                 <strong>{t.judul}</strong>
                 <div className="r-muted">
                   {t.jenis} · {t.aktif ? 'Aktif' : 'Nonaktif'}
@@ -756,6 +945,23 @@ export function TabKontenApk({
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 4 }}>
+                {(t.jenis === 'poster' || t.jenis === 'teks') && (
+                  <button
+                    type="button"
+                    className="r-btn r-btn-ghost"
+                    style={{ minHeight: 34, padding: '4px 8px', fontSize: 11 }}
+                    onClick={() => {
+                      setTayEditId(t.id)
+                      setTayJenis(t.jenis === 'poster' ? 'poster' : 'teks')
+                      setTayJudul(t.judul)
+                      setTayIsi(t.isi ?? '')
+                      setTayGambarUrl(t.gambarUrl ?? '')
+                      setTaySorot(t.sorot)
+                    }}
+                  >
+                    Ubah
+                  </button>
+                )}
                 {t.jenis === 'poster' && (
                   <button
                     type="button"
@@ -866,7 +1072,13 @@ export function TabKontenApk({
               className="r-input"
             />
             {siarJenis === 'murottal' ? (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 110px', gap: 6 }}>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 110px',
+                  gap: 6,
+                }}
+              >
                 <select
                   value={siarQari}
                   onChange={(e) => setSiarQari(e.target.value)}
@@ -916,7 +1128,13 @@ export function TabKontenApk({
                 </label>
               </div>
             )}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6 }}>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr 1fr',
+                gap: 6,
+              }}
+            >
               <input
                 type="date"
                 required
@@ -942,7 +1160,9 @@ export function TabKontenApk({
             <select
               value={siarBerulang}
               onChange={(e) =>
-                setSiarBerulang(e.target.value as 'tidak' | 'harian' | 'mingguan')
+                setSiarBerulang(
+                  e.target.value as 'tidak' | 'harian' | 'mingguan',
+                )
               }
               className="r-input"
             >
@@ -950,7 +1170,11 @@ export function TabKontenApk({
               <option value="harian">Setiap hari</option>
               <option value="mingguan">Setiap pekan</option>
             </select>
-            <button type="submit" disabled={menyimpan} className="r-btn r-btn-accent">
+            <button
+              type="submit"
+              disabled={menyimpan}
+              className="r-btn r-btn-accent"
+            >
               Simpan Jadwal Siaran
             </button>
           </form>

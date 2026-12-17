@@ -44,7 +44,7 @@ export function headerCorsRemote(
     'Access-Control-Allow-Credentials': 'true',
     'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
     'Access-Control-Allow-Headers':
-      'Content-Type, Authorization, X-Pairing-Secret, If-None-Match',
+      'Content-Type, Authorization, X-Pairing-Secret, If-None-Match, X-Masjid-Id',
     'Access-Control-Expose-Headers': 'ETag, set-auth-token',
     Vary: 'Origin',
   }

@@ -56,6 +56,7 @@ import {
   zonaAtauBawaan,
 } from './format'
 import type { RuteAdmin } from './AdminShell'
+import { PosterQrPortal } from '#/components/admin/PosterQrPortal'
 import { TombolHentikanPengumuman } from './TombolHentikanPengumuman'
 
 export const dynamic = 'force-dynamic'
@@ -301,8 +302,7 @@ export default async function BerandaAdminPage({
     bolehKelolaKas,
   )
 
-  const urlTv =
-    masjid && masjid.id !== 1 ? `/tv/${masjid.slug}` : '/tv'
+  const urlTv = masjid && masjid.id !== 1 ? `/tv/${masjid.slug}` : '/tv'
   const urlTvPratinjau =
     masjid && masjid.id !== 1
       ? `/tv/${masjid.slug}?pratinjau=1`
@@ -341,6 +341,12 @@ export default async function BerandaAdminPage({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <PosterQrPortal
+            namaMasjid={masjid?.nama ?? 'SiMasjid'}
+            alamatMasjid={masjid?.alamat ?? undefined}
+            slugMasjid={masjid && masjid.id !== 1 ? masjid.slug : undefined}
+            tampilkanKasPublik={Boolean(masjid?.tampilkanKasPublik ?? true)}
+          />
           <Button asChild variant="outline" className="min-h-11">
             <a href={urlTv} target="_blank" rel="noopener noreferrer">
               <ExternalLink className="size-4" aria-hidden="true" />

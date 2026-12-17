@@ -119,6 +119,20 @@ describe('Komponen publik', () => {
     expect(
       screen.getByRole('link', { name: 'Lihat laporan lengkap' }),
     ).toHaveAttribute('href', '/kas')
+    const mobileNav = within(
+      screen.getByRole('navigation', { name: 'Pintasan cepat portal seluler' }),
+    )
+    expect(
+      mobileNav.getByRole('link', { name: 'Kajian & Acara' }),
+    ).toHaveAttribute('href', '/kajian')
+    expect(
+      mobileNav.getByRole('link', { name: 'Laporan kas' }),
+    ).toHaveAttribute('href', '/kas')
+    expect(mobileNav.getByRole('link', { name: 'Layar TV' })).toHaveAttribute(
+      'href',
+      '/tv',
+    )
+
     const footer = within(screen.getByRole('contentinfo'))
     expect(footer.getByRole('link', { name: 'Layar TV' })).toHaveAttribute(
       'href',
@@ -214,6 +228,20 @@ describe('Komponen publik', () => {
       '/m/masjid-al-falah/kas',
     )
     expect(nav.getByRole('link', { name: 'Layar TV' })).toHaveAttribute(
+      'href',
+      '/tv/masjid-al-falah',
+    )
+
+    const mobileNav = within(
+      screen.getByRole('navigation', { name: 'Pintasan cepat portal seluler' }),
+    )
+    expect(
+      mobileNav.getByRole('link', { name: 'Kajian & Acara' }),
+    ).toHaveAttribute('href', '/m/masjid-al-falah/kajian')
+    expect(
+      mobileNav.getByRole('link', { name: 'Laporan kas' }),
+    ).toHaveAttribute('href', '/m/masjid-al-falah/kas')
+    expect(mobileNav.getByRole('link', { name: 'Layar TV' })).toHaveAttribute(
       'href',
       '/tv/masjid-al-falah',
     )

@@ -5,6 +5,7 @@ import {
   ImagePlus,
   MonitorPlay,
   Palette,
+  Pencil,
   Radio,
   RefreshCw,
   Sparkles,
@@ -47,10 +48,12 @@ function gabungTanggalJamLokal(tanggal: string, jam: string): string {
 export function TabKontenRemote({
   modeGelap,
   online,
+  masjidId = null,
   onStatus,
 }: {
   modeGelap: boolean
   online: boolean
+  masjidId?: number | null
   onStatus: (status: { jenis: 'info' | 'ok' | 'galat'; teks: string }) => void
 }) {
   const [sub, setSub] = useState<SubTabKonten>('tema')
@@ -81,7 +84,8 @@ export function TabKontenRemote({
   const [muadzin, setMuadzin] = useState('')
   const [temaKhutbah, setTemaKhutbah] = useState('')
 
-  // State Agenda cepat
+  // State Agenda cepat (+ edit inline)
+  const [agEditId, setAgEditId] = useState<number | null>(null)
   const [agJudul, setAgJudul] = useState('')
   const [agTanggal, setAgTanggal] = useState('')
   const [agJam, setAgJam] = useState('19:30')
@@ -89,7 +93,8 @@ export function TabKontenRemote({
   const [agTempat, setAgTempat] = useState('Ruang Utama')
   const [agMingguan, setAgMingguan] = useState(false)
 
-  // State Tayangan & Poster
+  // State Tayangan & Poster (+ edit inline)
+  const [tayEditId, setTayEditId] = useState<number | null>(null)
   const [tayJenis, setTayJenis] = useState<'poster' | 'teks'>('poster')
   const [tayJudul, setTayJudul] = useState('')
   const [tayIsi, setTayIsi] = useState('')
@@ -97,9 +102,7 @@ export function TabKontenRemote({
   const [taySorot, setTaySorot] = useState(false)
 
   // State Siaran cepat
-  const [siarJenis, setSiarJenis] = useState<'murottal' | 'youtube'>(
-    'murottal',
-  )
+  const [siarJenis, setSiarJenis] = useState<'murottal' | 'youtube'>('murottal')
   const [siarJudul, setSiarJudul] = useState('')
   const [siarTanggal, setSiarTanggal] = useState('')
   const [siarMulai, setSiarMulai] = useState('17:30')
@@ -113,10 +116,21 @@ export function TabKontenRemote({
   const [siarPemateri, setSiarPemateri] = useState('')
   const [siarLive, setSiarLive] = useState(false)
 
+  const headerMasjid = useCallback(
+    (extra: Record<string, string> = {}): Record<string, string> => ({
+      ...extra,
+      ...(masjidId ? { 'X-Masjid-Id': String(masjidId) } : {}),
+    }),
+    [masjidId],
+  )
+
   const muatKonten = useCallback(async () => {
     setMemuat(true)
     try {
-      const res = await fetch('/api/remote/konten', { cache: 'no-store' })
+      const res = await fetch('/api/remote/konten', {
+        cache: 'no-store',
+        headers: headerMasjid(),
+      })
       if (!res.ok) return
       const d = (await res.json()) as RingkasanKontenRemote
       setData(d)
@@ -147,7 +161,7 @@ export function TabKontenRemote({
     } finally {
       setMemuat(false)
     }
-  }, [])
+  }, [headerMasjid])
 
   useEffect(() => {
     const id = window.setTimeout(() => {
@@ -161,7 +175,7 @@ export function TabKontenRemote({
     try {
       const res = await fetch('/api/remote/konten', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: headerMasjid({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(body),
       })
       const json = (await res.json().catch(() => ({}))) as {
@@ -199,7 +213,11 @@ export function TabKontenRemote({
       const fd = new FormData()
       fd.append('kategori', kategori)
       fd.append('file', file)
-      const res = await fetch('/api/upload', { method: 'POST', body: fd })
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        headers: headerMasjid(),
+        body: fd,
+      })
       const json = (await res.json().catch(() => ({}))) as {
         ok?: boolean
         url?: string
@@ -333,9 +351,17 @@ export function TabKontenRemote({
                   />
                 </label>
                 {fotoLatarUrl && (
-                  <p className={cn('truncate text-[11px]', redupKelas)}>
-                    Foto aktif: {fotoLatarUrl}
-                  </p>
+                  <div className="grid gap-1.5">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={fotoLatarUrl}
+                      alt="Pratinjau foto latar masjid"
+                      className="max-h-36 w-full rounded-lg border border-[#274B3B] object-cover"
+                    />
+                    <p className={cn('truncate text-[11px]', redupKelas)}>
+                      Foto aktif: {fotoLatarUrl}
+                    </p>
+                  </div>
                 )}
               </div>
             )}
@@ -383,9 +409,7 @@ export function TabKontenRemote({
                   aria-label="Bunyi pengingat waktu"
                   value={bunyiPengingat}
                   onChange={(e) =>
-                    setBunyiPengingat(
-                      e.target.value as 'mati' | 'bip' | 'nada',
-                    )
+                    setBunyiPengingat(e.target.value as 'mati' | 'bip' | 'nada')
                   }
                   className="min-h-9 rounded-lg border border-[#274B3B] bg-[#0E231A] px-2 text-xs text-white"
                 >
@@ -428,8 +452,12 @@ export function TabKontenRemote({
             }}
             className="grid gap-2.5 border-t border-[#274B3B]/60 pt-3"
           >
-            <label htmlFor="remote-running-text" className="text-xs font-semibold">
-              Running Text Bawah TV (pisahkan dengan &ldquo;|&rdquo; atau baris baru)
+            <label
+              htmlFor="remote-running-text"
+              className="text-xs font-semibold"
+            >
+              Running Text Bawah TV (pisahkan dengan &ldquo;|&rdquo; atau baris
+              baru)
             </label>
             <textarea
               id="remote-running-text"
@@ -584,6 +612,7 @@ export function TabKontenRemote({
               const ok = await kirimAksi({
                 aksi: 'simpan_agenda',
                 data: {
+                  ...(agEditId ? { id: agEditId } : {}),
                   judul: agJudul,
                   mulai: gabungTanggalJamLokal(agTanggal, agJam),
                   selesai: null,
@@ -594,6 +623,7 @@ export function TabKontenRemote({
                 },
               })
               if (ok) {
+                setAgEditId(null)
                 setAgJudul('')
                 setAgPemateri('')
               }
@@ -651,13 +681,28 @@ export function TabKontenRemote({
               />
               <span>Agenda rutin tiap pekan (mingguan)</span>
             </label>
-            <button
-              type="submit"
-              disabled={menyimpan || !online}
-              className="min-h-11 rounded-xl bg-[#C99B45] px-4 text-xs font-bold text-[#15201B] disabled:opacity-40"
-            >
-              Tambah Agenda TV
-            </button>
+            <div className="flex gap-2">
+              {agEditId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAgEditId(null)
+                    setAgJudul('')
+                    setAgPemateri('')
+                  }}
+                  className="min-h-11 rounded-xl border border-[#274B3B] px-3 text-xs font-semibold"
+                >
+                  Batal
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={menyimpan || !online}
+                className="min-h-11 flex-1 rounded-xl bg-[#C99B45] px-4 text-xs font-bold text-[#15201B] disabled:opacity-40"
+              >
+                {agEditId ? 'Simpan Perubahan Agenda' : 'Tambah Agenda TV'}
+              </button>
+            </div>
           </form>
 
           {data && data.agenda.length > 0 && (
@@ -675,17 +720,40 @@ export function TabKontenRemote({
                       {a.berulang === 'mingguan' ? ' · Rutin' : ''}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    aria-label={`Hapus agenda ${a.judul}`}
-                    disabled={menyimpan || !online}
-                    onClick={() =>
-                      void kirimAksi({ aksi: 'hapus_agenda', id: a.id })
-                    }
-                    className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg text-red-300"
-                  >
-                    <Trash2 className="size-4" />
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      aria-label={`Ubah agenda ${a.judul}`}
+                      disabled={menyimpan || !online}
+                      onClick={() => {
+                        const d = new Date(a.mulai)
+                        const pad = (n: number) => String(n).padStart(2, '0')
+                        setAgEditId(a.id)
+                        setAgJudul(a.judul)
+                        setAgTanggal(
+                          `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+                        )
+                        setAgJam(`${pad(d.getHours())}:${pad(d.getMinutes())}`)
+                        setAgPemateri(a.pemateri ?? '')
+                        setAgTempat(a.tempat ?? '')
+                        setAgMingguan(a.berulang === 'mingguan')
+                      }}
+                      className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg text-[#E8C476]"
+                    >
+                      <Pencil className="size-4" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Hapus agenda ${a.judul}`}
+                      disabled={menyimpan || !online}
+                      onClick={() =>
+                        void kirimAksi({ aksi: 'hapus_agenda', id: a.id })
+                      }
+                      className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg text-red-300"
+                    >
+                      <Trash2 className="size-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -702,6 +770,7 @@ export function TabKontenRemote({
               const ok = await kirimAksi({
                 aksi: 'simpan_tayangan',
                 data: {
+                  ...(tayEditId ? { id: tayEditId } : {}),
                   jenis: tayJenis,
                   judul: tayJudul,
                   isi: tayJenis === 'teks' ? tayIsi : tayIsi || null,
@@ -714,6 +783,7 @@ export function TabKontenRemote({
                 },
               })
               if (ok) {
+                setTayEditId(null)
                 setTayJudul('')
                 setTayIsi('')
                 setTayGambarUrl('')
@@ -784,9 +854,17 @@ export function TabKontenRemote({
                   />
                 </label>
                 {tayGambarUrl && (
-                  <p className={cn('truncate text-[11px]', redupKelas)}>
-                    Terunggah: {tayGambarUrl}
-                  </p>
+                  <div className="grid gap-1.5">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={tayGambarUrl}
+                      alt="Pratinjau poster"
+                      className="max-h-36 w-full rounded-lg border border-[#274B3B] bg-black/20 object-contain"
+                    />
+                    <p className={cn('truncate text-[11px]', redupKelas)}>
+                      Terunggah: {tayGambarUrl}
+                    </p>
+                  </div>
                 )}
                 <label className="flex min-h-8 items-center gap-2 text-xs">
                   <input
@@ -810,18 +888,35 @@ export function TabKontenRemote({
               />
             )}
 
-            <button
-              type="submit"
-              disabled={
-                menyimpan ||
-                mengunggah ||
-                !online ||
-                (tayJenis === 'poster' && !tayGambarUrl)
-              }
-              className="min-h-11 rounded-xl bg-[#C99B45] px-4 text-xs font-bold text-[#15201B] disabled:opacity-40"
-            >
-              Tambah ke Layar TV
-            </button>
+            <div className="flex gap-2">
+              {tayEditId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTayEditId(null)
+                    setTayJudul('')
+                    setTayIsi('')
+                    setTayGambarUrl('')
+                    setTaySorot(false)
+                  }}
+                  className="min-h-11 rounded-xl border border-[#274B3B] px-3 text-xs font-semibold"
+                >
+                  Batal
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={
+                  menyimpan ||
+                  mengunggah ||
+                  !online ||
+                  (tayJenis === 'poster' && !tayGambarUrl)
+                }
+                className="min-h-11 flex-1 rounded-xl bg-[#C99B45] px-4 text-xs font-bold text-[#15201B] disabled:opacity-40"
+              >
+                {tayEditId ? 'Simpan Perubahan Tayangan' : 'Tambah ke Layar TV'}
+              </button>
+            </div>
           </form>
 
           {data && data.tayangan.length > 0 && (
@@ -831,6 +926,14 @@ export function TabKontenRemote({
                   key={t.id}
                   className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#274B3B]/70 px-3 py-2 text-xs"
                 >
+                  {t.jenis === 'poster' && t.gambarUrl && (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={t.gambarUrl}
+                      alt={t.judul}
+                      className="size-10 shrink-0 rounded-md border border-[#274B3B] object-cover"
+                    />
+                  )}
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{t.judul}</p>
                     <p className={cn('text-[11px] uppercase', redupKelas)}>
@@ -839,6 +942,24 @@ export function TabKontenRemote({
                     </p>
                   </div>
                   <div className="flex items-center gap-1">
+                    {(t.jenis === 'poster' || t.jenis === 'teks') && (
+                      <button
+                        type="button"
+                        aria-label={`Ubah tayangan ${t.judul}`}
+                        disabled={menyimpan || !online}
+                        onClick={() => {
+                          setTayEditId(t.id)
+                          setTayJenis(t.jenis === 'poster' ? 'poster' : 'teks')
+                          setTayJudul(t.judul)
+                          setTayIsi(t.isi ?? '')
+                          setTayGambarUrl(t.gambarUrl ?? '')
+                          setTaySorot(t.sorot)
+                        }}
+                        className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg text-[#E8C476]"
+                      >
+                        <Pencil className="size-3.5" />
+                      </button>
+                    )}
                     {t.jenis === 'poster' && (
                       <button
                         type="button"
