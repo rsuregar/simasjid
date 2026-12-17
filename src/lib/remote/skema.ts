@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { DAFTAR_JENIS_PERINTAH_TV } from './types'
+import { DAFTAR_JENIS_PERINTAH_TV, TEMA_TV_CEPAT } from './types'
 
 const teksOpsional = (maks: number) =>
   z
@@ -104,6 +104,20 @@ export const SkemaKirimPerintah = z
         path: ['payload', 'bisu'],
         message: 'Parameter bisu harus bernilai boolean',
       })
+    }
+    if (val.jenis === 'ganti_tema') {
+      const tema = val.payload.tema
+      if (
+        typeof tema !== 'string' ||
+        !(TEMA_TV_CEPAT as readonly string[]).includes(tema)
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['payload', 'tema'],
+          message:
+            'Tema TV harus salah satu dari zaitun, kobalt, pualam, bata, atau arang',
+        })
+      }
     }
   })
 

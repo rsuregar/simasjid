@@ -31,10 +31,21 @@ type KonfigTv = {
   deviceToken: string
   nama: string
   masjidSlug?: string
+  lanSecret?: string
 }
 
 const KUNCI_KONFIG = 'tv:konfig:v1'
 const KUNCI_SNAPSHOT = 'tv:snapshot:v1'
+const KUNCI_PIN_MENU = 'tv:pin_menu:v1'
+const MODE_TERKUNCI_SALAT = new Set(['menjelang', 'iqamah', 'salat', 'jumat'])
+const PERINTAH_MEDIA_LAN = new Set([
+  'putar_jeda',
+  'berikutnya',
+  'sebelumnya',
+  'lompat_surat',
+  'bisu',
+  'atur_volume',
+])
 
 export function App() {
   const [siap, setSiap] = useState(false)
@@ -62,8 +73,14 @@ export function App() {
   const [iframeGagal, setIframeGagal] = useState(false)
   const [jamOfflineMs, setJamOfflineMs] = useState(() => Date.now())
 
-  // Menu Pengurus tersembunyi (D-Pad `Menu` atau tekan `OK` 5x dalam 3 detik)
+  // Menu Pengurus tersembunyi (D-Pad `Menu` atau tekan `OK` 5x dalam 3 detik) + PIN opsional
   const [menuTerbuka, setMenuTerbuka] = useState(false)
+  const [pinTersimpan, setPinTersimpan] = useState<string | null>(null)
+  const [pinDialogTerbuka, setPinDialogTerbuka] = useState(false)
+  const [inputPinMasuk, setInputPinMasuk] = useState('')
+  const [galatPin, setGalatPin] = useState<string | null>(null)
+  const [inputPinBaru, setInputPinBaru] = useState('')
+  const [lanPortAktif, setLanPortAktif] = useState<number | null>(null)
   const [autostart, setAutostart] = useState(true)
   const [infoMedia, setInfoMedia] = useState<InfoMediaLokal | null>(null)
   const [reloadNonce, setReloadNonce] = useState(0)
@@ -107,11 +124,15 @@ export function App() {
         }))
         if (aktif) setAutostart(auto.aktif)
       }
-      const [tersimpan, snap] = await Promise.all([
+      const [tersimpan, snap, pinLokal] = await Promise.all([
         penyimpananTv.ambil<KonfigTv>(KUNCI_KONFIG),
         penyimpananTv.ambil<SnapshotTvOffline>(KUNCI_SNAPSHOT),
+        penyimpananTv.ambil<string>(KUNCI_PIN_MENU),
       ])
       if (aktif && snap) setSnapshotLokal(snap)
+      if (aktif && typeof pinLokal === 'string' && /^\d{4,6}$/.test(pinLokal)) {
+        setPinTersimpan(pinLokal)
+      }
       if (aktif && tersimpan?.serverUrl && tersimpan.deviceToken) {
         setKonfig(tersimpan)
         setInputServer(tersimpan.serverUrl)
@@ -167,35 +188,54 @@ export function App() {
     return () => window.clearInterval(id)
   }, [tampilFallbackOffline])
 
+  const bukaAtauTutupMenu = useCallback(() => {
+    if (menuTerbuka) {
+      setMenuTerbuka(false)
+      return
+    }
+    if (pinTersimpan) {
+      setInputPinMasuk('')
+      setGalatPin(null)
+      setPinDialogTerbuka(true)
+    } else {
+      setMenuTerbuka(true)
+    }
+  }, [menuTerbuka, pinTersimpan])
+
   // Pintasan rahasia remote TV: tombol MENU atau OK 5x dalam 3 detik
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === 'ContextMenu' || e.key === 'Menu' || e.key === 'F2') {
         e.preventDefault()
-        setMenuTerbuka((v) => !v)
+        bukaAtauTutupMenu()
         return
       }
       if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'GoBack') {
+        if (pinDialogTerbuka) {
+          e.preventDefault()
+          setPinDialogTerbuka(false)
+          return
+        }
         if (menuTerbuka) {
           e.preventDefault()
           setMenuTerbuka(false)
         }
         return
       }
-      if (e.key === 'Enter' && konfig && !menuTerbuka) {
+      if (e.key === 'Enter' && konfig && !menuTerbuka && !pinDialogTerbuka) {
         const now = Date.now()
         ketukOkRef.current = [...ketukOkRef.current, now].filter(
           (t) => now - t <= 3000,
         )
         if (ketukOkRef.current.length >= 5) {
           ketukOkRef.current = []
-          setMenuTerbuka(true)
+          bukaAtauTutupMenu()
         }
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [konfig, menuTerbuka])
+  }, [konfig, menuTerbuka, pinDialogTerbuka, bukaAtauTutupMenu])
 
   // Polling status pairing saat layar kode tampil
   useEffect(() => {
@@ -216,6 +256,7 @@ export function App() {
             deviceToken: res.deviceToken,
             nama: res.nama,
             ...(res.masjidSlug ? { masjidSlug: res.masjidSlug } : {}),
+            ...(res.lanSecret ? { lanSecret: res.lanSecret } : {}),
           }
           await penyimpananTv.simpan(KUNCI_KONFIG, baru)
           if (adaNativeAndroid()) {
@@ -350,10 +391,16 @@ export function App() {
           const bisu =
             typeof item.payload.bisu === 'boolean' ? item.payload.bisu : true
           volInfo = await TvNative.aturBisu({ bisu })
-        } else if (item.jenis === 'segarkan_snapshot') {
+        } else if (
+          item.jenis === 'segarkan_snapshot' ||
+          item.jenis === 'ganti_tema'
+        ) {
           await sinkronMediaOffline(cfg)
           setIframeGagal(false)
           setReloadNonce((n) => n + 1)
+          if (item.jenis === 'ganti_tema' && typeof item.payload.tema === 'string') {
+            catatanTambahan = `Tema diubah ke ${item.payload.tema}`
+          }
         } else if (item.jenis === 'muat_ulang') {
           setIframeGagal(false)
           setReloadNonce((n) => n + 1)
@@ -380,7 +427,7 @@ export function App() {
           : null
 
         await kirimAckTv(cfg.serverUrl, cfg.deviceToken, {
-          perintahId: item.id,
+          ...(item.id > 0 ? { perintahId: item.id } : {}),
           status: 'dieksekusi',
           catatan: catatanTambahan,
           versiApp: __VERSI_APP__,
@@ -408,6 +455,58 @@ export function App() {
     },
     [sinkronMediaOffline, periksaUpdateApk],
   )
+
+  // LAN Direct Fase TV-4: mulai server lokal + mDNS & terima perintah < 100 ms
+  useEffect(() => {
+    if (!konfig || !konfig.lanSecret || !adaNativeAndroid()) {
+      setLanPortAktif(null)
+      return
+    }
+    const cfg = konfig
+    let aktif = true
+    let handle: { remove: () => Promise<void> } | null = null
+
+    void TvNative.mulaiLanDirect({
+      deviceId: cfg.deviceId,
+      lanSecret: cfg.lanSecret!,
+      nama: cfg.nama,
+    })
+      .then((res) => {
+        if (aktif && res.aktif) setLanPortAktif(res.port)
+      })
+      .catch(() => {
+        if (aktif) setLanPortAktif(null)
+      })
+
+    void TvNative.addListener('perintahLan', (ev) => {
+      if (!aktif) return
+      const modeSekarang = telemetriLayarRef.current.modeLayar ?? ''
+      if (
+        PERINTAH_MEDIA_LAN.has(ev.jenis) &&
+        MODE_TERKUNCI_SALAT.has(modeSekarang)
+      ) {
+        return
+      }
+      void eksekusiPerintah(cfg, {
+        id: 0,
+        jenis: ev.jenis,
+        payload: ev.payload ?? {},
+        dibuatPada: new Date(ev.dibuatPada || Date.now()).toISOString(),
+        kadaluwarsaPada: new Date(Date.now() + 60_000).toISOString(),
+        dibuatOlehNama: 'Remote LAN Direct',
+      })
+    })
+      .then((h) => {
+        handle = h
+      })
+      .catch(() => undefined)
+
+    return () => {
+      aktif = false
+      void handle?.remove().catch(() => undefined)
+      void TvNative.hentikanLanDirect().catch(() => undefined)
+    }
+  }, [konfig, eksekusiPerintah])
 
   // Loop Two-Step CDN Signal adaptif (15 dtk siaga / 2 dtk sesi aktif)
   useEffect(() => {
@@ -851,6 +950,64 @@ export function App() {
         )
       )}
 
+      {pinDialogTerbuka && (
+        <div className="tv-overlay" role="dialog" aria-modal="true">
+          <div className="tv-card" style={{ maxWidth: 420 }}>
+            <span className="tv-badge">Kunci PIN Menu Pengurus</span>
+            <h2 style={{ margin: '12px 0 8px', fontSize: 22 }}>
+              Masukkan PIN Pengurus
+            </h2>
+            <p style={{ margin: '0 0 12px', color: '#B7C8BF', fontSize: 14 }}>
+              Masukkan PIN 4–6 digit untuk membuka Pengaturan SiMasjid TV.
+            </p>
+            {galatPin && (
+              <p style={{ color: '#FCA5A5', margin: '0 0 10px', fontSize: 14 }}>
+                {galatPin}
+              </p>
+            )}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (inputPinMasuk.trim() === pinTersimpan) {
+                  setPinDialogTerbuka(false)
+                  setMenuTerbuka(true)
+                } else {
+                  setGalatPin('PIN salah. Coba lagi.')
+                }
+              }}
+              style={{ display: 'grid', gap: 10 }}
+            >
+              <input
+                type="password"
+                inputMode="numeric"
+                maxLength={6}
+                autoFocus
+                placeholder="PIN 4–6 angka"
+                value={inputPinMasuk}
+                onChange={(e) => setInputPinMasuk(e.target.value.replace(/\D/g, ''))}
+                className="tv-input"
+              />
+              <div style={{ display: 'flex', gap: 10 }}>
+                <button
+                  type="button"
+                  className="tv-btn tv-btn-ghost"
+                  onClick={() => setPinDialogTerbuka(false)}
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="tv-btn tv-btn-accent"
+                  style={{ flex: 1 }}
+                >
+                  Buka Menu
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {menuTerbuka && (
         <div className="tv-overlay" role="dialog" aria-modal="true">
           <div className="tv-card">
@@ -862,6 +1019,7 @@ export function App() {
               Server: <strong>{konfig.serverUrl}</strong> · Penyimpanan:{' '}
               <strong>{penyimpananTv.status.backend}</strong> · Versi:{' '}
               <strong>v{__VERSI_APP__}</strong>
+              {lanPortAktif ? ` · LAN Direct :${lanPortAktif}` : ''}
               {infoMedia
                 ? ` · Media offline: ${infoMedia.jumlahBerkas} berkas (${infoMedia.totalMb} MB)`
                 : ''}
@@ -943,6 +1101,63 @@ export function App() {
               >
                 Putuskan / Pairing Ulang
               </button>
+            </div>
+            <div
+              style={{
+                marginTop: 14,
+                paddingTop: 12,
+                borderTop: '1px solid #274B3B',
+                display: 'flex',
+                gap: 8,
+                alignItems: 'center',
+              }}
+            >
+              <input
+                type="password"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder={
+                  pinTersimpan
+                    ? 'PIN Menu aktif (isi baru untuk ganti)'
+                    : 'PIN Menu opsional (4–6 angka)'
+                }
+                value={inputPinBaru}
+                onChange={(e) =>
+                  setInputPinBaru(e.target.value.replace(/\D/g, ''))
+                }
+                className="tv-input"
+                style={{ flex: 1 }}
+              />
+              <button
+                type="button"
+                className="tv-btn tv-btn-ghost"
+                onClick={() => {
+                  const bersih = inputPinBaru.trim()
+                  if (!/^\d{4,6}$/.test(bersih)) {
+                    setStatusMenu('PIN harus 4–6 angka.')
+                    return
+                  }
+                  void penyimpananTv.simpan(KUNCI_PIN_MENU, bersih)
+                  setPinTersimpan(bersih)
+                  setInputPinBaru('')
+                  setStatusMenu('PIN Menu Pengurus disimpan.')
+                }}
+              >
+                Simpan PIN
+              </button>
+              {pinTersimpan && (
+                <button
+                  type="button"
+                  className="tv-btn tv-btn-ghost"
+                  onClick={() => {
+                    void penyimpananTv.hapus(KUNCI_PIN_MENU)
+                    setPinTersimpan(null)
+                    setStatusMenu('PIN Menu Pengurus dihapus.')
+                  }}
+                >
+                  Hapus PIN
+                </button>
+              )}
             </div>
             <div style={{ marginTop: 14 }}>
               <button

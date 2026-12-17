@@ -11,6 +11,8 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 import android.media.AudioManager;
 import android.net.Uri;
+import android.net.nsd.NsdManager;
+import android.net.nsd.NsdServiceInfo;
 import android.os.Build;
 import android.os.StatFs;
 
@@ -24,15 +26,28 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 import org.json.JSONArray;
+import org.json.JSONObject;
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.net.ServerSocket;
+import java.net.Socket;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 
 /**
  * Plugin native Android TV SiMasjid (selaras pola UjianNativePlugin erapor-cbt):
@@ -47,8 +62,17 @@ public class TvNativePlugin extends Plugin {
     private static final String MIME_APK = "application/vnd.android.package-archive";
     private static final long CURSOR_WINDOW_BYTES = 32L * 1024L * 1024L;
     private static final long BATAS_CACHE_MEDIA_BYTES = 250L * 1024L * 1024L;
+    private static final int PORT_LAN_DEFAULT = 48910;
+    private static final String TIPE_NSD = "_simasjid-tv._tcp.";
+    private static final long JENDELA_TS_LAN_MS = 30_000L;
 
     private TvDbHelper dbHelper;
+    private volatile boolean lanAktif = false;
+    private volatile String lanSecretAktif = null;
+    private ServerSocket lanServerSocket;
+    private NsdManager nsdManager;
+    private NsdManager.RegistrationListener nsdRegistrationListener;
+    private final LinkedHashMap<String, Long> nonceTerpakai = new LinkedHashMap<>();
 
     private synchronized TvDbHelper db() {
         if (dbHelper == null) {
@@ -356,6 +380,235 @@ public class TvNativePlugin extends Plugin {
                 call.reject("Gagal memasang pembaruan APK: " + e.getMessage(), "PEMBARUAN_GAGAL");
             }
         }).start();
+    }
+
+    // ——— LAN Direct Fase TV-4 (Server HTTP + NSD/mDNS + HMAC-SHA256) ———
+
+    @PluginMethod
+    public synchronized void mulaiLanDirect(PluginCall call) {
+        String deviceId = call.getString("deviceId");
+        String lanSecret = call.getString("lanSecret");
+        String nama = call.getString("nama", "SiMasjid TV");
+        if (deviceId == null || deviceId.isEmpty() || lanSecret == null || lanSecret.length() < 16) {
+            call.reject("deviceId dan lanSecret wajib diisi.", "ARGUMEN_INVALID");
+            return;
+        }
+        tutupLanDirectInternal();
+        try {
+            ServerSocket srv;
+            try {
+                srv = new ServerSocket(PORT_LAN_DEFAULT);
+            } catch (Exception busy) {
+                srv = new ServerSocket(0);
+            }
+            int port = srv.getLocalPort();
+            lanServerSocket = srv;
+            lanSecretAktif = lanSecret;
+            lanAktif = true;
+
+            Thread listenerThread = new Thread(() -> {
+                while (lanAktif && !srv.isClosed()) {
+                    try {
+                        Socket client = srv.accept();
+                        new Thread(() -> tanganiKoneksiLan(client), "simasjid-lan-req").start();
+                    } catch (Exception ignored) {
+                        if (!lanAktif) break;
+                    }
+                }
+            }, "simasjid-lan-srv");
+            listenerThread.setDaemon(true);
+            listenerThread.start();
+
+            daftarLayananNsd(deviceId, nama, port);
+
+            JSObject out = new JSObject();
+            out.put("aktif", true);
+            out.put("port", port);
+            call.resolve(out);
+        } catch (Exception e) {
+            tutupLanDirectInternal();
+            call.reject("Gagal memulai LAN Direct: " + e.getMessage(), "LAN_GAGAL");
+        }
+    }
+
+    @PluginMethod
+    public synchronized void hentikanLanDirect(PluginCall call) {
+        tutupLanDirectInternal();
+        call.resolve();
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        tutupLanDirectInternal();
+        super.handleOnDestroy();
+    }
+
+    private synchronized void tutupLanDirectInternal() {
+        lanAktif = false;
+        lanSecretAktif = null;
+        if (nsdManager != null && nsdRegistrationListener != null) {
+            try {
+                nsdManager.unregisterService(nsdRegistrationListener);
+            } catch (Exception ignored) {}
+            nsdRegistrationListener = null;
+        }
+        if (lanServerSocket != null) {
+            try {
+                lanServerSocket.close();
+            } catch (Exception ignored) {}
+            lanServerSocket = null;
+        }
+    }
+
+    private void daftarLayananNsd(String deviceId, String nama, int port) {
+        try {
+            NsdManager mgr = (NsdManager) getContext().getSystemService(Context.NSD_SERVICE);
+            if (mgr == null) return;
+            nsdManager = mgr;
+            NsdServiceInfo info = new NsdServiceInfo();
+            String pendek = deviceId.replace("-", "");
+            if (pendek.length() > 8) pendek = pendek.substring(0, 8);
+            info.setServiceName("simasjid-" + pendek);
+            info.setServiceType(TIPE_NSD);
+            info.setPort(port);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                info.setAttribute("deviceId", deviceId);
+                info.setAttribute("nama", nama != null ? nama : "SiMasjid TV");
+            }
+            nsdRegistrationListener = new NsdManager.RegistrationListener() {
+                @Override public void onServiceRegistered(NsdServiceInfo s) {}
+                @Override public void onRegistrationFailed(NsdServiceInfo s, int err) {}
+                @Override public void onServiceUnregistered(NsdServiceInfo s) {}
+                @Override public void onUnregistrationFailed(NsdServiceInfo s, int err) {}
+            };
+            mgr.registerService(info, NsdManager.PROTOCOL_DNS_SD, nsdRegistrationListener);
+        } catch (Exception ignored) {
+            // Tetap izinkan koneksi LAN meski mDNS gagal di beberapa STB
+        }
+    }
+
+    private void tanganiKoneksiLan(Socket client) {
+        try (Socket s = client) {
+            s.setSoTimeout(4_000);
+            BufferedReader reader = new BufferedReader(
+                new InputStreamReader(s.getInputStream(), StandardCharsets.UTF_8)
+            );
+            String requestLine = reader.readLine();
+            if (requestLine == null || !requestLine.startsWith("POST /perintah")) {
+                kirimResponsHttp(s.getOutputStream(), 404, "{\"error\":\"not_found\"}");
+                return;
+            }
+            Map<String, String> headers = new HashMap<>();
+            String line;
+            while ((line = reader.readLine()) != null && !line.isEmpty()) {
+                int idx = line.indexOf(':');
+                if (idx > 0) {
+                    headers.put(
+                        line.substring(0, idx).trim().toLowerCase(Locale.US),
+                        line.substring(idx + 1).trim()
+                    );
+                }
+            }
+            int contentLength = 0;
+            try {
+                contentLength = Integer.parseInt(headers.getOrDefault("content-length", "0"));
+            } catch (NumberFormatException ignored) {}
+            if (contentLength <= 0 || contentLength > 16 * 1024) {
+                kirimResponsHttp(s.getOutputStream(), 400, "{\"error\":\"bad_body\"}");
+                return;
+            }
+            char[] buf = new char[contentLength];
+            int dibaca = 0;
+            while (dibaca < contentLength) {
+                int n = reader.read(buf, dibaca, contentLength - dibaca);
+                if (n < 0) break;
+                dibaca += n;
+            }
+            String body = new String(buf, 0, dibaca);
+            String tsStr = headers.get("x-simasjid-ts");
+            String nonce = headers.get("x-simasjid-nonce");
+            String sig = headers.get("x-simasjid-sig");
+            String secret = lanSecretAktif;
+
+            if (secret == null || tsStr == null || nonce == null || sig == null) {
+                kirimResponsHttp(s.getOutputStream(), 401, "{\"error\":\"unauthorized\"}");
+                return;
+            }
+            long ts = Long.parseLong(tsStr);
+            long now = System.currentTimeMillis();
+            if (Math.abs(now - ts) > JENDELA_TS_LAN_MS) {
+                kirimResponsHttp(s.getOutputStream(), 401, "{\"error\":\"timestamp_expired\"}");
+                return;
+            }
+            String harapan = hmacSha256Hex(secret, ts + "." + nonce + "." + body);
+            if (!MessageDigest.isEqual(
+                harapan.getBytes(StandardCharsets.UTF_8),
+                sig.toLowerCase(Locale.US).getBytes(StandardCharsets.UTF_8)
+            )) {
+                kirimResponsHttp(s.getOutputStream(), 401, "{\"error\":\"bad_signature\"}");
+                return;
+            }
+            if (!catatNonceBaru(nonce, now)) {
+                kirimResponsHttp(s.getOutputStream(), 409, "{\"error\":\"replay_nonce\"}");
+                return;
+            }
+
+            JSONObject json = new JSONObject(body);
+            String jenis = json.optString("jenis", "");
+            if (jenis.isEmpty()) {
+                kirimResponsHttp(s.getOutputStream(), 400, "{\"error\":\"jenis_kosong\"}");
+                return;
+            }
+            JSObject ev = new JSObject();
+            ev.put("jenis", jenis);
+            JSONObject payload = json.optJSONObject("payload");
+            ev.put("payload", payload != null ? JSObject.fromJSONObject(payload) : new JSObject());
+            ev.put("dibuatPada", now);
+            notifyListeners("perintahLan", ev);
+
+            kirimResponsHttp(s.getOutputStream(), 200, "{\"ok\":true}");
+        } catch (Exception e) {
+            try {
+                kirimResponsHttp(client.getOutputStream(), 500, "{\"error\":\"internal\"}");
+            } catch (Exception ignored) {}
+        }
+    }
+
+    private synchronized boolean catatNonceBaru(String nonce, long nowMs) {
+        Iterator<Map.Entry<String, Long>> it = nonceTerpakai.entrySet().iterator();
+        while (it.hasNext()) {
+            if (it.next().getValue() <= nowMs) it.remove();
+        }
+        if (nonceTerpakai.containsKey(nonce)) return false;
+        if (nonceTerpakai.size() >= 256) {
+            Iterator<String> first = nonceTerpakai.keySet().iterator();
+            if (first.hasNext()) {
+                first.next();
+                first.remove();
+            }
+        }
+        nonceTerpakai.put(nonce, nowMs + JENDELA_TS_LAN_MS * 2);
+        return true;
+    }
+
+    private static void kirimResponsHttp(OutputStream out, int code, String body) throws Exception {
+        byte[] bodyBytes = body.getBytes(StandardCharsets.UTF_8);
+        String header = "HTTP/1.1 " + code + (code == 200 ? " OK" : " Error") + "\r\n" +
+            "Content-Type: application/json\r\n" +
+            "Content-Length: " + bodyBytes.length + "\r\n" +
+            "Connection: close\r\n\r\n";
+        out.write(header.getBytes(StandardCharsets.UTF_8));
+        out.write(bodyBytes);
+        out.flush();
+    }
+
+    private static String hmacSha256Hex(String secret, String pesan) throws Exception {
+        Mac mac = Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        byte[] digest = mac.doFinal(pesan.getBytes(StandardCharsets.UTF_8));
+        StringBuilder sb = new StringBuilder(digest.length * 2);
+        for (byte b : digest) sb.append(String.format(Locale.US, "%02x", b));
+        return sb.toString();
     }
 
     private File folderMedia() throws Exception {

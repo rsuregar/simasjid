@@ -1,9 +1,10 @@
-import { Capacitor, registerPlugin } from '@capacitor/core'
+import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 import {
   PenyimpananApp,
   PenyimpananIndexedDb,
   PenyimpananSqliteNative,
   type JembatanKvSqlite,
+  type JenisPerintahTv,
 } from '@simasjid/klien-core'
 
 export interface InfoMediaLokal {
@@ -29,6 +30,20 @@ interface TvNativePluginInterface {
   pasangApk(opsi: { url: string }): Promise<void>
   infoPerangkat(): Promise<{ model: string; osVersi: string }>
   keluarKeLauncher(): Promise<void>
+  mulaiLanDirect(opsi: {
+    deviceId: string
+    lanSecret: string
+    nama: string
+  }): Promise<{ aktif: boolean; port: number }>
+  hentikanLanDirect(): Promise<void>
+  addListener(
+    eventName: 'perintahLan',
+    listenerFunc: (data: {
+      jenis: JenisPerintahTv
+      payload: Record<string, unknown>
+      dibuatPada: number
+    }) => void,
+  ): Promise<PluginListenerHandle>
 }
 
 export const TvNative = registerPlugin<TvNativePluginInterface>('TvNative')

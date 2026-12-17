@@ -12,6 +12,7 @@ import {
 import { punyaPeran, type Peran } from '#/lib/auth/peran'
 import {
   jadwalSalat,
+  masjid,
   ramadan,
   tvPairing,
   tvPerangkat,
@@ -23,6 +24,7 @@ import { terapkanKoreksi } from '#/lib/jadwal/koreksi'
 import type { JadwalHari } from '#/lib/jadwal/types'
 import { bacaMasjid } from '#/lib/masjid/repo'
 import { hitungKeadaan } from '#/lib/tv/keadaan'
+import { segarkanTv } from '#/lib/tv/segarkan'
 import { tambahHari, tanggalDiZona, type ZonaWaktu } from '#/lib/waktu/zona'
 import {
   buatKodePairing,
@@ -59,6 +61,7 @@ export type PenggunaRemote = {
 export type DepsRemote = {
   nowMs?: number
   segarkanSinyal?: (perangkatId?: string) => Promise<void>
+  segarkanTv?: (masjidId?: number) => Promise<void>
   secretEnkripsi?: string
 }
 
@@ -156,6 +159,8 @@ export async function konfirmasiPairingTv(
   const deviceToken = buatTokenAcak(32)
   const tokenHash = hashToken(deviceToken)
   const tokenSiapAmbilEnc = enkripsiToken(deviceToken, deps?.secretEnkripsi)
+  const lanSecret = buatTokenAcak(32)
+  const lanSecretEnc = enkripsiToken(lanSecret, deps?.secretEnkripsi)
 
   return db.transaction(async (tx) => {
     const [entri] = await tx
@@ -193,6 +198,7 @@ export async function konfirmasiPairingTv(
         masjidId,
         nama: data.nama,
         tokenHash,
+        lanSecretEnc,
         versiApp: entri.infoPerangkat.versiApp ?? null,
         dibuatOleh: aktor.id,
         dibuatPada: now,
@@ -233,6 +239,7 @@ export type StatusPairingTvHasil =
       deviceToken: string
       nama: string
       masjidSlug?: string
+      lanSecret?: string
     }
 
 export async function ambilStatusPairingTv(
@@ -306,12 +313,16 @@ export async function ambilStatusPairingTv(
       id: tvPerangkat.id,
       nama: tvPerangkat.nama,
       masjidId: tvPerangkat.masjidId,
+      lanSecretEnc: tvPerangkat.lanSecretEnc,
     })
     .from(tvPerangkat)
     .where(eq(tvPerangkat.id, terambil.perangkatId))
     .limit(1)
 
   const m = perangkat ? await bacaMasjid(db, perangkat.masjidId) : null
+  const lanSecret = perangkat?.lanSecretEnc
+    ? dekripsiToken(perangkat.lanSecretEnc, deps?.secretEnkripsi)
+    : null
 
   return {
     status: 'terhubung',
@@ -319,6 +330,7 @@ export async function ambilStatusPairingTv(
     deviceToken,
     nama: perangkat?.nama ?? 'Layar TV',
     ...(m?.slug ? { masjidSlug: m.slug } : {}),
+    ...(lanSecret ? { lanSecret } : {}),
   }
 }
 
@@ -469,6 +481,7 @@ export async function catatAckTv(
 export async function daftarPerangkatRemote(
   db: Db,
   pengguna: PenggunaRemote | null,
+  deps?: DepsRemote,
 ) {
   const aktor = pastikanPenggunaRemote(pengguna, 'admin', 'editor')
   const masjidId = aktor.masjidId ?? 1
@@ -476,6 +489,7 @@ export async function daftarPerangkatRemote(
     .select({
       id: tvPerangkat.id,
       nama: tvPerangkat.nama,
+      lanSecretEnc: tvPerangkat.lanSecretEnc,
       versiPerintah: tvPerangkat.versiPerintah,
       sesiAktifSampai: tvPerangkat.sesiAktifSampai,
       versiApp: tvPerangkat.versiApp,
@@ -489,18 +503,36 @@ export async function daftarPerangkatRemote(
     )
     .orderBy(asc(tvPerangkat.dibuatPada))
 
-  return rows.map((r) => ({
-    id: r.id,
-    nama: r.nama,
-    versiPerintah: r.versiPerintah,
-    sesiAktifSampai: r.sesiAktifSampai ? r.sesiAktifSampai.toISOString() : null,
-    versiApp: r.versiApp,
-    statusTerakhir: r.statusTerakhir,
-    terakhirTerlihat: r.terakhirTerlihat
-      ? r.terakhirTerlihat.toISOString()
-      : null,
-    dibuatPada: r.dibuatPada.toISOString(),
-  }))
+  const hasil = []
+  for (const r of rows) {
+    let lanSecret = r.lanSecretEnc
+      ? dekripsiToken(r.lanSecretEnc, deps?.secretEnkripsi)
+      : null
+    if (!lanSecret) {
+      lanSecret = buatTokenAcak(32)
+      const enc = enkripsiToken(lanSecret, deps?.secretEnkripsi)
+      await db
+        .update(tvPerangkat)
+        .set({ lanSecretEnc: enc })
+        .where(eq(tvPerangkat.id, r.id))
+    }
+    hasil.push({
+      id: r.id,
+      nama: r.nama,
+      lanSecret,
+      versiPerintah: r.versiPerintah,
+      sesiAktifSampai: r.sesiAktifSampai
+        ? r.sesiAktifSampai.toISOString()
+        : null,
+      versiApp: r.versiApp,
+      statusTerakhir: r.statusTerakhir,
+      terakhirTerlihat: r.terakhirTerlihat
+        ? r.terakhirTerlihat.toISOString()
+        : null,
+      dibuatPada: r.dibuatPada.toISOString(),
+    })
+  }
+  return hasil
 }
 
 export async function ubahNamaPerangkatRemote(
@@ -797,6 +829,14 @@ export async function kirimPerintahRemote(
       versiPerintah: updated?.versiPerintah ?? 1,
     }
   })
+
+  if (data.jenis === 'ganti_tema' && typeof data.payload.tema === 'string') {
+    await db
+      .update(masjid)
+      .set({ tema: data.payload.tema })
+      .where(eq(masjid.id, masjidId))
+    await (deps?.segarkanTv ?? segarkanTv)(masjidId)
+  }
 
   await (deps?.segarkanSinyal ?? segarkanSinyalTv)(data.perangkatId)
 

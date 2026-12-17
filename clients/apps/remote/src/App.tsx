@@ -6,6 +6,7 @@ import {
   parsePayloadQrPairing,
   type InfoPembaruanApk,
   type JenisPerintahTv,
+  type PerangkatLanTerdeteksi,
   type StatusTerakhirTv,
 } from '@simasjid/klien-core'
 import {
@@ -23,10 +24,39 @@ type SesiLokal = {
 type PerangkatItem = {
   id: string
   nama: string
+  lanSecret?: string
   versiApp: string | null
   statusTerakhir: StatusTerakhirTv
   terakhirTerlihat: string | null
 }
+
+const PRESET_DARURAT = [
+  {
+    label: 'Kendaraan menghalangi',
+    judul: 'Mohon Perhatian Pemilik Kendaraan',
+    isi: 'Kendaraan mohon segera dipindahkan karena menghalangi akses keluar-masuk masjid.',
+  },
+  {
+    label: 'Jaga ketenangan',
+    judul: 'Mohon Menjaga Ketenangan',
+    isi: 'Mohon menonaktifkan suara ponsel dan menjaga ketenangan di dalam ruang utama masjid.',
+  },
+  {
+    label: 'Barang tertinggal',
+    judul: 'Informasi Barang Tertinggal',
+    isi: 'Terdapat barang tertinggal diamankan di sekretariat masjid. Silakan menghubungi pengurus.',
+  },
+] as const
+
+const PILIHAN_DURASI_DARURAT = [15, 60, 180, 720] as const
+
+const PILIHAN_TEMA_CEPAT = [
+  { id: 'zaitun', label: 'Zaitun' },
+  { id: 'kobalt', label: 'Kobalt' },
+  { id: 'pualam', label: 'Pualam' },
+  { id: 'bata', label: 'Bata' },
+  { id: 'arang', label: 'Arang' },
+] as const
 
 type StatusMasjid = {
   masjid: { nama: string; zonaWaktu: string }
@@ -85,6 +115,11 @@ export function App() {
 
   const [judulDarurat, setJudulDarurat] = useState('')
   const [isiDarurat, setIsiDarurat] = useState('')
+  const [durasiDarurat, setDurasiDarurat] = useState<number>(15)
+
+  // LAN Direct Fase TV-4 (mDNS/NSD discovery di Android APK)
+  const [tvLanMap, setTvLanMap] = useState<Record<string, PerangkatLanTerdeteksi>>({})
+  const [sedangPindaiLan, setSedangPindaiLan] = useState(false)
 
   // Self-update APK
   const [infoUpdate, setInfoUpdate] = useState<InfoPembaruanApk | null>(null)
@@ -253,11 +288,34 @@ export function App() {
   }, [sesi, perangkatId, authHeaders])
 
   const perangkatAktif = perangkat.find((p) => p.id === perangkatId) ?? null
+  const tvLanAktif = perangkatAktif ? (tvLanMap[perangkatAktif.id] ?? null) : null
   const volume =
     volumeDraft && volumeDraft.id === perangkatAktif?.id
       ? volumeDraft.nilai
       : (perangkatAktif?.statusTerakhir.volume ?? 70)
   const terkunci = masjid?.terkunciSalat ?? false
+
+  const pindaiTvLan = useCallback(async () => {
+    if (!adaNativeAndroid()) return
+    setSedangPindaiLan(true)
+    try {
+      const res = await RemoteNative.temukanTvLan({ durasiMs: 2200 })
+      const next: Record<string, PerangkatLanTerdeteksi> = {}
+      for (const item of res.perangkat ?? []) {
+        next[item.deviceId] = item
+      }
+      setTvLanMap(next)
+    } catch {
+      // Abaikan bila Wi-Fi / NSD tidak tersedia
+    } finally {
+      setSedangPindaiLan(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!sesi || !adaNativeAndroid()) return
+    void pindaiTvLan()
+  }, [sesi, pindaiTvLan])
 
   async function submitLogin(e: React.FormEvent) {
     e.preventDefault()
@@ -298,6 +356,32 @@ export function App() {
     if (!sesi || !perangkatId) return
     setPesan('Mengirim perintah ke TV…')
     setGalat(null)
+
+    // Jalur akselerasi Fase TV-4: LAN Direct (HMAC-SHA256) bila satu Wi-Fi di Android APK
+    if (
+      adaNativeAndroid() &&
+      tvLanAktif &&
+      perangkatAktif?.lanSecret &&
+      jenis !== 'ganti_tema'
+    ) {
+      try {
+        const lanRes = await RemoteNative.kirimPerintahLan({
+          host: tvLanAktif.host,
+          port: tvLanAktif.port,
+          lanSecret: perangkatAktif.lanSecret,
+          jenis,
+          payload,
+        })
+        if (lanRes.ok) {
+          setPesan(`Diterima TV via LAN Direct (${lanRes.latensiMs} ms).`)
+          void muatData(sesi)
+          return
+        }
+      } catch {
+        // Fallback mulus ke Cloud Two-Step Signal
+      }
+    }
+
     try {
       const res = await fetch(`${sesi.serverUrl}/api/remote/perintah`, {
         method: 'POST',
@@ -432,7 +516,7 @@ export function App() {
       body: JSON.stringify({
         judul: judulDarurat.trim(),
         isi: isiDarurat.trim(),
-        durasiMenit: 15,
+        durasiMenit: durasiDarurat,
         gantiAktif: true,
       }),
     })
@@ -564,7 +648,23 @@ export function App() {
               gap: 8,
             }}
           >
-            <strong>Perangkat TV</strong>
+            <strong>
+              Perangkat TV
+              {tvLanAktif ? (
+                <span
+                  style={{
+                    marginLeft: 8,
+                    padding: '2px 8px',
+                    borderRadius: 999,
+                    fontSize: 11,
+                    background: '#185C3E',
+                    color: '#E8C476',
+                  }}
+                >
+                  LAN Direct
+                </span>
+              ) : null}
+            </strong>
             {perangkatAktif && ubahNamaId !== perangkatAktif.id && (
               <button
                 type="button"
@@ -786,6 +886,22 @@ export function App() {
                 Hentikan: {masjid.daruratAktif.judul}
               </button>
             )}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {PRESET_DARURAT.map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  className="r-btn r-btn-ghost"
+                  style={{ minHeight: 36, padding: '6px 10px', fontSize: 12 }}
+                  onClick={() => {
+                    setJudulDarurat(preset.judul)
+                    setIsiDarurat(preset.isi)
+                  }}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
             <form onSubmit={kirimDarurat} style={{ display: 'grid', gap: 8 }}>
               <input
                 required
@@ -805,8 +921,25 @@ export function App() {
                 className="r-input"
                 style={{ padding: 12 }}
               />
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {PILIHAN_DURASI_DARURAT.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    className={`r-btn ${durasiDarurat === m ? 'r-btn-accent' : 'r-btn-ghost'}`}
+                    style={{ minHeight: 36, padding: '6px 10px', fontSize: 12, flex: 1 }}
+                    onClick={() => setDurasiDarurat(m)}
+                  >
+                    {m < 60 ? `${m} mnt` : `${m / 60} jam`}
+                  </button>
+                ))}
+              </div>
               <button type="submit" className="r-btn r-btn-danger">
-                Kirim Pengumuman Darurat (15 mnt)
+                Kirim Pengumuman Darurat (
+                {durasiDarurat < 60
+                  ? `${durasiDarurat} mnt`
+                  : `${durasiDarurat / 60} jam`}
+                )
               </button>
             </form>
           </div>
@@ -839,6 +972,39 @@ export function App() {
             >
               Cek Pembaruan APK TV
             </button>
+            <div>
+              <div className="r-muted" style={{ marginBottom: 6 }}>
+                Ganti Tema Layar TV Cepat
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {PILIHAN_TEMA_CEPAT.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    disabled={!perangkatId}
+                    onClick={() => void kirimPerintah('ganti_tema', { tema: t.id })}
+                    className="r-btn r-btn-ghost"
+                    style={{ minHeight: 38, padding: '6px 12px', fontSize: 12 }}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {adaNativeAndroid() && (
+              <button
+                type="button"
+                disabled={sedangPindaiLan}
+                onClick={() => void pindaiTvLan()}
+                className="r-btn r-btn-ghost"
+              >
+                {sedangPindaiLan
+                  ? 'Memindai TV di Wi-Fi lokal…'
+                  : tvLanAktif
+                    ? `LAN Direct Terhubung (${tvLanAktif.host}:${tvLanAktif.port})`
+                    : 'Pindai TV LAN Direct (Wi-Fi Lokal)'}
+              </button>
+            )}
             <button
               type="button"
               disabled={sedangCekUpdate}
