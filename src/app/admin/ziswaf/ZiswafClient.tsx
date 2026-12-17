@@ -65,6 +65,10 @@ import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import {
+  DialogCetakZiswaf,
+  type DokumenCetakZiswaf,
+} from './LembarCetakZiswaf'
+import {
   aturTampilTvKurbanAction,
   aturTampilTvZakatAction,
   batalPesertaKurbanAction,
@@ -88,12 +92,21 @@ type TargetBatal =
   | { jenis: 'zakat-salur'; id: number; label: string }
   | { jenis: 'kurban-peserta'; id: number; label: string }
 
-export function ZiswafClient({ data }: { data: DataHalamanZiswaf }) {
+export function ZiswafClient({
+  data,
+  namaMasjid = 'Masjid',
+}: {
+  data: DataHalamanZiswaf
+  namaMasjid?: string
+}) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [tabAktif, setTabAktif] = useState<'zakat' | 'kurban'>('zakat')
   const [pesanStatus, setPesanStatus] = useState<string | null>(null)
   const [pesanGalat, setPesanGalat] = useState<string | null>(null)
+  const [dokumenCetak, setDokumenCetak] = useState<DokumenCetakZiswaf | null>(
+    null,
+  )
 
   const periodeZakatAktif =
     data.zakat.daftarPeriode.find((p) => p.id === data.zakat.periodeAktifId) ??
@@ -396,7 +409,18 @@ export function ZiswafClient({ data }: { data: DataHalamanZiswaf }) {
   }
 
   return (
-    <div className="grid min-w-0 gap-6">
+    <>
+      <DialogCetakZiswaf
+        dokumen={dokumenCetak}
+        onTutup={() => setDokumenCetak(null)}
+      />
+      <div
+        className={
+          dokumenCetak
+            ? 'grid min-w-0 gap-6 print:hidden'
+            : 'grid min-w-0 gap-6'
+        }
+      >
       <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <h1 className="font-serif text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
@@ -694,24 +718,46 @@ export function ZiswafClient({ data }: { data: DataHalamanZiswaf }) {
                             )}
                           </div>
                           {!t.dibatalkan && (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              className="min-h-9 self-end text-muted-foreground hover:text-destructive sm:self-center print:hidden"
-                              onClick={() => {
-                                setGalatDialog(null)
-                                setAlasanBatal('')
-                                setTargetBatal({
-                                  jenis: 'zakat-terima',
-                                  id: t.id,
-                                  label: `Penerimaan dari ${t.namaMuzakki}`,
-                                })
-                              }}
-                            >
-                              <Ban className="size-3.5" aria-hidden="true" />
-                              <span>Batalkan</span>
-                            </Button>
+                            <div className="flex flex-wrap items-center justify-end gap-1.5 self-end sm:self-center print:hidden">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="min-h-9"
+                                onClick={() =>
+                                  setDokumenCetak({
+                                    jenis: 'kuitansi_zakat',
+                                    namaMasjid,
+                                    namaPeriode: periodeZakatAktif.nama,
+                                    terima: t,
+                                  })
+                                }
+                              >
+                                <Printer
+                                  className="size-3.5"
+                                  aria-hidden="true"
+                                />
+                                <span>Bukti</span>
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="min-h-9 text-muted-foreground hover:text-destructive"
+                                onClick={() => {
+                                  setGalatDialog(null)
+                                  setAlasanBatal('')
+                                  setTargetBatal({
+                                    jenis: 'zakat-terima',
+                                    id: t.id,
+                                    label: `Penerimaan dari ${t.namaMuzakki}`,
+                                  })
+                                }}
+                              >
+                                <Ban className="size-3.5" aria-hidden="true" />
+                                <span>Batalkan</span>
+                              </Button>
+                            </div>
                           )}
                         </div>
                       ))
@@ -1286,27 +1332,49 @@ export function ZiswafClient({ data }: { data: DataHalamanZiswaf }) {
                               {formatKgDariGram(d.estimasiGramPerPaket)} / paket
                             </p>
                           </div>
-                          {d.status === 'terjadwal' && (
+                          <div className="flex flex-wrap items-center justify-end gap-1.5 self-end sm:self-center print:hidden">
                             <Button
                               type="button"
                               size="sm"
                               variant="outline"
-                              className="min-h-9 self-end sm:self-center print:hidden"
-                              disabled={isPending}
-                              onClick={() => {
-                                startTransition(async () => {
-                                  const res =
-                                    await tandaiTerkirimDistribusiAction(d.id)
-                                  if (!res.ok) return gagalHalaman(res.error)
-                                  selesaiSukses(
-                                    `Distribusi ${d.kelompokPenerima} ditandai terkirim.`,
-                                  )
+                              className="min-h-9"
+                              onClick={() =>
+                                setDokumenCetak({
+                                  jenis: 'kupon_kurban',
+                                  namaMasjid,
+                                  namaPeriode: periodeKurbanAktif.nama,
+                                  distribusi: d,
                                 })
-                              }}
+                              }
                             >
-                              Tandai terkirim
+                              <Printer
+                                className="size-3.5"
+                                aria-hidden="true"
+                              />
+                              <span>Kupon</span>
                             </Button>
-                          )}
+                            {d.status === 'terjadwal' && (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className="min-h-9"
+                                disabled={isPending}
+                                onClick={() => {
+                                  startTransition(async () => {
+                                    const res =
+                                      await tandaiTerkirimDistribusiAction(d.id)
+                                    if (!res.ok) return gagalHalaman(res.error)
+                                    selesaiSukses(
+                                      `Distribusi ${d.kelompokPenerima} ditandai terkirim.`,
+                                    )
+                                  })
+                                }}
+                              >
+                                Tandai terkirim
+                              </Button>
+                            )}
+                          </div>
                         </div>
                       ))
                     )}
@@ -2011,6 +2079,7 @@ export function ZiswafClient({ data }: { data: DataHalamanZiswaf }) {
           </form>
         </DialogContent>
       </Dialog>
-    </div>
+      </div>
+    </>
   )
 }

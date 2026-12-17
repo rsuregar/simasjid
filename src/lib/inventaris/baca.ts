@@ -85,10 +85,65 @@ export type RingkasanInventaris = {
 
 export type DataHalamanInventaris = {
   hariIni: string
+  tampilkanWakafPublik: boolean
   ringkasan: RingkasanInventaris
   barang: BarangInventarisView[]
   peminjaman: PeminjamanInventarisView[]
   perawatan: PerawatanInventarisView[]
+}
+
+/**
+ * Ringkasan publik aset wakaf masjid (strictly zero-PII & tanpa nilai/catatan).
+ */
+export type WakafPublikItem = {
+  id: number
+  kode: string
+  nama: string
+  kategori: KategoriInventaris
+  jumlah: number
+  satuan: string
+  kondisi: KondisiInventaris
+  lokasi: string
+}
+
+export async function daftarWakafPublik(
+  db: Db,
+  masjidId: number,
+): Promise<WakafPublikItem[]> {
+  const m = await bacaMasjid(db, masjidId)
+  if (!m?.tampilkanWakafPublik) return []
+
+  const rows = await db
+    .select({
+      id: inventarisBarang.id,
+      kode: inventarisBarang.kode,
+      nama: inventarisBarang.nama,
+      kategori: inventarisBarang.kategori,
+      jumlah: inventarisBarang.jumlah,
+      satuan: inventarisBarang.satuan,
+      kondisi: inventarisBarang.kondisi,
+      lokasi: inventarisBarang.lokasi,
+    })
+    .from(inventarisBarang)
+    .where(
+      and(
+        eq(inventarisBarang.masjidId, masjidId),
+        eq(inventarisBarang.sumber, 'wakaf'),
+        isNull(inventarisBarang.diarsipkanPada),
+      ),
+    )
+    .orderBy(asc(inventarisBarang.kode), asc(inventarisBarang.nama))
+
+  return rows.map((r) => ({
+    id: r.id,
+    kode: r.kode,
+    nama: r.nama,
+    kategori: r.kategori as KategoriInventaris,
+    jumlah: r.jumlah,
+    satuan: r.satuan,
+    kondisi: r.kondisi as KondisiInventaris,
+    lokasi: r.lokasi,
+  }))
 }
 
 export const JENDELA_PENGINGAT_SERVIS_HARI = 7
@@ -272,5 +327,12 @@ export async function muatHalamanInventaris(
     ),
   }
 
-  return { hariIni, ringkasan, barang, peminjaman, perawatan }
+  return {
+    hariIni,
+    tampilkanWakafPublik: Boolean(m?.tampilkanWakafPublik),
+    ringkasan,
+    barang,
+    peminjaman,
+    perawatan,
+  }
 }

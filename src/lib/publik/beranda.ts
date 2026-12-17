@@ -15,6 +15,7 @@ import {
   type TvPetugasHarian,
 } from '#/lib/dkm/publik'
 import { daftarDonasiPublik, type TvProgramDonasi } from '#/lib/donasi/publik'
+import { daftarWakafPublik, type WakafPublikItem } from '#/lib/inventaris/baca'
 import { bacaMasjid } from '#/lib/masjid/repo'
 import type { TvAgendaItem, TvPetugasJumat } from '#/lib/tv/snapshot'
 import { tambahHari, tanggalDiZona } from '#/lib/waktu/zona'
@@ -35,6 +36,7 @@ export type BerandaPublik = {
   petugasHarian?: TvPetugasHarian | null
   pengurusDkm?: PengurusDkmPublik[]
   programDonasi?: TvProgramDonasi[]
+  wakafPublik?: WakafPublikItem[]
   agenda: TvAgendaItem[]
   kas: KasBeranda | null
 }
@@ -55,22 +57,29 @@ export async function muatBerandaPublik(
   const hariIni = tanggalDiZona(nowMs, zona)
   const besok = tambahHari(hariIni, 1)
 
-  const [barisJadwal, kas, petugasHarianRes, pengurusDkm, programDonasi] =
-    await Promise.all([
-      db
-        .select()
-        .from(jadwalSalat)
-        .where(
-          and(
-            eq(jadwalSalat.masjidId, m.id),
-            inArray(jadwalSalat.tanggal, [hariIni, besok]),
-          ),
+  const [
+    barisJadwal,
+    kas,
+    petugasHarianRes,
+    pengurusDkm,
+    programDonasi,
+    wakafPublik,
+  ] = await Promise.all([
+    db
+      .select()
+      .from(jadwalSalat)
+      .where(
+        and(
+          eq(jadwalSalat.masjidId, m.id),
+          inArray(jadwalSalat.tanggal, [hariIni, besok]),
         ),
-      muatKasBeranda(db, nowMs, m.id),
-      resolvePetugasHarian(db, m.id, hariIni),
-      daftarPengurusDkmPublik(db, m.id),
-      daftarDonasiPublik(db, m.id),
-    ])
+      ),
+    muatKasBeranda(db, nowMs, m.id),
+    resolvePetugasHarian(db, m.id, hariIni),
+    daftarPengurusDkmPublik(db, m.id),
+    daftarDonasiPublik(db, m.id),
+    daftarWakafPublik(db, m.id),
+  ])
 
   const olehTanggal = new Map(barisJadwal.map((b) => [b.tanggal, b]))
   const jadwal: JadwalHari[] = [hariIni, besok].map((tgl) => {
@@ -165,6 +174,7 @@ export async function muatBerandaPublik(
     petugasHarian: petugasHarianRes.data,
     pengurusDkm,
     programDonasi,
+    wakafPublik,
     agenda: agendaItems,
     kas,
   }
