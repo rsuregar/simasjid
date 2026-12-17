@@ -5,6 +5,8 @@ import type { TvSnapshot } from '#/lib/tv/snapshot'
 
 export const KUNCI_SNAPSHOT = 'simasjid:snapshot:v1'
 export const INTERVAL_SNAPSHOT_MS = 60_000
+/** Interval cek sinyal versi server (`/api/tv/versi`); murah, tanpa DB. */
+export const INTERVAL_VERSI_MS = 5_000
 
 export function parseSnapshot(mentah: unknown): TvSnapshot | null {
   let data: unknown = mentah
@@ -26,13 +28,17 @@ export function parseSnapshot(mentah: unknown): TvSnapshot | null {
   return data as TvSnapshot
 }
 
-export function useSnapshot(masjidParam?: string): {
+export function useSnapshot(
+  masjidParam?: string,
+  opsi?: { hint?: boolean },
+): {
   snapshot: TvSnapshot | null
   suksesTerakhir: number | null
 } {
   const [snapshot, setSnapshot] = useState<TvSnapshot | null>(null)
   const [suksesTerakhir, setSuksesTerakhir] = useState<number | null>(null)
   const etagRef = useRef<string | null>(null)
+  const hint = opsi?.hint ?? false
 
   useEffect(() => {
     let aktif = true
@@ -58,19 +64,22 @@ export function useSnapshot(masjidParam?: string): {
       }
     })
 
+    // Respons lama yang tiba terlambat tidak boleh menimpa yang lebih baru.
+    let urutan = 0
     async function muat() {
+      const saya = ++urutan
       try {
         const headers: Record<string, string> = {}
         if (etagRef.current) headers['If-None-Match'] = etagRef.current
         const res = await fetch(urlApi, { cache: 'no-cache', headers })
-        if (!masihAktif()) return
+        if (!masihAktif() || saya !== urutan) return
         if (res.status === 304) {
           setSuksesTerakhir(Date.now())
           return
         }
         if (!res.ok) return
         const body: unknown = await res.json()
-        if (!masihAktif()) return
+        if (!masihAktif() || saya !== urutan) return
         const valid = parseSnapshot(body)
         if (!valid) return
         try {
@@ -92,11 +101,52 @@ export function useSnapshot(masjidParam?: string): {
       void muat()
     }, INTERVAL_SNAPSHOT_MS)
 
+    // Sinyal versi: bila server menaikkan `v` (ada perubahan admin), ambil
+    // snapshot segera lewat jalur `muat()` yang sama (tanpa muat ulang halaman).
+    let idVersi: number | undefined
+    if (hint) {
+      let baseline: number | null = null
+      let berhenti = false
+      const cekVersi = async () => {
+        try {
+          const res = await fetch('/api/tv/versi', { cache: 'no-store' })
+          if (!masihAktif() || berhenti) return
+          if (res.status === 404) {
+            berhenti = true
+            window.clearInterval(idVersi)
+            return
+          }
+          if (!res.ok) return
+          const body = (await res.json()) as { aktif?: unknown; v?: unknown }
+          if (!masihAktif() || berhenti) return
+          if (body.aktif === false) {
+            berhenti = true
+            window.clearInterval(idVersi)
+            return
+          }
+          if (typeof body.v !== 'number') return
+          if (baseline === null) {
+            baseline = body.v
+          } else if (body.v !== baseline) {
+            baseline = body.v
+            void muat()
+          }
+        } catch {
+          // Jaringan gagal: abaikan; polling 60 detik tetap jadi jaring pengaman.
+        }
+      }
+      void cekVersi()
+      idVersi = window.setInterval(() => {
+        void cekVersi()
+      }, INTERVAL_VERSI_MS)
+    }
+
     return () => {
       aktif = false
       window.clearInterval(id)
+      window.clearInterval(idVersi)
     }
-  }, [masjidParam])
+  }, [masjidParam, hint])
 
   return { snapshot, suksesTerakhir }
 }
