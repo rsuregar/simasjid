@@ -114,8 +114,7 @@ export const SkemaKirimPerintah = z
         ctx.addIssue({
           code: 'custom',
           path: ['payload', 'tema'],
-          message:
-            'Tema TV harus salah satu dari zaitun, kobalt, pualam, bata, atau arang',
+          message: `Tema TV harus salah satu dari ${TEMA_TV_CEPAT.join(', ')}`,
         })
       }
     }

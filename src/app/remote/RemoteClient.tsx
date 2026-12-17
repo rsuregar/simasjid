@@ -40,7 +40,9 @@ import {
 import { LogoSiMasjid } from '#/components/LogoSiMasjid'
 import { authClient } from '#/lib/auth/klien'
 import { parsePayloadQrPairing } from '#/lib/remote/qr'
+import { TEMA_TV_CEPAT } from '#/lib/remote/types'
 import type { JenisPerintahTv, StatusTerakhirTv } from '#/lib/remote/types'
+import { LABEL_TEMA } from '#/lib/tv/tema'
 import { cn } from '#/lib/utils'
 import { TabKontenRemote } from './TabKontenRemote'
 
@@ -165,13 +167,10 @@ const LABEL_PERINTAH: Record<string, string> = {
   ganti_tema: 'Ganti tema layar TV',
 }
 
-const TEMA_CEPAT_PWA = [
-  { id: 'zaitun', label: 'Zaitun' },
-  { id: 'kobalt', label: 'Kobalt' },
-  { id: 'pualam', label: 'Pualam' },
-  { id: 'bata', label: 'Bata' },
-  { id: 'arang', label: 'Arang' },
-] as const
+const TEMA_CEPAT_PWA = TEMA_TV_CEPAT.map((id) => ({
+  id,
+  label: LABEL_TEMA[id].replace(/\s*\(.*\)$/, ''),
+}))
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>

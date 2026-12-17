@@ -37,6 +37,7 @@ import { daftarDonasiPublik } from '#/lib/donasi/publik'
 import { muatHalamanKas } from '#/lib/kas/baca'
 import { formatRupiah } from '#/lib/kas/format'
 import { bacaMasjid } from '#/lib/masjid/repo'
+import { LABEL_TEMA } from '#/lib/tv/tema'
 import { tanggalDiZona } from '#/lib/waktu/zona'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -178,14 +179,6 @@ const PINTASAN_CEPAT: readonly TautanCepat[] = [
     peran: ['admin'],
   },
 ]
-
-const LABEL_TEMA: Record<string, string> = {
-  zaitun: 'Zaitun',
-  kobalt: 'Kobalt',
-  pualam: 'Pualam',
-  bata: 'Bata',
-  arang: 'Arang',
-}
 
 const LABEL_BUNYI_PENGINGAT: Record<string, string> = {
   mati: 'Mati',
@@ -355,7 +348,9 @@ export default async function BerandaAdminPage({
   )
 
   const runningText = masjid?.runningText?.trim() ?? ''
-  const labelTema = LABEL_TEMA[masjid?.tema ?? 'zaitun'] ?? 'Zaitun'
+  const labelTema =
+    LABEL_TEMA[(masjid?.tema ?? 'zaitun') as keyof typeof LABEL_TEMA] ??
+    'Zaitun'
   const labelBunyi =
     LABEL_BUNYI_PENGINGAT[masjid?.bunyiPengingat ?? 'mati'] ?? 'Mati'
   const labelSuaraPengumuman = masjid?.suaraPengumuman

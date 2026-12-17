@@ -1,14 +1,8 @@
 import { z } from 'zod'
+import { NAMA_TEMA } from '#/lib/tv/tema'
 import type { NamaTema } from '#/lib/tv/snapshot'
 
-export const DAFTAR_TEMA: readonly NamaTema[] = [
-  'zaitun',
-  'kobalt',
-  'pualam',
-  'bata',
-  'arang',
-  'foto',
-] as const
+export const DAFTAR_TEMA: readonly NamaTema[] = NAMA_TEMA
 
 export const ZONA_WAKTU = [
   'Asia/Jakarta',
@@ -92,7 +86,7 @@ export const SkemaProfilMasjid = z.object({
 export type InputProfilMasjid = z.input<typeof SkemaProfilMasjid>
 
 export const SkemaTema = z.object({
-  tema: z.enum(['zaitun', 'kobalt', 'pualam', 'bata', 'arang', 'foto'], {
+  tema: z.enum(NAMA_TEMA, {
     error: 'Tema tidak valid',
   }),
 })

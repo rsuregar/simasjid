@@ -15,6 +15,7 @@ import {
 import { useCallback, useEffect, useState } from 'react'
 import type { RingkasanKontenRemote } from '#/lib/remote/konten'
 import type { NamaTema } from '#/lib/tv/snapshot'
+import { LABEL_TEMA, NAMA_TEMA, WARNA_PRATINJAU_TEMA } from '#/lib/tv/tema'
 import { cn } from '#/lib/utils'
 
 type SubTabKonten = 'tema' | 'khutbah' | 'agenda' | 'poster' | 'siaran'
@@ -23,14 +24,11 @@ const DAFTAR_TEMA: ReadonlyArray<{
   id: NamaTema
   label: string
   warna: string
-}> = [
-  { id: 'zaitun', label: 'Zaitun', warna: '#185C3E' },
-  { id: 'kobalt', label: 'Kobalt', warna: '#1E3A5F' },
-  { id: 'pualam', label: 'Pualam', warna: '#E8E3D5' },
-  { id: 'bata', label: 'Bata', warna: '#6E2B23' },
-  { id: 'arang', label: 'Arang', warna: '#1F2421' },
-  { id: 'foto', label: 'Foto Masjid', warna: '#C99B45' },
-]
+}> = NAMA_TEMA.map((id) => ({
+  id,
+  label: id === 'foto' ? 'Foto Masjid' : LABEL_TEMA[id],
+  warna: WARNA_PRATINJAU_TEMA[id],
+}))
 
 const DAFTAR_QARI = [
   { id: '05', nama: 'Misyari Rasyid Al-Afasi' },
