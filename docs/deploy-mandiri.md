@@ -120,6 +120,8 @@ Repositori sudah menyertakan [`Dockerfile`](../Dockerfile) multi-stage berbasis 
 
 ## Opsi 3 — VPS Node.js Langsung (Tanpa Docker)
 
+> Panduan langkah demi langkah yang lengkap (pengguna sistem, PostgreSQL, systemd, Nginx + HTTPS, Cloudflare, cron, backup/restore, dan troubleshooting) ada di **[`install-vps.md`](install-vps.md)**. Bagian di bawah hanyalah ringkasannya.
+
 ### Prasyarat
 
 - Node.js `>= 22`, `pnpm`, dan PostgreSQL 15/16.

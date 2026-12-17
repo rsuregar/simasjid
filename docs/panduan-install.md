@@ -13,6 +13,8 @@ Panduan lengkap instalasi SiMasjid dari nol — mulai dari cara paling mudah (**
 | **B. Standalone (Node.js)** | VPS sendiri | Server Linux / Mini PC tanpa Docker | PostgreSQL lokal / Neon | Disk lokal (`UPLOAD_DIR`) | `crontab` Linux |
 | **C. Standalone (Docker Compose)** | VPS / Mini PC | Paling rapi & otomatis di server sendiri | PostgreSQL 16 (container) | Volume `/data/uploads` | Container `cron` bawaan |
 
+> **VPS biasa (Ubuntu/Debian) tanpa Docker?** Ikuti panduan terpisah yang lebih rinci: **[`install-vps.md`](install-vps.md)** (Node.js, PostgreSQL, systemd, Nginx + HTTPS, cron, backup, dan APK TV/Remote).
+
 ---
 
 ## Bagian 0 — SiMasjid Desktop Offline-First (1-Klik · Tanpa Cloud/Docker)
@@ -122,6 +124,8 @@ SiMasjid mendukung output `standalone` Next.js (`NEXT_OUTPUT=standalone`), migra
 ### Opsi B1 — Standalone Node.js di VPS Linux (PM2 / systemd)
 
 Cocok untuk VPS Ubuntu/Debian (Biznet, IDCloudHost, DigitalOcean, Hetzner) atau Mini PC masjid tanpa Docker.
+
+> Panduan langkah demi langkah yang lebih lengkap untuk VPS biasa ada di [`install-vps.md`](install-vps.md). Panduan itu memakai `next start` biasa sehingga tidak perlu menyalin `.next/static` dan `public`.
 
 #### 1. Prasyarat Server
 
