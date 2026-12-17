@@ -38,6 +38,7 @@ import type { Peran } from '#/lib/auth/peran'
 import { BlurFade } from '@/components/ui/blur-fade'
 import { Button } from '@/components/ui/button'
 import { pilihMasjidAktifAction } from './actions-masjid'
+import { TombolPerbaruiTv } from './TombolPerbaruiTv'
 
 export type RingkasanMasjidShell = {
   id: number
@@ -462,13 +463,19 @@ export function AdminShell({
             {(adalahOwner ||
               sesi.peran.includes('admin') ||
               sesi.peran.includes('editor')) && (
-              <Link
-                href="/remote"
-                className="mt-1 inline-flex min-h-9 w-full items-center justify-between border-t border-sidebar-border/60 pt-1 text-xs font-medium text-sidebar-muted underline-offset-4 hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass"
-              >
-                <span>Buka Remote TV</span>
-                <ExternalLink className="size-3.5" aria-hidden="true" />
-              </Link>
+              <>
+                <TombolPerbaruiTv
+                  varian="sidebar"
+                  className="mt-1 border-t border-sidebar-border/60 pt-1"
+                />
+                <Link
+                  href="/remote"
+                  className="mt-1 inline-flex min-h-9 w-full items-center justify-between border-t border-sidebar-border/60 pt-1 text-xs font-medium text-sidebar-muted underline-offset-4 hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass"
+                >
+                  <span>Buka Remote TV</span>
+                  <ExternalLink className="size-3.5" aria-hidden="true" />
+                </Link>
+              </>
             )}
           </div>
 

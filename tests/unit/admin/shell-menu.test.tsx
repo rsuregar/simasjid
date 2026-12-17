@@ -13,6 +13,10 @@ vi.mock('#/app/admin/actions-masjid', () => ({
   pilihMasjidAktifAction: vi.fn(async () => ({ ok: true, masjidId: 1 })),
 }))
 
+vi.mock('#/app/admin/actions-tv', () => ({
+  perbaruiLayarTvAction: vi.fn(async () => ({ ok: false, error: 'x' })),
+}))
+
 beforeAll(() => {
   vi.stubGlobal(
     'IntersectionObserver',
@@ -98,5 +102,20 @@ describe('menu AdminShell', () => {
     expect(adaTautan('Pengaturan')).toBe(true)
     expect(adaTautan('Kas')).toBe(true)
     expect(adaTautan('Tayangan')).toBe(true)
+  })
+
+  it('tombol Perbarui layar TV: ada untuk admin dan editor, tidak untuk bendahara', () => {
+    for (const peran of [['admin'], ['editor']]) {
+      tampil(peran)
+      expect(
+        screen.getAllByRole('button', { name: /Perbarui layar TV sekarang/ })
+          .length,
+      ).toBeGreaterThan(0)
+      cleanup()
+    }
+    tampil(['bendahara'])
+    expect(
+      screen.queryByRole('button', { name: /Perbarui layar TV sekarang/ }),
+    ).toBeNull()
   })
 })
