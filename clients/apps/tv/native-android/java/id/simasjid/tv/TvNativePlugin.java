@@ -401,15 +401,16 @@ public class TvNativePlugin extends Plugin {
             } catch (Exception busy) {
                 srv = new ServerSocket(0);
             }
-            int port = srv.getLocalPort();
-            lanServerSocket = srv;
+            final ServerSocket serverAktif = srv;
+            int port = serverAktif.getLocalPort();
+            lanServerSocket = serverAktif;
             lanSecretAktif = lanSecret;
             lanAktif = true;
 
             Thread listenerThread = new Thread(() -> {
-                while (lanAktif && !srv.isClosed()) {
+                while (lanAktif && !serverAktif.isClosed()) {
                     try {
-                        Socket client = srv.accept();
+                        Socket client = serverAktif.accept();
                         new Thread(() -> tanganiKoneksiLan(client), "simasjid-lan-req").start();
                     } catch (Exception ignored) {
                         if (!lanAktif) break;
