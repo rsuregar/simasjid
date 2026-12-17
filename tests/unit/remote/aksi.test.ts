@@ -370,4 +370,38 @@ describe('remote TV: pairing, sinyal, perintah, ack, dan otorisasi', () => {
     const riwayat = await riwayatPerintahRemote(db, ADMIN, tv.deviceId)
     expect(riwayat.some((r) => r.status === 'ditolak_salat')).toBe(true)
   })
+
+  it('menerbitkan lanSecret saat pairing dan ganti_tema menyimpan tema masjid serta menyegarkan TV', async () => {
+    const tv = await pasangkanTv('TV LAN Utama', NOW_NORMAL)
+    expect(tv.lanSecret).toBeDefined()
+    expect(tv.lanSecret!.length).toBeGreaterThanOrEqual(32)
+
+    const daftar = await daftarPerangkatRemote(db, ADMIN)
+    expect(daftar).toHaveLength(1)
+    expect(daftar[0].lanSecret).toBe(tv.lanSecret)
+
+    const segarkanSinyal = vi.fn(async () => {})
+    const segarkanTvMock = vi.fn(async () => {})
+    const res = await kirimPerintahRemote(
+      db,
+      EDITOR,
+      {
+        perangkatId: tv.deviceId,
+        jenis: 'ganti_tema',
+        payload: { tema: 'kobalt' },
+      },
+      {
+        nowMs: NOW_NORMAL,
+        segarkanSinyal,
+        segarkanTv: segarkanTvMock,
+      },
+    )
+    expect(res.ok).toBe(true)
+    expect(segarkanTvMock).toHaveBeenCalledWith(1)
+    expect(segarkanSinyal).toHaveBeenCalledWith(tv.deviceId)
+
+    const { bacaMasjid } = await import('#/lib/masjid/repo')
+    const m = await bacaMasjid(db, 1)
+    expect(m?.tema).toBe('kobalt')
+  })
 })

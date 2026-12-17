@@ -13,6 +13,7 @@ export type JenisPerintahTv =
   | 'segarkan_snapshot'
   | 'muat_ulang'
   | 'cek_update'
+  | 'ganti_tema'
 
 export type SinyalTv = {
   versi: number
@@ -44,6 +45,7 @@ export type HasilPairingStatus =
       deviceToken: string
       nama: string
       masjidSlug?: string
+      lanSecret?: string
     }
 
 export type StatusTerakhirTv = {

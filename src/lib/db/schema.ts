@@ -503,7 +503,7 @@ export const tvPerintah = pgTable(
     index('tv_perintah_perangkat_id_idx').on(t.perangkatId, t.id),
     check(
       'tv_perintah_jenis_check',
-      sql`${t.jenis} in ('putar_jeda', 'berikutnya', 'sebelumnya', 'lompat_surat', 'bisu', 'atur_volume', 'segarkan_snapshot', 'muat_ulang', 'cek_update')`,
+      sql`${t.jenis} in ('putar_jeda', 'berikutnya', 'sebelumnya', 'lompat_surat', 'bisu', 'atur_volume', 'segarkan_snapshot', 'muat_ulang', 'cek_update', 'ganti_tema')`,
     ),
     check(
       'tv_perintah_status_check',

@@ -8,7 +8,18 @@ export const DAFTAR_JENIS_PERINTAH_TV = [
   'segarkan_snapshot',
   'muat_ulang',
   'cek_update',
+  'ganti_tema',
 ] as const
+
+export const TEMA_TV_CEPAT = [
+  'zaitun',
+  'kobalt',
+  'pualam',
+  'bata',
+  'arang',
+] as const
+
+export type TemaTvCepat = (typeof TEMA_TV_CEPAT)[number]
 
 export type JenisPerintahTv = (typeof DAFTAR_JENIS_PERINTAH_TV)[number]
 

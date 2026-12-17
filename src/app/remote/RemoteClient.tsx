@@ -160,7 +160,16 @@ const LABEL_PERINTAH: Record<string, string> = {
   segarkan_snapshot: 'Sinkronkan jadwal & konten',
   muat_ulang: 'Muat ulang layar TV',
   cek_update: 'Cek pembaruan APK TV',
+  ganti_tema: 'Ganti tema layar TV',
 }
+
+const TEMA_CEPAT_PWA = [
+  { id: 'zaitun', label: 'Zaitun' },
+  { id: 'kobalt', label: 'Kobalt' },
+  { id: 'pualam', label: 'Pualam' },
+  { id: 'bata', label: 'Bata' },
+  { id: 'arang', label: 'Arang' },
+] as const
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>
@@ -1606,6 +1615,32 @@ export function RemoteClient({
                   <Download className="size-4" />
                   Cek update APK
                 </button>
+              </div>
+
+              <div className="space-y-1.5 pt-1">
+                <p className={cn('text-xs font-medium', temaRedup)}>
+                  Ganti tema layar TV cepat
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {TEMA_CEPAT_PWA.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      disabled={!perangkatAktif || sedangKirim || !online}
+                      onClick={() =>
+                        void kirimPerintah('ganti_tema', { tema: t.id })
+                      }
+                      className={cn(
+                        'min-h-10 rounded-lg border px-3 text-xs font-semibold disabled:opacity-40',
+                        modeGelap
+                          ? 'border-[#274B3B] bg-[#0E231A] hover:border-[#C99B45]'
+                          : 'border-[#DFE2DA] bg-[#F5F4EE] hover:border-[#185C3E]',
+                      )}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 

@@ -4,6 +4,8 @@ import {
   PenyimpananIndexedDb,
   PenyimpananSqliteNative,
   type JembatanKvSqlite,
+  type JenisPerintahTv,
+  type PerangkatLanTerdeteksi,
 } from '@simasjid/klien-core'
 
 interface RemoteNativePluginInterface {
@@ -12,6 +14,16 @@ interface RemoteNativePluginInterface {
   sqliteHapus(opsi: { kunci: string }): Promise<void>
   sqliteDaftarKunci(opsi: { awalan?: string }): Promise<{ kunci: string[] }>
   pasangApk(opsi: { url: string }): Promise<void>
+  temukanTvLan(opsi?: {
+    durasiMs?: number
+  }): Promise<{ perangkat: PerangkatLanTerdeteksi[] }>
+  kirimPerintahLan(opsi: {
+    host: string
+    port: number
+    lanSecret: string
+    jenis: JenisPerintahTv
+    payload?: Record<string, unknown>
+  }): Promise<{ ok: boolean; latensiMs: number }>
 }
 
 export const RemoteNative =
