@@ -1,7 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
 
 type SubTabKonten = 'tema' | 'khutbah' | 'agenda' | 'poster' | 'siaran'
-type NamaTema = 'zaitun' | 'kobalt' | 'pualam' | 'bata' | 'arang' | 'foto'
+type NamaTema =
+  | 'zaitun'
+  | 'kobalt'
+  | 'pualam'
+  | 'bata'
+  | 'arang'
+  | 'raudhah'
+  | 'andalusia'
+  | 'nabawi'
+  | 'fajar'
+  | 'qibla'
+  | 'foto'
 
 type RingkasanKontenApk = {
   hariIni: string
@@ -56,6 +67,11 @@ const DAFTAR_TEMA: ReadonlyArray<{ id: NamaTema; label: string }> = [
   { id: 'pualam', label: 'Pualam' },
   { id: 'bata', label: 'Bata' },
   { id: 'arang', label: 'Arang' },
+  { id: 'raudhah', label: 'Raudhah (Zamrud)' },
+  { id: 'andalusia', label: 'Andalusia (Kiri)' },
+  { id: 'nabawi', label: 'Nabawi (Kubah)' },
+  { id: 'fajar', label: 'Fajar (Pagi)' },
+  { id: 'qibla', label: 'Qibla (Modern)' },
   { id: 'foto', label: 'Foto Masjid' },
 ]
 

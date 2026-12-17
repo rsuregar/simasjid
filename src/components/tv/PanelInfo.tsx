@@ -1,9 +1,6 @@
 'use client'
 
-import type {
-  AyatMurottalAktif,
-  StatusMurottal,
-} from '#/hooks/tv/useSuaraTv'
+import type { AyatMurottalAktif, StatusMurottal } from '#/hooks/tv/useSuaraTv'
 import { IkonEqualizer } from './IkonEqualizer'
 import type { SlidePanel } from '#/lib/tv/siklus'
 import type {
@@ -99,6 +96,7 @@ export type PanelInfoProps = {
   zonaWaktu?: ZonaWaktu
   murottal?: InfoMurottal
   waktuBerikutnya?: string
+  className?: string
 }
 
 function LabelBadge({ teks }: { teks: string }) {
@@ -176,7 +174,9 @@ function SlidePetugasHarian({
               data-aktif={aktif ? 'true' : 'false'}
               className={cn(
                 'grid grid-cols-[120px_1fr_1fr] items-center gap-3 rounded-xl px-3.5 py-2',
-                aktif ? 'bg-tv-fill text-tv-on-fill' : 'bg-tv-cell text-tv-text',
+                aktif
+                  ? 'bg-tv-fill text-tv-on-fill'
+                  : 'bg-tv-cell text-tv-text',
               )}
               style={{ border: `1px solid ${t.border}` }}
             >
@@ -485,9 +485,7 @@ function SlideZakat({ data, t }: { data: TvRingkasanZakat; t: TokenTema }) {
           </p>
         </div>
         <div className="flex flex-col gap-1">
-          <p className="m-0 text-lg font-semibold text-tv-muted">
-            Tersalurkan
-          </p>
+          <p className="m-0 text-lg font-semibold text-tv-muted">Tersalurkan</p>
           <p className="m-0 text-[26px] leading-[1.2] font-bold text-tv-accent tabular-nums">
             {data.jumlahMustahik} mustahik
           </p>
@@ -615,13 +613,7 @@ function SlideDonasi({ data, t }: { data: TvProgramDonasi; t: TokenTema }) {
   )
 }
 
-function SlideAcaraDaftar({
-  data,
-  t,
-}: {
-  data: TvAcaraDaftar
-  t: TokenTema
-}) {
+function SlideAcaraDaftar({ data, t }: { data: TvAcaraDaftar; t: TokenTema }) {
   return (
     <div
       data-testid="slide-acara-daftar"
@@ -931,14 +923,37 @@ export function PanelInfo({
   zonaWaktu = 'Asia/Makassar',
   murottal,
   waktuBerikutnya,
+  className,
 }: PanelInfoProps) {
+  const gaya = t.gaya ?? 'klasik'
+  const kelasBingkai = cn(
+    'relative box-border bg-tv-panel flex flex-col overflow-hidden',
+    gaya === 'qibla' ? 'rounded-[18px]' : 'rounded-[28px]',
+    gaya === 'raudhah' &&
+      'shadow-[0_14px_34px_rgba(14,77,50,0.14)] ring-1 ring-[#D8AD4C]/50',
+    gaya === 'fajar' && 'shadow-[0_12px_30px_rgba(23,37,54,0.08)]',
+    className ?? 'w-175 shrink-0',
+  )
+  const pitaAtas =
+    gaya === 'raudhah' ? (
+      <div
+        aria-hidden="true"
+        className="h-2.5 w-full shrink-0"
+        style={{
+          background:
+            'linear-gradient(90deg, #0E4D32 0%, #19744D 52%, #D8AD4C 100%)',
+        }}
+      />
+    ) : null
+
   if (slides.length === 0) {
     return (
       <aside
         data-testid="panel-info"
-        className="relative w-175 shrink-0 box-border rounded-[28px] bg-tv-panel flex flex-col overflow-hidden"
+        className={kelasBingkai}
         style={{ border: `1px solid ${t.border}` }}
       >
+        {pitaAtas}
         <div className="flex-1 box-border py-8.5 px-10 flex flex-col justify-between gap-5">
           <div
             className="pb-4.5"
@@ -982,9 +997,10 @@ export function PanelInfo({
   return (
     <aside
       data-testid="panel-info"
-      className="relative w-175 shrink-0 box-border rounded-[28px] bg-tv-panel flex flex-col overflow-hidden"
+      className={kelasBingkai}
       style={{ border: `1px solid ${t.border}` }}
     >
+      {pitaAtas}
       <div className="flex-1 min-h-0 box-border pt-7 px-9 pb-5.5 flex flex-col justify-between gap-3.5">
         <div className="relative flex-1 min-h-0">
           {slides.map((s, i) => {

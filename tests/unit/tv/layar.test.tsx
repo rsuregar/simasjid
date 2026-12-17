@@ -305,6 +305,54 @@ describe('LayarTv', () => {
     ).toBe(TEMA.zaitun.bg)
   })
 
+  it('merender 5 tema tata letak baru dengan konten lengkap yang sama', () => {
+    const nowMs = keEpoch('2026-12-10', '14:36:12', ZONA)
+    const temaBaru = [
+      'raudhah',
+      'andalusia',
+      'nabawi',
+      'fajar',
+      'qibla',
+    ] as const
+
+    for (const nama of temaBaru) {
+      const snap = buatSnapshot({
+        masjid: {
+          nama: 'Masjid Al Akhyar',
+          alamat: 'Makassar',
+          lat: -5.147665,
+          lng: 119.432732,
+          zonaWaktu: ZONA,
+          koreksiHijriah: 0,
+          tema: nama,
+        },
+      })
+      const { unmount } = render(
+        <LayarTv snapshot={snap} nowMs={nowMs} basi={null} />,
+      )
+
+      expect(
+        screen.getByRole('heading', { name: 'Masjid Al Akhyar' }),
+      ).toBeInTheDocument()
+      expect(screen.getByText('14:36')).toBeInTheDocument()
+      expect(screen.getByText('Menuju Ashar')).toBeInTheDocument()
+      expect(screen.getByText('45:48')).toBeInTheDocument()
+      expect(screen.getByTestId('panel-info')).toBeInTheDocument()
+      expect(screen.getByTestId('tv-ticker')).toBeInTheDocument()
+      for (const w of [
+        'subuh',
+        'terbit',
+        'dzuhur',
+        'ashar',
+        'maghrib',
+        'isya',
+      ]) {
+        expect(screen.getByTestId(`sel-jadwal-${w}`)).toBeInTheDocument()
+      }
+      unmount()
+    }
+  })
+
   it('menampilkan sel Jumat dan Khutbah pada hari Jumat sebelum Dzuhur', () => {
     const snap = buatSnapshot()
     const nowMs = keEpoch('2026-12-11', '09:00:00', ZONA)

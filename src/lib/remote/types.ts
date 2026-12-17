@@ -17,6 +17,11 @@ export const TEMA_TV_CEPAT = [
   'pualam',
   'bata',
   'arang',
+  'raudhah',
+  'andalusia',
+  'nabawi',
+  'fajar',
+  'qibla',
 ] as const
 
 export type TemaTvCepat = (typeof TEMA_TV_CEPAT)[number]

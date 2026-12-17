@@ -5,6 +5,7 @@ import { ExternalLink, Volume2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LayarNormal } from '#/components/tv/LayarNormal'
+import { OrnamenTemaTv } from '#/components/tv/OrnamenTemaTv'
 import { useDirtyGuard } from '#/hooks/useDirtyGuard'
 import { useWilayahQuery } from '#/hooks/useWilayahQuery'
 import {
@@ -23,7 +24,7 @@ import type { JadwalHari } from '#/lib/jadwal/types'
 import { hitungKeadaan } from '#/lib/tv/keadaan'
 import type { KeadaanTv } from '#/lib/tv/keadaan'
 import type { NamaTema, TvSnapshot } from '#/lib/tv/snapshot'
-import { TEMA, varsTema } from '#/lib/tv/tema'
+import { LABEL_TEMA, TEMA, varsTema } from '#/lib/tv/tema'
 import { kompresGambarKeWebp, unggahGambar } from '#/lib/upload/gambar-klien'
 import { tambahHari, tanggalDiZona, zonaDariProvinsi } from '#/lib/waktu/zona'
 import type { ZonaWaktu } from '#/lib/waktu/zona'
@@ -63,15 +64,6 @@ const LABEL_ZONA: Record<ZonaWaktu, string> = {
   'Asia/Jakarta': 'WIB (Asia/Jakarta)',
   'Asia/Makassar': 'WITA (Asia/Makassar)',
   'Asia/Jayapura': 'WIT (Asia/Jayapura)',
-}
-
-const LABEL_TEMA: Record<NamaTema, string> = {
-  zaitun: 'Zaitun',
-  kobalt: 'Kobalt',
-  pualam: 'Pualam',
-  bata: 'Bata',
-  arang: 'Arang',
-  foto: 'Foto masjid sendiri',
 }
 
 type BunyiPengingat = (typeof BUNYI_PENGINGAT)[number]
@@ -357,9 +349,10 @@ function TemaKartuPratinjau({
     >
       {pratinjau && skala !== null && (
         <div
-          className="absolute top-0 left-0 w-480 h-270 bg-tv-bg text-tv-text font-tv tabular-nums origin-top-left"
+          className="absolute top-0 left-0 w-480 h-270 bg-tv-bg text-tv-text font-tv tabular-nums origin-top-left overflow-hidden"
           style={{ transform: `scale(${skala})` }}
         >
+          <OrnamenTemaTv gaya={t.gaya} t={t} />
           <LayarNormal
             snapshot={pratinjau.snapshot}
             hariIni={pratinjau.hariIni}

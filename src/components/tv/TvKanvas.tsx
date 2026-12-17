@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
 import { TEMA, varsTema } from '#/lib/tv/tema'
 import type { TokenTema } from '#/lib/tv/tema'
+import { OrnamenTemaTv } from './OrnamenTemaTv'
 
 const POSISI_GESER = [
   [0, 0],
@@ -78,7 +79,7 @@ export function TvKanvas({
           transform: `translate(${dx}px, ${dy}px) scale(${skala})`,
         }}
       >
-        {isFotoTema && fotoLatarUrl && (
+        {isFotoTema && fotoLatarUrl ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -92,6 +93,8 @@ export function TvKanvas({
               className="absolute inset-0 [background:linear-gradient(180deg,_rgba(10,12,10,0.72)_0%,_rgba(10,12,10,0.86)_100%)]"
             />
           </>
+        ) : (
+          <OrnamenTemaTv gaya={tema.gaya} t={tema} />
         )}
         <div className="relative z-1 w-full h-full">{children}</div>
       </div>

@@ -53,6 +53,11 @@ const PILIHAN_TEMA_CEPAT = [
   { id: 'pualam', label: 'Pualam' },
   { id: 'bata', label: 'Bata' },
   { id: 'arang', label: 'Arang' },
+  { id: 'raudhah', label: 'Raudhah' },
+  { id: 'andalusia', label: 'Andalusia' },
+  { id: 'nabawi', label: 'Nabawi' },
+  { id: 'fajar', label: 'Fajar' },
+  { id: 'qibla', label: 'Qibla' },
 ] as const
 
 type StatusMasjid = {
