@@ -1,8 +1,19 @@
 import Link from 'next/link'
-import { ArrowRight, Calendar, ShieldCheck, Target, Users } from 'lucide-react'
+import {
+  ArrowRight,
+  Calendar,
+  Package,
+  ShieldCheck,
+  Target,
+  Users,
+} from 'lucide-react'
 import { formatJamZona, singkatanZona } from '#/app/admin/format'
 import { LogoSiMasjid } from '#/components/LogoSiMasjid'
 import { LABEL_WAKTU_HARIAN } from '#/lib/dkm/skema'
+import {
+  LABEL_KATEGORI_INVENTARIS,
+  LABEL_KONDISI_INVENTARIS,
+} from '#/lib/inventaris/skema'
 import { formatBulanPanjang, formatRupiah } from '#/lib/kas/format'
 import type { BerandaPublik } from '#/lib/publik/beranda'
 import type { WaktuPublik } from '#/lib/publik/waktu-berikutnya'
@@ -64,6 +75,7 @@ export function BerandaPublikView({
     petugasHarian,
     pengurusDkm,
     programDonasi,
+    wakafPublik,
     agenda,
     kas,
   } = data
@@ -639,6 +651,61 @@ export function BerandaPublikView({
                       </p>
                       <p className="text-sm font-medium text-foreground">
                         {s.muadzin || '—'}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </section>
+        )}
+
+        {wakafPublik && wakafPublik.length > 0 && (
+          <section aria-labelledby="judul-wakaf-publik">
+            <Card>
+              <CardHeader className="pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <CardTitle>
+                    <h2
+                      id="judul-wakaf-publik"
+                      className="flex items-center gap-2 font-serif text-lg font-bold"
+                    >
+                      <Package
+                        className="size-4 text-primary"
+                        aria-hidden="true"
+                      />
+                      <span>Aset Wakaf Masjid</span>
+                    </h2>
+                  </CardTitle>
+                  <span className="text-xs font-medium text-muted-foreground tabular-nums">
+                    {wakafPublik.length} jenis aset tercatat
+                  </span>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {wakafPublik.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex min-w-0 flex-col justify-between gap-1.5 rounded-lg border border-border bg-muted/30 p-3"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                          <span className="font-mono text-[11px] font-semibold text-primary">
+                            {item.kode}
+                          </span>
+                          <span className="rounded-full border border-border bg-card px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                            {LABEL_KONDISI_INVENTARIS[item.kondisi]}
+                          </span>
+                        </div>
+                        <p className="mt-1 truncate text-sm font-semibold text-foreground">
+                          {item.nama}
+                        </p>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {item.jumlah} {item.satuan} ·{' '}
+                        {LABEL_KATEGORI_INVENTARIS[item.kategori]} ·{' '}
+                        {item.lokasi}
                       </p>
                     </div>
                   ))}

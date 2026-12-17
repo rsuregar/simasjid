@@ -262,4 +262,33 @@ describe('Komponen publik', () => {
       screen.getByRole('link', { name: 'Kembali ke beranda' }),
     ).toHaveAttribute('href', '/m/masjid-al-falah')
   })
+
+  it('BerandaPublikView menampilkan ringkasan aset wakaf bila tersedia', () => {
+    render(
+      <BerandaPublikView
+        data={{
+          ...BERANDA_CONTOH,
+          wakafPublik: [
+            {
+              id: 1,
+              kode: 'INV-001',
+              nama: 'Karpet Sajadah Turki',
+              kategori: 'karpet_ibadah',
+              jumlah: 8,
+              satuan: 'gulung',
+              kondisi: 'baik',
+              lokasi: 'Ruang Utama',
+            },
+          ],
+        }}
+        berikut={{ waktu: 'ashar', besok: false }}
+      />,
+    )
+
+    expect(
+      screen.getByRole('heading', { name: 'Aset Wakaf Masjid' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Karpet Sajadah Turki')).toBeInTheDocument()
+    expect(screen.getByText('INV-001')).toBeInTheDocument()
+  })
 })

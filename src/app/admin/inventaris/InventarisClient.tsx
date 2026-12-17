@@ -67,6 +67,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import {
   arsipkanBarangInventarisAction,
+  aturWakafPublikAction,
   batalPeminjamanAction,
   catatPeminjamanAction,
   catatPerawatanAction,
@@ -437,6 +438,25 @@ export function InventarisClient({ data }: { data: DataHalamanInventaris }) {
   }
 
   const { ringkasan } = data
+  const jumlahWakaf = data.barang.filter((b) => b.sumber === 'wakaf').length
+
+  function ubahWakafPublik(nilai: boolean) {
+    startTransition(async () => {
+      const res = await aturWakafPublikAction(nilai)
+      if (!res.ok) {
+        setPesanGalat(res.error)
+        setPesanStatus(null)
+        return
+      }
+      setPesanGalat(null)
+      setPesanStatus(
+        nilai
+          ? 'Ringkasan aset wakaf kini tampil di portal publik jamaah (tanpa nilai & data peminjam).'
+          : 'Ringkasan aset wakaf disembunyikan dari portal publik.',
+      )
+      router.refresh()
+    })
+  }
 
   return (
     <div className="grid min-w-0 gap-6">
@@ -467,6 +487,30 @@ export function InventarisClient({ data }: { data: DataHalamanInventaris }) {
           </Button>
         </div>
       </div>
+
+      <Card className="border-primary/20 bg-muted/25">
+        <CardContent className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <Label
+              htmlFor="sakelar-wakaf-publik"
+              className="text-sm font-semibold text-foreground"
+            >
+              Tampilkan ringkasan aset wakaf di portal publik ({jumlahWakaf}{' '}
+              aset wakaf)
+            </Label>
+            <p className="text-xs text-muted-foreground">
+              Hanya menampilkan kode, nama, jumlah, kondisi, dan lokasi — nilai
+              estimasi, catatan, dan data peminjam tetap privat.
+            </p>
+          </div>
+          <Switch
+            id="sakelar-wakaf-publik"
+            checked={data.tampilkanWakafPublik}
+            disabled={isPending}
+            onCheckedChange={ubahWakafPublik}
+          />
+        </CardContent>
+      </Card>
 
       {pesanStatus && (
         <Alert role="status">

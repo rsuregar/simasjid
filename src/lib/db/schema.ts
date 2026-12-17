@@ -56,6 +56,9 @@ export const masjid = pgTable(
     tampilkanPetugasHarianTv: boolean('tampilkan_petugas_harian_tv')
       .notNull()
       .default(false),
+    tampilkanWakafPublik: boolean('tampilkan_wakaf_publik')
+      .notNull()
+      .default(false),
     tampilkanTerjemahanMurottal: boolean('tampilkan_terjemahan_murottal')
       .notNull()
       .default(false),

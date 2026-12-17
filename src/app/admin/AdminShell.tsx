@@ -331,8 +331,8 @@ export function AdminShell({
         aria-label="Menu samping admin"
         className={
           menuTerbuka
-            ? 'fixed inset-y-0 left-0 z-50 flex w-68 max-w-[85vw] flex-col overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-xl md:sticky md:top-0 md:z-20 md:h-screen md:w-[248px] md:shrink-0 md:shadow-none'
-            : 'hidden md:sticky md:top-0 md:z-20 md:flex md:h-screen md:w-[248px] md:shrink-0 md:flex-col md:overflow-hidden md:border-r md:border-sidebar-border md:bg-sidebar md:text-sidebar-foreground'
+            ? 'fixed inset-y-0 left-0 z-50 flex w-68 max-w-[85vw] flex-col overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-xl print:hidden md:sticky md:top-0 md:z-20 md:h-screen md:w-[248px] md:shrink-0 md:shadow-none'
+            : 'hidden print:hidden md:sticky md:top-0 md:z-20 md:flex md:h-screen md:w-[248px] md:shrink-0 md:flex-col md:overflow-hidden md:border-r md:border-sidebar-border md:bg-sidebar md:text-sidebar-foreground'
         }
       >
         <div className="flex items-center justify-between gap-2.5 border-b border-sidebar-border px-4 py-4">
@@ -478,7 +478,7 @@ export function AdminShell({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-sidebar-border bg-sidebar px-4 py-2.5 text-sidebar-foreground md:hidden">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-sidebar-border bg-sidebar px-4 py-2.5 text-sidebar-foreground print:hidden md:hidden">
           <Link href="/admin" className="flex min-w-0 items-center gap-2.5">
             <LogoSiMasjid size={32} />
             <div className="min-w-0">
@@ -514,7 +514,7 @@ export function AdminShell({
         >
           <div className="mx-auto w-full min-w-0 max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
             {pathname !== '/admin/bantuan' && (
-              <div className="mb-3 flex justify-end">
+              <div className="mb-3 flex justify-end print:hidden">
                 <Link
                   href={`/admin/bantuan${anchorBantuanUntukPath(pathname)}`}
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -533,7 +533,7 @@ export function AdminShell({
         {!sembunyiBilahBawah && (
           <footer
             aria-label="Navigasi cepat seluler"
-            className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 backdrop-blur md:hidden"
+            className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 backdrop-blur print:hidden md:hidden"
           >
             <div className="mx-auto flex max-w-md items-stretch justify-around px-1 py-1">
               {pintasanSeluler.map((item) => {

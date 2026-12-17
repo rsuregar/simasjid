@@ -10,9 +10,11 @@ import {
   jalankanSimpanBarangInventaris,
   type PenggunaInventaris,
 } from '#/lib/inventaris/aksi'
-import { muatHalamanInventaris } from '#/lib/inventaris/baca'
+import { daftarWakafPublik, muatHalamanInventaris } from '#/lib/inventaris/baca'
 import { buatBerkasCsvInventaris } from '#/lib/inventaris/ekspor'
 import { user } from '#/lib/db/auth-schema'
+import { masjid } from '#/lib/db/schema'
+import { eq } from 'drizzle-orm'
 import { buatMasjidBaruUntukOwner, simpanMasjid } from '#/lib/masjid/repo'
 import { buatDbUji } from '../db/helper'
 
@@ -282,5 +284,48 @@ describe('M6 · Inventaris & Aset Masjid', () => {
     // CSV Masjid 2 tidak memuat barang Masjid 1
     const csv2 = await buatBerkasCsvInventaris(uji.db, adminMasjid2, NOW)
     expect(csv2.isi).not.toContain('Sound Portable')
+  })
+
+  it('daftarWakafPublik hanya menampilkan aset wakaf aktif tanpa nilai/catatan saat sakelar aktif', async () => {
+    const uji = await buatDbUji()
+    tutup = uji.tutup
+    await siapkanMasjid(uji.db)
+
+    await jalankanSimpanBarangInventaris(uji.db, adminMasjid1, {
+      nama: 'Karpet Sajadah Turki',
+      kategori: 'karpet_ibadah',
+      jumlah: 10,
+      satuan: 'gulung',
+      kondisi: 'baik',
+      lokasi: 'Ruang Utama',
+      sumber: 'wakaf',
+      nilaiEstimasi: 25_000_000,
+      catatan: 'Wakaf H. Fulan Rahasia',
+    })
+    await jalankanSimpanBarangInventaris(uji.db, adminMasjid1, {
+      nama: 'Kipas Angin Kas',
+      kategori: 'pendingin',
+      jumlah: 4,
+      satuan: 'unit',
+      kondisi: 'baik',
+      lokasi: 'Serambi',
+      sumber: 'kas',
+    })
+
+    // Default tampilkanWakafPublik = false -> kosong
+    expect(await daftarWakafPublik(uji.db, 1)).toEqual([])
+
+    // Aktifkan sakelar wakaf publik
+    await uji.db
+      .update(masjid)
+      .set({ tampilkanWakafPublik: true })
+      .where(eq(masjid.id, 1))
+
+    const publik = await daftarWakafPublik(uji.db, 1)
+    expect(publik).toHaveLength(1)
+    expect(publik[0].nama).toBe('Karpet Sajadah Turki')
+    expect(publik[0].jumlah).toBe(10)
+    expect(JSON.stringify(publik)).not.toContain('25000000')
+    expect(JSON.stringify(publik)).not.toContain('Fulan')
   })
 })
