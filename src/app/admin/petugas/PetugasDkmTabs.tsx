@@ -91,11 +91,13 @@ function bangunSlotUntukHari(
 }
 
 export function PetugasDkmTabs({
+  namaMasjid = 'Masjid',
   daftarJumat,
   jumatBerikutnya,
   hariIni,
   dkm,
 }: {
+  namaMasjid?: string
   daftarJumat: PetugasJumatItem[]
   jumatBerikutnya: string[]
   hariIni: string
@@ -333,15 +335,24 @@ export function PetugasDkmTabs({
 
       <Tabs defaultValue="jumat" className="grid min-w-0 gap-5">
         <TabsList className="w-full max-w-full justify-start overflow-x-auto sm:w-fit">
-          <TabsTrigger value="jumat" className="shrink-0 gap-1.5 px-2.5 sm:px-3">
+          <TabsTrigger
+            value="jumat"
+            className="shrink-0 gap-1.5 px-2.5 sm:px-3"
+          >
             <Users className="size-4" aria-hidden="true" />
             <span>Jumat</span>
           </TabsTrigger>
-          <TabsTrigger value="harian" className="shrink-0 gap-1.5 px-2.5 sm:px-3">
+          <TabsTrigger
+            value="harian"
+            className="shrink-0 gap-1.5 px-2.5 sm:px-3"
+          >
             <CalendarClock className="size-4" aria-hidden="true" />
             <span>Imam &amp; Muadzin</span>
           </TabsTrigger>
-          <TabsTrigger value="piket" className="shrink-0 gap-1.5 px-2.5 sm:px-3">
+          <TabsTrigger
+            value="piket"
+            className="shrink-0 gap-1.5 px-2.5 sm:px-3"
+          >
             <ClipboardCheck className="size-4" aria-hidden="true" />
             <span>Piket Marbot</span>
           </TabsTrigger>
@@ -354,6 +365,7 @@ export function PetugasDkmTabs({
         {/* Tab 1: Petugas Jumat (komponen eksisting) */}
         <TabsContent value="jumat" className="min-w-0">
           <PetugasClient
+            namaMasjid={namaMasjid}
             daftarAwal={daftarJumat}
             jumatBerikutnya={jumatBerikutnya}
             hariIni={hariIni}
@@ -374,7 +386,10 @@ export function PetugasDkmTabs({
                 </p>
               </div>
               <div className="flex items-center gap-2 rounded-lg border px-3 py-2">
-                <Tv className="size-4 text-muted-foreground" aria-hidden="true" />
+                <Tv
+                  className="size-4 text-muted-foreground"
+                  aria-hidden="true"
+                />
                 <Label htmlFor="tv-harian" className="cursor-pointer text-xs">
                   Tampil di TV
                 </Label>
@@ -600,8 +615,8 @@ export function PetugasDkmTabs({
                           {p.namaPetugas}
                         </span>
                         <Badge variant="outline">
-                          {p.hari === null ? 'Setiap Hari' : NAMA_HARI[p.hari]} ·{' '}
-                          {p.shift}
+                          {p.hari === null ? 'Setiap Hari' : NAMA_HARI[p.hari]}{' '}
+                          · {p.shift}
                         </Badge>
                         {p.selesaiHariIni && (
                           <Badge variant="secondary">

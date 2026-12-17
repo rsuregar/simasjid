@@ -99,6 +99,14 @@ export const SkemaTema = z.object({
 
 export const BUNYI_PENGINGAT = ['mati', 'bip', 'nada'] as const
 
+export const WAKTU_TARHIM_OPSI = [
+  'subuh',
+  'dzuhur',
+  'ashar',
+  'maghrib',
+  'isya',
+] as const
+
 export const SkemaPengaturanSuara = z.object({
   bunyiPengingat: z.enum(BUNYI_PENGINGAT, {
     error: 'Pilihan bunyi pengingat tidak valid',
@@ -106,6 +114,14 @@ export const SkemaPengaturanSuara = z.object({
   suaraPengumuman: z.boolean(),
   tampilkanTerjemahanMurottal: z.boolean().optional(),
   murottalPutarKarousel: z.boolean().optional(),
+  audioTarhimUrl: z.string().trim().max(500).nullable().optional(),
+  audioTarhimMenitSebelum: z
+    .number()
+    .int('Menit sebelum adzan harus bilangan bulat')
+    .min(1, 'Menit sebelum adzan minimal 1 menit')
+    .max(30, 'Menit sebelum adzan maksimal 30 menit')
+    .optional(),
+  audioTarhimWaktu: z.array(z.enum(WAKTU_TARHIM_OPSI)).optional(),
 })
 
 export type InputPengaturanSuara = z.infer<typeof SkemaPengaturanSuara>

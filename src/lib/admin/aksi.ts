@@ -238,6 +238,15 @@ export async function jalankanSimpanPengaturanSuara(
       ...(data.murottalPutarKarousel !== undefined
         ? { murottalPutarKarousel: data.murottalPutarKarousel }
         : {}),
+      ...(data.audioTarhimUrl !== undefined
+        ? { audioTarhimUrl: data.audioTarhimUrl || null }
+        : {}),
+      ...(data.audioTarhimMenitSebelum !== undefined
+        ? { audioTarhimMenitSebelum: data.audioTarhimMenitSebelum }
+        : {}),
+      ...(data.audioTarhimWaktu !== undefined
+        ? { audioTarhimWaktu: data.audioTarhimWaktu }
+        : {}),
     },
     masjidId,
   )
@@ -291,8 +300,7 @@ export async function jalankanSimpanTampilkanKas(
 }
 
 export type HasilAmbilUlang =
-  | { ok: true; hasil: HasilSinkron }
-  | { ok: false; alasan: string }
+  { ok: true; hasil: HasilSinkron } | { ok: false; alasan: string }
 
 export async function jalankanAmbilUlangJadwal(
   db: Db,

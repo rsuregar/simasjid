@@ -4,6 +4,8 @@ import { Download, Eye, EyeOff, Printer } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { TombolBroadcastWa } from '#/components/admin/TombolBroadcastWa'
+import { formatWaLaporanKas } from '#/lib/broadcast/wa'
 import type { DataHalamanKas } from '#/lib/kas/baca'
 import { formatBulanPanjang, formatRupiah } from '#/lib/kas/format'
 import { Badge } from '@/components/ui/badge'
@@ -122,6 +124,24 @@ export function KasClient({
                 </option>
               ))}
             </select>
+
+            <TombolBroadcastWa
+              label="Format WA"
+              judulDialog="Broadcast Laporan Kas ke WhatsApp"
+              deskripsiDialog="Hanya angka agregat bulanan (tanpa nama donatur / keterangan transaksi)."
+              pesanAwal={formatWaLaporanKas({
+                namaMasjid,
+                bulan: data.bulan,
+                saldoAwal: data.ringkasan.total.saldoAwal,
+                masuk: data.ringkasan.total.masuk,
+                keluar: data.ringkasan.total.keluar,
+                saldoAkhir: data.ringkasan.total.saldoAkhir,
+                perPos: daftarPosRingkasan.map((p) => ({
+                  nama: p.nama,
+                  saldoAkhir: p.saldoAkhir,
+                })),
+              })}
+            />
 
             <Button
               type="button"

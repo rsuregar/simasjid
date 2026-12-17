@@ -133,6 +133,9 @@ export type PengaturanAwal = {
   tampilkanKasSorotan?: boolean
   tampilkanTerjemahanMurottal?: boolean
   murottalPutarKarousel?: boolean
+  audioTarhimUrl?: string | null
+  audioTarhimMenitSebelum?: number
+  audioTarhimWaktu?: string[]
 }
 
 type ProfilFormState = {
@@ -457,6 +460,25 @@ export function PengaturanClient({
   const [murottalPutarKarousel, setMurottalPutarKarousel] = useState<boolean>(
     awal.murottalPutarKarousel ?? true,
   )
+  const [awalAudioTarhimUrl, setAwalAudioTarhimUrl] = useState<string>(
+    awal.audioTarhimUrl ?? '',
+  )
+  const [audioTarhimUrl, setAudioTarhimUrl] = useState<string>(
+    awal.audioTarhimUrl ?? '',
+  )
+  const [awalTarhimMenit, setAwalTarhimMenit] = useState<number>(
+    awal.audioTarhimMenitSebelum ?? 10,
+  )
+  const [tarhimMenit, setTarhimMenit] = useState<number>(
+    awal.audioTarhimMenitSebelum ?? 10,
+  )
+  const [awalTarhimWaktu, setAwalTarhimWaktu] = useState<string[]>(
+    awal.audioTarhimWaktu ?? ['subuh', 'maghrib'],
+  )
+  const [tarhimWaktu, setTarhimWaktu] = useState<string[]>(
+    awal.audioTarhimWaktu ?? ['subuh', 'maghrib'],
+  )
+  const [mengunggahTarhim, setMengunggahTarhim] = useState(false)
   const [galatSuara, setGalatSuara] = useState<string | null>(null)
   const [infoPratinjauSuara, setInfoPratinjauSuara] = useState<string | null>(
     null,
@@ -500,7 +522,11 @@ export function PengaturanClient({
     bunyiPengingat !== awalBunyiPengingat ||
     suaraPengumuman !== awalSuaraPengumuman ||
     tampilkanTerjemahanMurottal !== awalTerjemahanMurottal ||
-    murottalPutarKarousel !== awalMurottalKarousel
+    murottalPutarKarousel !== awalMurottalKarousel ||
+    audioTarhimUrl !== awalAudioTarhimUrl ||
+    tarhimMenit !== awalTarhimMenit ||
+    JSON.stringify([...tarhimWaktu].sort()) !==
+      JSON.stringify([...awalTarhimWaktu].sort())
   const isDirtyKasPublik =
     tampilkanKasPublik !== awalTampilkanKas ||
     tampilkanKasSorotan !== awalKasSorotan
@@ -645,6 +671,39 @@ export function PengaturanClient({
     }
   }
 
+  async function unggahAudioTarhim(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setMengunggahTarhim(true)
+    setGalatSuara(null)
+    try {
+      const fd = new FormData()
+      fd.set('kategori', 'audio-tarhim')
+      fd.set('file', file)
+      const res = await fetch('/api/upload', { method: 'POST', body: fd })
+      const data = (await res.json().catch(() => ({}))) as {
+        url?: string
+        error?: string
+      }
+      if (!res.ok || !data.url) {
+        setGalatSuara(data.error ?? 'Gagal mengunggah audio tarhim')
+        return
+      }
+      setAudioTarhimUrl(data.url)
+    } catch {
+      setGalatSuara('Gagal mengunggah audio tarhim')
+    } finally {
+      setMengunggahTarhim(false)
+    }
+  }
+
+  function toggleWaktuTarhim(w: string) {
+    setTarhimWaktu((prev) =>
+      prev.includes(w) ? prev.filter((item) => item !== w) : [...prev, w],
+    )
+  }
+
   async function kirimPengaturanSuara(e: React.FormEvent) {
     e.preventDefault()
     if (menyimpanSuara) return
@@ -653,6 +712,9 @@ export function PengaturanClient({
       suaraPengumuman,
       tampilkanTerjemahanMurottal,
       murottalPutarKarousel,
+      audioTarhimUrl: audioTarhimUrl.trim() || null,
+      audioTarhimMenitSebelum: tarhimMenit,
+      audioTarhimWaktu: tarhimWaktu,
     })
     if (!valid.success) {
       setGalatSuara(
@@ -671,6 +733,9 @@ export function PengaturanClient({
         suaraPengumuman,
         tampilkanTerjemahanMurottal,
         murottalPutarKarousel,
+        audioTarhimUrl: audioTarhimUrl.trim() || null,
+        audioTarhimMenitSebelum: tarhimMenit,
+        audioTarhimWaktu: valid.data.audioTarhimWaktu,
       })
       if (!res.ok) {
         setGalatSuara(res.error)
@@ -680,6 +745,9 @@ export function PengaturanClient({
       setAwalSuaraPengumuman(suaraPengumuman)
       setAwalTerjemahanMurottal(tampilkanTerjemahanMurottal)
       setAwalMurottalKarousel(murottalPutarKarousel)
+      setAwalAudioTarhimUrl(audioTarhimUrl)
+      setAwalTarhimMenit(tarhimMenit)
+      setAwalTarhimWaktu(tarhimWaktu)
       setStatusUmum('Pengaturan suara TV tersimpan')
       router.refresh()
     } catch (err) {
@@ -1716,6 +1784,105 @@ export function PengaturanClient({
                   <span>Contoh iqamah</span>
                 </Button>
               </div>
+            </div>
+
+            <div className="grid gap-3 rounded-lg border p-4">
+              <div className="grid gap-0.5">
+                <Label htmlFor="unggah-audio-tarhim">
+                  Audio Tarhim / Pengingat MP3 Kustom (Opsional)
+                </Label>
+                <span className="text-xs text-muted-foreground">
+                  Unggah rekaman tarhim/shalawat (MP3/M4A/OGG/WAV ≤ 5 MB) yang
+                  diputar otomatis di TV sebelum waktu salat pilihan dan
+                  berhenti tepat menjelang adzan.
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  id="unggah-audio-tarhim"
+                  type="file"
+                  accept="audio/mpeg,audio/mp3,audio/mp4,audio/ogg,audio/wav,.mp3,.m4a,.ogg,.wav"
+                  disabled={mengunggahTarhim}
+                  onChange={(e) => void unggahAudioTarhim(e)}
+                  className="max-w-xs"
+                />
+                {audioTarhimUrl && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="min-h-10"
+                    onClick={() => setAudioTarhimUrl('')}
+                  >
+                    Hapus audio tarhim
+                  </Button>
+                )}
+              </div>
+
+              {mengunggahTarhim && (
+                <p className="text-xs text-muted-foreground">
+                  Mengunggah berkas audio tarhim…
+                </p>
+              )}
+
+              {audioTarhimUrl && (
+                <div className="grid gap-3 rounded-md bg-muted/40 p-3">
+                  <audio controls src={audioTarhimUrl} className="w-full" />
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid gap-1">
+                      <Label htmlFor="tarhim-menit">
+                        Mulai putar (menit sebelum adzan)
+                      </Label>
+                      <Input
+                        id="tarhim-menit"
+                        type="number"
+                        min={1}
+                        max={30}
+                        value={tarhimMenit}
+                        onChange={(e) =>
+                          setTarhimMenit(
+                            Math.min(
+                              30,
+                              Math.max(1, Number(e.target.value) || 10),
+                            ),
+                          )
+                        }
+                      />
+                    </div>
+                    <div className="grid gap-1">
+                      <span className="text-sm font-medium">
+                        Waktu salat aktif
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(
+                          [
+                            ['subuh', 'Subuh'],
+                            ['dzuhur', 'Dzuhur'],
+                            ['ashar', 'Ashar'],
+                            ['maghrib', 'Maghrib'],
+                            ['isya', 'Isya'],
+                          ] as const
+                        ).map(([kode, label]) => {
+                          const aktif = tarhimWaktu.includes(kode)
+                          return (
+                            <Button
+                              key={kode}
+                              type="button"
+                              size="sm"
+                              variant={aktif ? 'default' : 'outline'}
+                              onClick={() => toggleWaktuTarhim(kode)}
+                              aria-pressed={aktif}
+                            >
+                              {label}
+                            </Button>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             <fieldset className="grid gap-3 border-0 p-0">

@@ -2,7 +2,9 @@
 
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { TombolBroadcastWa } from '#/components/admin/TombolBroadcastWa'
 import { useDirtyGuard } from '#/hooks/useDirtyGuard'
+import { formatWaAgenda } from '#/lib/broadcast/wa'
 import { SkemaAgenda } from '#/lib/admin/skema-m2'
 import type { ZonaWaktu } from '#/lib/waktu/zona'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -177,10 +179,12 @@ function keAgendaItem(baris: {
 }
 
 export function AgendaClient({
+  namaMasjid = 'Masjid',
   daftarAwal,
   zona,
   nowMsAwal,
 }: {
+  namaMasjid?: string
   daftarAwal: AgendaItem[]
   zona: ZonaWaktu
   nowMsAwal: number
@@ -379,15 +383,41 @@ export function AgendaClient({
   }
 
   const sedangEdit = form.id !== undefined
+  const agendaMendatangWa = useMemo(
+    () =>
+      [...daftar]
+        .filter((a) => Date.parse(a.mulaiIso) >= nowMsAwal)
+        .sort((a, b) => Date.parse(a.mulaiIso) - Date.parse(b.mulaiIso))
+        .slice(0, 7)
+        .map((a) => ({
+          judul: a.judul,
+          waktuLabel: `${formatWaktuZona(a.mulaiIso, zona)} ${singkatanZona(zona)}`,
+          pemateri: a.pemateri,
+          tempat: a.tempat,
+        })),
+    [daftar, nowMsAwal, zona],
+  )
 
   return (
     <div className="grid min-w-0 gap-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Agenda masjid</h1>
-        <p className="text-sm text-muted-foreground">
-          Kelola jadwal kajian, rapat, dan kegiatan masjid yang tampil di layar
-          TV ({singkatanZona(zona)}).
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Agenda masjid</h1>
+          <p className="text-sm text-muted-foreground">
+            Kelola jadwal kajian, rapat, dan kegiatan masjid yang tampil di
+            layar TV ({singkatanZona(zona)}).
+          </p>
+        </div>
+        {agendaMendatangWa.length > 0 && (
+          <TombolBroadcastWa
+            label="Format WA Agenda"
+            judulDialog="Broadcast Agenda Masjid ke WhatsApp"
+            pesanAwal={formatWaAgenda({
+              namaMasjid,
+              daftar: agendaMendatangWa,
+            })}
+          />
+        )}
       </div>
 
       <div role="status" aria-live="polite">
