@@ -1,0 +1,110 @@
+name: Release SiMasjid Desktop (Tauri v2 — Windows, macOS, Linux)
+
+on:
+  push:
+    tags:
+      - 'release-desktop-v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Versi rilis (mis. v0.1.0)'
+        required: false
+        default: 'v0.1.0'
+
+permissions:
+  contents: write
+
+jobs:
+  uji-desktop:
+    name: Uji Core Desktop (TypeScript + PGlite)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependensi desktop
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+      - name: Typecheck, Build TS, & Unit Test Desktop
+        working-directory: desktop
+        run: npm run typecheck && npm run build:ts && npm test
+
+  build-installer:
+    name: Build Tauri Installer (${{ matrix.os_label }})
+    needs: uji-desktop
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            os_label: Windows (.msi / .exe)
+          - os: macos-latest
+            os_label: macOS (.dmg)
+          - os: ubuntu-22.04
+            os_label: Linux (.AppImage / .deb)
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './desktop/src-tauri -> target'
+      - name: Install dependensi sistem Linux (WebKitGTK)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - name: Install dependensi web (pnpm)
+        run: pnpm install --frozen-lockfile
+      - name: Install dependensi desktop
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+      - name: Siapkan bundel Next.js standalone & sidecar Node
+        working-directory: desktop
+        run: npm run prepare:bundle && npm run prepare:sidecar
+      - name: Build installer Tauri v2
+        working-directory: desktop
+        run: npm run tauri -- build
+      - name: Kumpulkan installer & checksum SHA-256
+        shell: bash
+        run: |
+          mkdir -p desktop-dist
+          find desktop/src-tauri/target/release/bundle -type f \( -name "*.msi" -o -name "*.exe" -o -name "*.dmg" -o -name "*.AppImage" -o -name "*.deb" \) -exec cp {} desktop-dist/ \;
+          cd desktop-dist
+          shopt -s nullglob
+          for f in *; do
+            sha256sum "$f" > "${f}.sha256"
+          done
+          ls -la
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simasjid-desktop-${{ matrix.os }}
+          path: desktop-dist/*
+
+  publikasi-rilis:
+    name: Publikasikan ke GitHub Releases
+    needs: build-installer
+    if: startsWith(github.ref, 'refs/tags/release-desktop-v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Terbitkan GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            artifacts/*.msi
+            artifacts/*.exe
+            artifacts/*.dmg
+            artifacts/*.AppImage
+            artifacts/*.deb
+            artifacts/*.sha256

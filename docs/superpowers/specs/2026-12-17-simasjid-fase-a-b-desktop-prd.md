@@ -50,7 +50,7 @@
 ## 3. Ruang Lingkup Fase B — SiMasjid Desktop Lokal (`desktop/`)
 
 ### Arsitektur
-- **Stack:** **Electron + Next.js Standalone + Embedded PGlite (`@electric-sql/pglite` + `@electric-sql/pglite-socket`)**.
+- **Stack:** **Tauri v2 (Rust + WebView Native) + Sidecar Node + Next.js Standalone + Embedded PGlite (`@electric-sql/pglite` + `@electric-sql/pglite-socket`)**.
 - **Direktori Data Pengguna (`userData`):**
   - `<userData>/db/` — folder PostgreSQL PGlite persisten.
   - `<userData>/uploads/` — file gambar & MP3 unggahan lokal (`UPLOAD_DIR`).
@@ -70,4 +70,4 @@
    - Timer internal memanggil `/api/cron/harian` setiap pukul `01:00` (sinkron jadwal Kemenag bila online).
    - Auto-backup harian folder PGlite + rotasi maksimal 7 arsip terbaru untuk proteksi listrik padam.
 5. **CI Release Otomatis (`.github/workflows/release-desktop.yml`):**
-   - Dipicu tag `release-desktop-v*`, membangun installer **Windows (`.exe` NSIS)**, **macOS (`.dmg`)**, dan **Linux (`.AppImage`)** lengkap dengan checksum `.sha256` di GitHub Releases.
+   - Dipicu tag `release-desktop-v*`, membangun installer Tauri v2 **Windows (`.msi`/`.exe`)**, **macOS (`.dmg`)**, dan **Linux (`.AppImage`/`.deb`)** lengkap dengan checksum `.sha256` di GitHub Releases.

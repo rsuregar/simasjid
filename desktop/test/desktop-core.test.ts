@@ -1,0 +1,117 @@
+import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
+import { buatBackupLokal } from '../src/backup-lokal'
+import { bacaAtauBuatKonfig, simpanKonfig } from '../src/config'
+import { mulaiPgliteLokal } from '../src/pglite-server'
+
+const dirSementara: string[] = []
+
+async function buatTempDir(prefix: string): Promise<string> {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), prefix))
+  dirSementara.push(dir)
+  return dir
+}
+
+afterEach(async () => {
+  while (dirSementara.length > 0) {
+    const dir = dirSementara.pop()
+    if (dir) {
+      await fs.rm(dir, { recursive: true, force: true }).catch(() => {})
+    }
+  }
+})
+
+describe('SiMasjid Desktop Core', () => {
+  it('bacaAtauBuatKonfig menghasilkan rahasia kriptografi dan mempertahankannya saat dibaca ulang', async () => {
+    const dir = await buatTempDir('simasjid-cfg-')
+    const pertama = bacaAtauBuatKonfig(dir)
+    expect(pertama.port).toBe(3000)
+    expect(pertama.dbPort).toBe(54329)
+    expect(pertama.betterAuthSecret.length).toBeGreaterThanOrEqual(32)
+    expect(pertama.cronSecret.length).toBeGreaterThanOrEqual(32)
+
+    const kedua = bacaAtauBuatKonfig(dir)
+    expect(kedua.betterAuthSecret).toBe(pertama.betterAuthSecret)
+    expect(kedua.cronSecret).toBe(pertama.cronSecret)
+
+    const diubah = simpanKonfig(dir, {
+      autoStart: true,
+      autoBukaTvLayar2: true,
+    })
+    expect(diubah.autoStart).toBe(true)
+    expect(diubah.autoBukaTvLayar2).toBe(true)
+    expect(diubah.betterAuthSecret).toBe(pertama.betterAuthSecret)
+  })
+
+  it('buatBackupLokal menyalin db + uploads dan merotasi arsip lama sesuai batas', async () => {
+    const root = await buatTempDir('simasjid-bak-')
+    const dirDb = path.join(root, 'db')
+    const dirUploads = path.join(root, 'uploads')
+    const dirBackup = path.join(root, 'backups')
+    await fs.mkdir(dirDb, { recursive: true })
+    await fs.mkdir(dirUploads, { recursive: true })
+    await fs.writeFile(path.join(dirDb, 'data.bin'), 'pg-data')
+    await fs.writeFile(path.join(dirUploads, 'poster.png'), 'png-data')
+
+    const t1 = new Date('2026-12-15T01:00:00Z')
+    const t2 = new Date('2026-12-16T01:00:00Z')
+    const t3 = new Date('2026-12-17T01:00:00Z')
+
+    await buatBackupLokal({
+      dirDb,
+      dirUploads,
+      dirTujuanBackup: dirBackup,
+      maksArsip: 2,
+      tanggal: t1,
+    })
+    await buatBackupLokal({
+      dirDb,
+      dirUploads,
+      dirTujuanBackup: dirBackup,
+      maksArsip: 2,
+      tanggal: t2,
+    })
+    const hasil3 = await buatBackupLokal({
+      dirDb,
+      dirUploads,
+      dirTujuanBackup: dirBackup,
+      maksArsip: 2,
+      tanggal: t3,
+    })
+
+    expect(hasil3.dihapusLama).toHaveLength(1)
+    const sisa = (await fs.readdir(dirBackup)).filter((n) =>
+      n.startsWith('backup-'),
+    )
+    expect(sisa).toHaveLength(2)
+
+    const isiDb = await fs.readFile(
+      path.join(hasil3.folder, 'db/data.bin'),
+      'utf8',
+    )
+    expect(isiDb).toBe('pg-data')
+  })
+
+  it('mulaiPgliteLokal menjalankan migrasi Drizzle asli dan menyalakan socket Postgres lokal', async () => {
+    const dir = await buatTempDir('simasjid-pglite-')
+    const dirMigrasi = path.resolve(__dirname, '../../drizzle')
+    const portAcak = 54400 + Math.floor(Math.random() * 400)
+
+    const server = await mulaiPgliteLokal({
+      dirDb: path.join(dir, 'db'),
+      dirMigrasi,
+      port: portAcak,
+    })
+
+    try {
+      expect(server.databaseUrl).toBe(
+        `postgres://postgres:postgres@127.0.0.1:${portAcak}/postgres`,
+      )
+      expect(server.port).toBe(portAcak)
+    } finally {
+      await server.tutup()
+    }
+  }, 20_000)
+})

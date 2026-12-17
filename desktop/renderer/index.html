@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SiMasjid Desktop — Server & Layar TV Lokal</title>
+    <style>
+      :root {
+        --bg: #faf9f5;
+        --card: #ffffff;
+        --border: #dfe4e0;
+        --fg: #15201b;
+        --muted: #5a6a62;
+        --primary: #185c3e;
+        --primary-fg: #ffffff;
+        --danger: #b42318;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--fg);
+        padding: 20px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 20px;
+        color: var(--primary);
+      }
+      .sub {
+        margin: 2px 0 0;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .badge {
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        background: #e6f4ec;
+        color: var(--primary);
+      }
+      .badge.err {
+        background: #fee4e2;
+        color: var(--danger);
+      }
+      .badge.wait {
+        background: #fef3c7;
+        color: #92400e;
+      }
+      .grid {
+        display: grid;
+        gap: 14px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px;
+      }
+      .card h2 {
+        margin: 0 0 8px;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+      }
+      .lan-wrap {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .url-box {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--primary);
+        background: #f3f7f4;
+        padding: 8px 10px;
+        border-radius: 8px;
+        margin: 6px 0;
+        word-break: break-all;
+      }
+      .qr-box {
+        width: 140px;
+        height: 140px;
+        flex-shrink: 0;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 6px;
+        background: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .qr-box svg {
+        width: 100%;
+        height: 100%;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      button {
+        cursor: pointer;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--fg);
+        font-size: 13px;
+        font-weight: 600;
+        padding: 10px 14px;
+        border-radius: 8px;
+      }
+      button.primary {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: var(--primary-fg);
+      }
+      button.danger {
+        color: var(--danger);
+        border-color: #fecdca;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 0;
+        font-size: 13px;
+      }
+      .info {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 8px;
+      }
+      .pesan {
+        font-size: 12px;
+        color: var(--primary);
+        margin-top: 8px;
+        min-height: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>SiMasjid Desktop</h1>
+        <p class="sub">Tauri v2 · Database PostgreSQL Lokal (PGlite) · Offline-First</p>
+      </div>
+      <span id="status-badge" class="badge wait">Menyalakan server…</span>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Akses Lokal &amp; Jaringan Wi-Fi Masjid (LAN)</h2>
+        <div class="lan-wrap">
+          <div style="flex: 1">
+            <div class="sub">Alamat Komputer Ini:</div>
+            <div id="url-lokal" class="url-box">http://127.0.0.1:3000</div>
+            <div class="sub">Alamat Wi-Fi Masjid (untuk Android TV &amp; Remote HP):</div>
+            <div id="url-lan" class="url-box">Mendeteksi IP LAN…</div>
+            <p class="info">
+              Pindai QR di samping dari HP pengurus untuk langsung membuka
+              <strong>Remote TV</strong> di jaringan Wi-Fi yang sama tanpa internet.
+            </p>
+          </div>
+          <div id="qr-box" class="qr-box" aria-label="QR Code Remote LAN">
+            <span class="sub">QR…</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Kendali Cepat</h2>
+        <div class="actions">
+          <button id="btn-admin" class="primary" disabled>
+            Buka Panel Admin
+          </button>
+          <button id="btn-tv" disabled>Buka Layar TV</button>
+          <button id="btn-tv2" disabled>Layar TV Monitor 2 (HDMI)</button>
+          <button id="btn-tutup-tv" disabled>Tutup Layar TV</button>
+        </div>
+        <p id="info-layar" class="info"></p>
+      </section>
+
+      <section class="card">
+        <h2>Pengaturan &amp; Cadangan Data Lokal</h2>
+        <label class="toggle-row">
+          <span>Jalankan otomatis saat komputer menyala</span>
+          <input id="chk-autostart" type="checkbox" />
+        </label>
+        <label class="toggle-row">
+          <span>Otomatis buka Layar TV fullscreen di Monitor 2 (HDMI)</span>
+          <input id="chk-tv2" type="checkbox" />
+        </label>
+        <div class="actions" style="margin-top: 10px">
+          <button id="btn-backup">Backup ke Folder / Flashdisk…</button>
+          <button id="btn-folder">Buka Folder Data</button>
+          <button id="btn-keluar" class="danger">Keluar Aman</button>
+        </div>
+        <div id="pesan" class="pesan" role="status"></div>
+        <p id="dir-data" class="info"></p>
+      </section>
+    </div>
+
+    <script>
+      const invoke = window.__TAURI__.core.invoke
+      const badge = document.getElementById('status-badge')
+      const urlLokalEl = document.getElementById('url-lokal')
+      const urlLanEl = document.getElementById('url-lan')
+      const qrBox = document.getElementById('qr-box')
+      const infoLayar = document.getElementById('info-layar')
+      const dirDataEl = document.getElementById('dir-data')
+      const pesanEl = document.getElementById('pesan')
+      const btnAdmin = document.getElementById('btn-admin')
+      const btnTv = document.getElementById('btn-tv')
+      const btnTv2 = document.getElementById('btn-tv2')
+      const btnTutupTv = document.getElementById('btn-tutup-tv')
+      const chkAuto = document.getElementById('chk-autostart')
+      const chkTv2 = document.getElementById('chk-tv2')
+
+      async function muatStatus() {
+        try {
+          const s = await invoke('baca_status')
+          if (s.galat) {
+            badge.className = 'badge err'
+            badge.textContent = 'Galat Boot'
+            pesanEl.textContent = s.galat
+          } else if (s.siap) {
+            badge.className = 'badge'
+            badge.textContent = 'Server Aktif'
+          } else {
+            badge.className = 'badge wait'
+            badge.textContent = 'Menyiapkan DB & Server…'
+          }
+          urlLokalEl.textContent = s.urlLokal
+          urlLanEl.textContent = s.urlLan || 'Tidak terhubung jaringan LAN'
+          if (s.qrRemoteSvg) qrBox.innerHTML = s.qrRemoteSvg
+          btnAdmin.disabled = !s.siap
+          btnTv.disabled = !s.siap
+          btnTv2.disabled = !s.siap
+          btnTutupTv.disabled = !s.tvTerbuka
+          infoLayar.textContent =
+            s.jumlahLayar > 1
+              ? `Terdeteksi ${s.jumlahLayar} monitor — mode HDMI fullscreen layar 2 siap dipakai.`
+              : 'Terdeteksi 1 monitor. Sambungkan kabel HDMI TV untuk mode dual-monitor.'
+          chkAuto.checked = s.autoStart
+          chkTv2.checked = s.autoBukaTvLayar2
+          dirDataEl.textContent = `Folder data lokal: ${s.dirData}${
+            s.backupTerakhir ? ` · Backup terakhir: ${s.backupTerakhir}` : ''
+          }`
+        } catch (err) {
+          badge.className = 'badge err'
+          badge.textContent = 'Menghubungkan…'
+        }
+      }
+
+      btnAdmin.addEventListener('click', () => invoke('buka_admin'))
+      btnTv.addEventListener('click', async () => {
+        await invoke('buka_tv', { layarKedua: false })
+        await muatStatus()
+      })
+      btnTv2.addEventListener('click', async () => {
+        await invoke('buka_tv', { layarKedua: true })
+        await muatStatus()
+      })
+      btnTutupTv.addEventListener('click', async () => {
+        await invoke('tutup_tv')
+        await muatStatus()
+      })
+      chkAuto.addEventListener('change', async () => {
+        await invoke('atur_opsi', { opsi: { autoStart: chkAuto.checked } })
+        pesanEl.textContent = 'Pengaturan auto-start diperbarui.'
+      })
+      chkTv2.addEventListener('change', async () => {
+        await invoke('atur_opsi', { opsi: { autoBukaTvLayar2: chkTv2.checked } })
+        pesanEl.textContent = 'Pengaturan layar TV Monitor 2 diperbarui.'
+      })
+      document.getElementById('btn-backup').addEventListener('click', async () => {
+        pesanEl.textContent = 'Menyalin cadangan database & unggahan…'
+        const res = await invoke('backup_sekarang', { pilihFolder: true })
+        pesanEl.textContent = res.pesan
+        await muatStatus()
+      })
+      document.getElementById('btn-folder').addEventListener('click', () => {
+        invoke('buka_folder_data')
+      })
+      document.getElementById('btn-keluar').addEventListener('click', () => {
+        invoke('keluar_aman')
+      })
+
+      void muatStatus()
+      setInterval(() => void muatStatus(), 2500)
+    </script>
+  </body>
+</html>
