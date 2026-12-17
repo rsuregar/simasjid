@@ -11,6 +11,7 @@ import {
   Lock,
   LogOut,
   Moon,
+  Palette,
   Pause,
   Pencil,
   Play,
@@ -41,6 +42,7 @@ import { authClient } from '#/lib/auth/klien'
 import { parsePayloadQrPairing } from '#/lib/remote/qr'
 import type { JenisPerintahTv, StatusTerakhirTv } from '#/lib/remote/types'
 import { cn } from '#/lib/utils'
+import { TabKontenRemote } from './TabKontenRemote'
 
 type BarcodeDetectorCtor = new (opts?: { formats?: string[] }) => {
   detect(source: HTMLVideoElement): Promise<Array<{ rawValue?: string }>>
@@ -127,7 +129,7 @@ function labelModeLayar(mode: string | null | undefined): string {
   return LABEL_MODE_LAYAR[mode] ?? mode
 }
 
-type TabRemote = 'kontrol' | 'darurat' | 'diagnostik'
+type TabRemote = 'kontrol' | 'konten' | 'darurat' | 'diagnostik'
 
 const PRESET_DARURAT = [
   {
@@ -1549,6 +1551,17 @@ export function RemoteClient({
           </section>
         )}
 
+        {tab === 'konten' && (
+          <TabKontenRemote
+            modeGelap={modeGelap}
+            online={online}
+            onStatus={(st) => {
+              setPesanStatus(st)
+              if (st.jenis === 'ok') void muatSemua()
+            }}
+          />
+        )}
+
         {/* TAB 3: AKSI CEPAT & DIAGNOSTIK TV */}
         {tab === 'diagnostik' && (
           <section
@@ -1750,10 +1763,11 @@ export function RemoteClient({
             : 'border-[#DFE2DA] bg-white',
         )}
       >
-        <div className="mx-auto grid max-w-lg grid-cols-3 gap-1">
+        <div className="mx-auto grid max-w-lg grid-cols-4 gap-1">
           {(
             [
               { id: 'kontrol', label: 'Kontrol', Ikon: Radio },
+              { id: 'konten', label: 'Konten', Ikon: Palette },
               { id: 'darurat', label: 'Darurat', Ikon: AlertTriangle },
               { id: 'diagnostik', label: 'Diagnostik', Ikon: Activity },
             ] as const
