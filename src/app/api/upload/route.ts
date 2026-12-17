@@ -17,6 +17,7 @@ const PERAN_KATEGORI: Record<KategoriUpload, Peran[]> = {
   'thumbnail-tema': ['admin'],
   inventaris: ['admin', 'editor'],
   dkm: ['admin', 'editor'],
+  'audio-tarhim': ['admin', 'editor'],
 }
 
 export async function OPTIONS(request: Request) {
@@ -76,10 +77,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    validasiBerkasUpload(
-      { type: file.type, size: file.size },
-      kategoriRaw,
-    )
+    validasiBerkasUpload({ type: file.type, size: file.size }, kategoriRaw)
     const buffer = Buffer.from(await file.arrayBuffer())
     const hasil = await simpanBerkasUpload({
       buffer,

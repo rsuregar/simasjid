@@ -5,6 +5,8 @@ import type { KeadaanTv } from '#/lib/tv/keadaan'
 import { siaranMurottalAktif, type TampilanNormal } from '#/lib/tv/siklus'
 import { ambilItemMurottal, type ItemMurottal } from '#/lib/tv/playlist'
 import type { BunyiPengingat, TvSnapshot } from '#/lib/tv/snapshot'
+import { hitungTarhimAktif } from '#/lib/tv/tarhim'
+import { tanggalDiZona } from '#/lib/waktu/zona'
 
 export type SuaraPengingat = 'bip' | 'nada'
 
@@ -186,6 +188,8 @@ export function useSuaraTv({
   const efekAudioRef = useRef<HTMLAudioElement | null>(null)
   const murottalAudioRef = useRef<HTMLAudioElement | null>(null)
   const murottalUrlRef = useRef<string | null>(null)
+  const tarhimAudioRef = useRef<HTMLAudioElement | null>(null)
+  const tarhimDiputarKunciRef = useRef<string | null>(null)
   const preloadAudioRef = useRef<HTMLAudioElement | null>(null)
   const gagalMurottalRef = useRef(0)
   const gagalAyatRef = useRef(0)
@@ -598,10 +602,7 @@ export function useSuaraTv({
       audio.addEventListener('error', () => {
         if (modePerAyat) {
           gagalAyatRef.current += 1
-          if (
-            gagalAyatRef.current < 3 &&
-            indeksAyat + 1 < jumlahAyatDaftar
-          ) {
+          if (gagalAyatRef.current < 3 && indeksAyat + 1 < jumlahAyatDaftar) {
             setPosisiAyat({
               kunci: kunciTrack,
               i: indeksAyat + 1,
@@ -710,12 +711,61 @@ export function useSuaraTv({
     }
   }, [murottalBerjalanDiMode, murottalUrl])
 
+  const bolehTarhim =
+    !disabled &&
+    Boolean(snapshot?.masjid.audioTarhimUrl) &&
+    keadaan !== null &&
+    (keadaan.jenis === 'normal' || keadaan.jenis === 'menjelang') &&
+    tampilan?.mode !== 'darurat' &&
+    tampilan?.mode !== 'youtube'
+  const hariIniTarhim = snapshot
+    ? snapshot.jadwal.find(
+        (j) => j.tanggal === tanggalDiZona(nowMs, snapshot.masjid.zonaWaktu),
+      )
+    : undefined
+  const tarhimAktif =
+    bolehTarhim && snapshot
+      ? hitungTarhimAktif(hariIniTarhim, nowMs, snapshot.masjid.zonaWaktu, {
+          url: snapshot.masjid.audioTarhimUrl,
+          menitSebelum: snapshot.masjid.audioTarhimMenitSebelum,
+          waktu: snapshot.masjid.audioTarhimWaktu,
+        })
+      : null
+
+  useEffect(() => {
+    if (!tarhimAktif) {
+      if (tarhimAudioRef.current) {
+        tarhimAudioRef.current.pause()
+        tarhimAudioRef.current = null
+      }
+      return
+    }
+    if (tarhimDiputarKunciRef.current === tarhimAktif.kunci) return
+    if (typeof Audio === 'undefined') return
+
+    // Jeda murottal sementara bila sedang berputar agar audio tidak tumpang tindih
+    if (murottalAudioRef.current && !murottalAudioRef.current.paused) {
+      murottalAudioRef.current.pause()
+    }
+    tarhimAudioRef.current?.pause()
+    const audio = new Audio(tarhimAktif.url)
+    tarhimAudioRef.current = audio
+    tarhimDiputarKunciRef.current = tarhimAktif.kunci
+    void audio.play().catch((err: unknown) => {
+      if (err instanceof Error && err.name === 'NotAllowedError') {
+        setPerluAktifkan(true)
+      }
+    })
+  }, [tarhimAktif])
+
   useEffect(() => {
     return () => {
       bersihkanTimer()
       resetGagalMurottal()
       efekAudioRef.current?.pause()
       efekAudioRef.current = null
+      tarhimAudioRef.current?.pause()
+      tarhimAudioRef.current = null
       murottalAudioRef.current?.pause()
       murottalAudioRef.current = null
       murottalUrlRef.current = null

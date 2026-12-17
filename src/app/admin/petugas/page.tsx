@@ -20,18 +20,24 @@ async function muatDataPetugas(masjidId: number) {
   const zona = zonaAtauBawaan(m?.zonaWaktu)
   const hariIni = tanggalDiZona(nowMs, zona)
   const jumatBerikutnya = empatJumatBerikutnya(nowMs, zona)
-  return { daftar, hariIni, jumatBerikutnya, dkm }
+  return {
+    namaMasjid: m?.nama ?? 'Masjid',
+    daftar,
+    hariIni,
+    jumatBerikutnya,
+    dkm,
+  }
 }
 
 export default async function PetugasAdminPage() {
   const sesi = await wajibPeranAtauRedirect('admin', 'editor')
 
-  const { daftar, hariIni, jumatBerikutnya, dkm } = await muatDataPetugas(
-    sesi.masjidId,
-  )
+  const { namaMasjid, daftar, hariIni, jumatBerikutnya, dkm } =
+    await muatDataPetugas(sesi.masjidId)
 
   return (
     <PetugasDkmTabs
+      namaMasjid={namaMasjid}
       daftarJumat={daftar.map((item) => ({
         id: item.id,
         tanggal: item.tanggal,

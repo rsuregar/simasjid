@@ -2,7 +2,9 @@
 
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { TombolBroadcastWa } from '#/components/admin/TombolBroadcastWa'
 import { useDirtyGuard } from '#/hooks/useDirtyGuard'
+import { formatWaPetugasJumat } from '#/lib/broadcast/wa'
 import { SkemaPetugasJumat } from '#/lib/admin/skema-m2'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -108,10 +110,12 @@ function periksaFormPetugas(f: FormPetugasState): {
 }
 
 export function PetugasClient({
+  namaMasjid = 'Masjid',
   daftarAwal,
   jumatBerikutnya,
   hariIni,
 }: {
+  namaMasjid?: string
   daftarAwal: PetugasJumatItem[]
   jumatBerikutnya: string[]
   hariIni: string
@@ -297,14 +301,37 @@ export function PetugasClient({
   }
 
   const sedangEditTanggalTerisi = terisiByTanggal.has(form.tanggal)
+  const jumatTerdekat = useMemo(
+    () =>
+      [...daftar]
+        .filter((d) => d.tanggal >= hariIni)
+        .sort((a, b) => a.tanggal.localeCompare(b.tanggal))[0] ?? null,
+    [daftar, hariIni],
+  )
 
   return (
     <div className="grid min-w-0 gap-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Petugas Jumat</h1>
-        <p className="text-sm text-muted-foreground">
-          Atur jadwal khatib, imam, muadzin, dan tema khutbah untuk layar TV.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Petugas Jumat</h1>
+          <p className="text-sm text-muted-foreground">
+            Atur jadwal khatib, imam, muadzin, dan tema khutbah untuk layar TV.
+          </p>
+        </div>
+        {jumatTerdekat && (
+          <TombolBroadcastWa
+            label="Format WA Jumat"
+            judulDialog="Broadcast Jadwal Petugas Jumat"
+            pesanAwal={formatWaPetugasJumat({
+              namaMasjid,
+              tanggalLabel: formatTanggalPendek(jumatTerdekat.tanggal),
+              khatib: jumatTerdekat.khatib,
+              imam: jumatTerdekat.imam,
+              muadzin: jumatTerdekat.muadzin,
+              tema: jumatTerdekat.tema,
+            })}
+          />
+        )}
       </div>
 
       <div role="status" aria-live="polite">

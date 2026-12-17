@@ -151,6 +151,9 @@ export type TvSnapshot = {
     fotoLatarUrl?: string | null
     bunyiPengingat?: BunyiPengingat
     suaraPengumuman?: boolean
+    audioTarhimUrl?: string | null
+    audioTarhimMenitSebelum?: number
+    audioTarhimWaktu?: string[]
   }
   pengaturan: {
     iqamahMenit: IqamahMenit
@@ -470,6 +473,9 @@ export async function buatSnapshot(
       fotoLatarUrl: m.fotoLatarUrl ?? null,
       bunyiPengingat: jadiBunyiPengingat(m.bunyiPengingat),
       suaraPengumuman: m.suaraPengumuman,
+      audioTarhimUrl: m.audioTarhimUrl ?? null,
+      audioTarhimMenitSebelum: m.audioTarhimMenitSebelum ?? 10,
+      audioTarhimWaktu: m.audioTarhimWaktu ?? ['subuh', 'maghrib'],
     },
     pengaturan: {
       iqamahMenit: m.iqamahMenit,

@@ -6,6 +6,7 @@ import { buatSnapshot } from '#/lib/tv/snapshot'
 import type { NamaTema } from '#/lib/tv/snapshot'
 import type { ZonaWaktu } from '#/lib/waktu/zona'
 import { wajibPeranAtauRedirect } from '../akses'
+import { BackupRestoreCard } from './BackupRestoreCard'
 import { PengaturanClient } from './PengaturanClient'
 import { PengurusMasjidCard } from './PengurusMasjidCard'
 
@@ -51,6 +52,9 @@ export default async function PengaturanAdminPage() {
           tampilkanKasSorotan: m.tampilkanKasSorotan,
           tampilkanTerjemahanMurottal: m.tampilkanTerjemahanMurottal,
           murottalPutarKarousel: m.murottalPutarKarousel,
+          audioTarhimUrl: m.audioTarhimUrl ?? null,
+          audioTarhimMenitSebelum: m.audioTarhimMenitSebelum ?? 10,
+          audioTarhimWaktu: m.audioTarhimWaktu ?? ['subuh', 'maghrib'],
         }}
         snapshotPratinjau={snapshotPratinjau}
         nowMsAwal={nowMsAwal}
@@ -60,6 +64,7 @@ export default async function PengaturanAdminPage() {
         pengurusAwal={pengurus}
         userIdAktif={sesi.user.id}
       />
+      <BackupRestoreCard namaMasjid={m.nama} />
     </div>
   )
 }

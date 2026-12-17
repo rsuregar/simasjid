@@ -14,16 +14,19 @@ async function muatDataAgenda(masjidId: number) {
     daftarAgenda(db, masjidId),
   ])
   const zona = zonaAtauBawaan(m?.zonaWaktu)
-  return { nowMs, daftar, zona }
+  return { namaMasjid: m?.nama ?? 'Masjid', nowMs, daftar, zona }
 }
 
 export default async function AgendaAdminPage() {
   const sesi = await wajibPeranAtauRedirect('admin', 'editor')
 
-  const { nowMs, daftar, zona } = await muatDataAgenda(sesi.masjidId)
+  const { namaMasjid, nowMs, daftar, zona } = await muatDataAgenda(
+    sesi.masjidId,
+  )
 
   return (
     <AgendaClient
+      namaMasjid={namaMasjid}
       daftarAwal={daftar.map((item) => ({
         id: item.id,
         judul: item.judul,

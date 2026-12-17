@@ -85,6 +85,14 @@ export const masjid = pgTable(
     sinkronGagalSejak: timestamp('sinkron_gagal_sejak', { withTimezone: true }),
     bunyiPengingat: text('bunyi_pengingat').notNull().default('mati'),
     suaraPengumuman: boolean('suara_pengumuman').notNull().default(false),
+    audioTarhimUrl: text('audio_tarhim_url'),
+    audioTarhimMenitSebelum: integer('audio_tarhim_menit_sebelum')
+      .notNull()
+      .default(10),
+    audioTarhimWaktu: jsonb('audio_tarhim_waktu')
+      .$type<string[]>()
+      .notNull()
+      .default(['subuh', 'maghrib']),
     kecepatanTicker: text('kecepatan_ticker').notNull().default('sedang'),
     dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
       .notNull()
@@ -713,10 +721,7 @@ export const zakatTerima = pgTable(
       'zakat_terima_jenis_check',
       sql`${t.jenis} in ('fitrah', 'mal', 'fidyah', 'infak_ramadan')`,
     ),
-    check(
-      'zakat_terima_bentuk_check',
-      sql`${t.bentuk} in ('beras', 'uang')`,
-    ),
+    check('zakat_terima_bentuk_check', sql`${t.bentuk} in ('beras', 'uang')`),
     check('zakat_terima_jiwa_check', sql`${t.jumlahJiwa} >= 1`),
     check('zakat_terima_beras_check', sql`${t.beratBerasGram} >= 0`),
     check('zakat_terima_nominal_check', sql`${t.nominalRp} >= 0`),
@@ -934,7 +939,10 @@ export const petugasHarianPola = pgTable(
       t.hari,
       t.waktu,
     ),
-    check('petugas_harian_pola_hari_check', sql`${t.hari} >= 0 and ${t.hari} <= 6`),
+    check(
+      'petugas_harian_pola_hari_check',
+      sql`${t.hari} >= 0 and ${t.hari} <= 6`,
+    ),
     check(
       'petugas_harian_pola_waktu_check',
       sql`${t.waktu} in ('subuh', 'dzuhur', 'ashar', 'maghrib', 'isya')`,
