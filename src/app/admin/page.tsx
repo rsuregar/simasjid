@@ -1,13 +1,15 @@
 import Link from 'next/link'
-import { and, desc, eq, gt, isNull } from 'drizzle-orm'
+import { and, desc, eq, gt, isNull, or } from 'drizzle-orm'
 import {
   AlertTriangle,
   ArrowRight,
+  CalendarCheck,
   CalendarDays,
   Clock,
   ExternalLink,
   GraduationCap,
   HandHeart,
+  HeartHandshake,
   Megaphone,
   MonitorPlay,
   Package,
@@ -30,7 +32,7 @@ import { daftarPeringatan } from '#/lib/admin/peringatan'
 import type { Peran } from '#/lib/auth/peran'
 import { wajibPeranAtauRedirect } from './akses'
 import { db } from '#/lib/db/client'
-import { pengumuman, petugasJumat } from '#/lib/db/schema'
+import { pengumuman, petugasJumat, ruanganBooking } from '#/lib/db/schema'
 import { daftarDonasiPublik } from '#/lib/donasi/publik'
 import { muatHalamanKas } from '#/lib/kas/baca'
 import { formatRupiah } from '#/lib/kas/format'
@@ -148,6 +150,20 @@ const PINTASAN_CEPAT: readonly TautanCepat[] = [
     peran: ['admin', 'editor'],
   },
   {
+    href: '/admin/jamaah',
+    judul: 'Mustahik & Donatur',
+    keterangan: 'Direktori privat penerima manfaat ZISWAF dan donatur tetap.',
+    icon: HeartHandshake,
+    peran: ['admin', 'bendahara'],
+  },
+  {
+    href: '/admin/ruangan',
+    judul: 'Booking Ruangan',
+    keterangan: 'Jadwal peminjaman aula/fasilitas dengan cek bentrok otomatis.',
+    icon: CalendarCheck,
+    peran: ['admin', 'editor'],
+  },
+  {
     href: '/admin/jadwal',
     judul: 'Pengaturan jadwal',
     keterangan: 'Koreksi waktu, iqamah, dan sinkronisasi.',
@@ -194,6 +210,7 @@ async function muatDataBeranda(
     semuaSiaran,
     dataKas,
     programDonasi,
+    bookingMendatang,
   ] = await Promise.all([
     bacaMasjid(db, masjidId),
     daftarPeringatan(db, nowMs, masjidId),
@@ -215,6 +232,22 @@ async function muatDataBeranda(
       ? muatHalamanKas(db, pengguna, {}, nowMs)
       : Promise.resolve(null),
     daftarDonasiPublik(db, masjidId),
+    db
+      .select({
+        id: ruanganBooking.id,
+        status: ruanganBooking.status,
+      })
+      .from(ruanganBooking)
+      .where(
+        and(
+          eq(ruanganBooking.masjidId, masjidId),
+          or(
+            eq(ruanganBooking.status, 'diajukan'),
+            eq(ruanganBooking.status, 'disetujui'),
+          ),
+          gt(ruanganBooking.selesai, now),
+        ),
+      ),
   ])
 
   const zona = zonaAtauBawaan(m?.zonaWaktu)
@@ -257,6 +290,10 @@ async function muatDataBeranda(
     siaranHariIni,
     dataKas,
     programDonasi,
+    bookingMenunggu: bookingMendatang.filter((b) => b.status === 'diajukan')
+      .length,
+    bookingDisetujui: bookingMendatang.filter((b) => b.status === 'disetujui')
+      .length,
   }
 }
 
@@ -293,6 +330,8 @@ export default async function BerandaAdminPage({
     siaranHariIni,
     dataKas,
     programDonasi,
+    bookingMenunggu,
+    bookingDisetujui,
   } = await muatDataBeranda(
     {
       peran: peranPengguna,
@@ -369,6 +408,31 @@ export default async function BerandaAdminPage({
           <AlertTriangle className="size-4" aria-hidden="true" />
           <AlertDescription>
             Anda tidak punya akses ke halaman itu.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {(bookingMenunggu > 0 || bookingDisetujui > 0) && (
+        <Alert>
+          <CalendarCheck className="size-4" aria-hidden="true" />
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              Booking ruangan mendatang:{' '}
+              <strong>{bookingDisetujui} disetujui</strong>
+              {bookingMenunggu > 0 && (
+                <>
+                  {' '}
+                  · <strong>{bookingMenunggu} menunggu persetujuan</strong>
+                </>
+              )}
+              .
+            </span>
+            <Link
+              href="/admin/ruangan"
+              className="font-semibold text-primary underline-offset-4 hover:underline"
+            >
+              Kelola booking
+            </Link>
           </AlertDescription>
         </Alert>
       )}

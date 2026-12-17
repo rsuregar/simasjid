@@ -155,7 +155,18 @@ pnpm dev            # http://localhost:3000 (atau `pnpm dev -- --port 3001`)
 - `pnpm build` — build produksi Next.js
 - `pnpm start` — jalankan build produksi
 
+Untuk pengembangan aplikasi **Desktop (Tauri v2)** di direktori `desktop/`, lihat [`desktop/README.md`](desktop/README.md).
 Untuk pengembangan aplikasi **Android TV & Remote** di direktori `clients/`, lihat [`clients/README.md`](clients/README.md).
+
+---
+
+## Referensi & Ucapan Terima Kasih
+
+Terima kasih sebesar-besarnya (*Jazakumullahu khairan katsiran*) kepada para penyedia layanan dan proyek *open source* yang memungkinkan SiMasjid hadir gratis untuk masjid:
+
+- **[eQuran.id](https://equran.id)** (`equran` SDK & API terbuka) — penyedia data **Jadwal Salat Kemenag**, **Al-Qur'an & Terjemahan Bahasa Indonesia**, **Audio Murottal per surat/ayat**, serta **Kumpulan Doa Harian** yang menjadi tulang punggung konten keislaman di layar TV SiMasjid.
+- **[Adhan.js](https://github.com/batoulapps/adhan-js)** — pustaka perhitungan astronomi waktu salat lokal sebagai cadangan *offline* penuh ketika koneksi internet masjid terputus.
+- **[PGlite](https://pglite.dev)** & **[Tauri v2](https://v2.tauri.app)** — memungkinkan database PostgreSQL penuh berjalan secara lokal di **SiMasjid Desktop Offline-First** tanpa Docker atau server eksternal.
 
 ---
 

@@ -1,16 +1,37 @@
-# Panduan Instalasi SiMasjid (Vercel & Standalone)
+# Panduan Instalasi SiMasjid (Desktop Lokal, Vercel, & Standalone)
 
-Panduan lengkap instalasi SiMasjid dari nol — baik melalui **Vercel (Hobby / Gratis + Neon PostgreSQL + Vercel Blob)** maupun **Standalone (VPS Linux, Docker Compose, Mini PC Masjid, Coolify/Dokploy/Railway)**.
+Panduan lengkap instalasi SiMasjid dari nol — mulai dari cara paling mudah (**SiMasjid Desktop Tauri v2 Offline-First 1-Klik** dengan database PGlite lokal), **Vercel (Hobby / Gratis + Neon PostgreSQL + Vercel Blob)**, hingga **Standalone (VPS Linux, Docker Compose, Mini PC Masjid, Coolify/Dokploy/Railway)**.
 
 ---
 
 ## Ringkasan Pemilihan Jalur
 
-| Jalur | Biaya | Cocok untuk | Database | Penyimpanan Gambar | Cron Harian |
+| Jalur | Biaya | Cocok untuk | Database | Penyimpanan Gambar/Audio | Cron Harian |
 | --- | --- | --- | --- | --- | --- |
-| **A. Vercel Hobby** | Gratis | Masjid tanpa server/VPS sendiri, ingin cepat online | Neon PostgreSQL (gratis) | Vercel Blob (Public) | Otomatis (`vercel.json`) |
+| **0. SiMasjid Desktop (Tauri v2)** | **Gratis (0 cloud)** | **Masjid tanpa IT/VPS; pakai Mini PC / PC Sekretariat, dual-monitor HDMI** | **PGlite lokal tertanam** | **Folder lokal (`uploads/`)** | **Otomatis internal + Auto-Backup 7 hari** |
+| **A. Vercel Hobby** | Gratis | Masjid yang ingin portal publik internet (`/kas`, `/kajian`) cepat online | Neon PostgreSQL (gratis) | Vercel Blob (Public) | Otomatis (`vercel.json`) |
 | **B. Standalone (Node.js)** | VPS sendiri | Server Linux / Mini PC tanpa Docker | PostgreSQL lokal / Neon | Disk lokal (`UPLOAD_DIR`) | `crontab` Linux |
 | **C. Standalone (Docker Compose)** | VPS / Mini PC | Paling rapi & otomatis di server sendiri | PostgreSQL 16 (container) | Volume `/data/uploads` | Container `cron` bawaan |
+
+---
+
+## Bagian 0 — SiMasjid Desktop Offline-First (1-Klik · Tanpa Cloud/Docker)
+
+Direkomendasikan untuk masjid yang memakai **Mini PC / Laptop Sekretariat** dan menginginkan instalasi paling cepat tanpa membuat akun GitHub, Vercel, ataupun Neon.
+
+1. Unduh installer terbaru sesuai OS dari halaman [GitHub Releases](https://github.com/rsuregar/simasjid/releases):
+   - **Windows:** `SiMasjid Desktop_x.y.z_x64-setup.exe` atau `.msi`
+   - **macOS:** `SiMasjid Desktop_x.y.z_*.dmg`
+   - **Linux:** `SiMasjid Desktop_x.y.z_*.AppImage` atau `.deb`
+2. Pasang dan jalankan **SiMasjid Desktop**.
+   - Aplikasi otomatis menyiapkan database **PostgreSQL lokal (PGlite)**, menerapkan seluruh migrasi (`0000`–`0019`), dan menyalakan server lokal di port `3000`.
+3. Di jendela dasbor SiMasjid Desktop:
+   - Klik **Buka Panel Admin** → selesaikan wizard `/setup` pertama kali.
+   - Jika komputer terhubung kabel HDMI ke TV masjid, klik **Layar TV Monitor 2 (HDMI)** agar `/tv` tampil fullscreen di layar TV sementara monitor utama tetap bebas dipakai pengurus.
+   - Pindai **QR Code LAN** dari HP pengurus atau masukkan alamat `http://<IP-LAN>:3000` di Aplikasi **SiMasjid TV** / **SiMasjid Remote** pada Wi-Fi masjid yang sama.
+4. **Cadangan & Migrasi Cloud ↔ Desktop:**
+   - Aplikasi otomatis menyimpan cadangan harian lokal (rotasi 7 salinan) dan menyediakan tombol **Backup ke Folder / Flashdisk…**.
+   - Untuk memindahkan data masjid antara **Desktop Lokal** dan **Cloud (Vercel/VPS)**, gunakan menu **Pengaturan → Backup & Restore Data Masjid (.json)** (`/admin/pengaturan`).
 
 ---
 
@@ -82,7 +103,7 @@ Setelah semua variabel tersimpan:
 
 1. Buka tab **Deployments** → klik menu `•••` pada deployment terakhir → pilih **Redeploy**.
 2. Vercel akan menjalankan `pnpm db:migrate && pnpm build` (`vercel.json`):
-   - Seluruh migrasi Drizzle (`0000`–`0010`) otomatis diterapkan ke Neon.
+   - Seluruh migrasi Drizzle (`0000`–`0019`) otomatis diterapkan ke Neon.
    - Cron harian `0 18 * * *` (UTC, pukul `01.00 WIB`) otomatis terdaftar ke `/api/cron/harian`.
 
 ### Langkah 5 — Selesaikan Setup Awal (`/setup`)
