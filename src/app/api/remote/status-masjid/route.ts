@@ -13,6 +13,7 @@ import { ambilItemMurottal } from '#/lib/tv/playlist'
 import { hitungKeadaan } from '#/lib/tv/keadaan'
 import { hitungTampilanNormal, siaranMurottalAktif } from '#/lib/tv/siklus'
 import { buatSnapshot } from '#/lib/tv/snapshot'
+import { apakahRamadan } from '#/lib/jadwal/ramadan'
 import { tambahHari, tanggalDiZona } from '#/lib/waktu/zona'
 
 export const dynamic = 'force-dynamic'
@@ -43,10 +44,8 @@ export async function GET(request: Request) {
     const hariIni = snapshot.jadwal.find((j) => j.tanggal === hariIniTgl)
     const kemarin = snapshot.jadwal.find((j) => j.tanggal === kemarinTgl)
     const besok = snapshot.jadwal.find((j) => j.tanggal === besokTgl)
-    const ramadanAktif =
-      snapshot.ramadan !== null &&
-      hariIniTgl >= snapshot.ramadan.mulai &&
-      hariIniTgl <= snapshot.ramadan.selesai
+    // snapshot.ramadan sudah memuat selisih awal Ramadan masjid
+    const ramadanAktif = apakahRamadan(hariIniTgl, snapshot.ramadan)
 
     const keadaan =
       hariIni && besok

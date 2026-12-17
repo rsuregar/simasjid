@@ -26,6 +26,7 @@ import type { KeadaanTv } from '#/lib/tv/keadaan'
 import type { NamaTema, TvSnapshot } from '#/lib/tv/snapshot'
 import { LABEL_TEMA, TEMA, varsTema } from '#/lib/tv/tema'
 import { kompresGambarKeWebp, unggahGambar } from '#/lib/upload/gambar-klien'
+import { apakahRamadan } from '#/lib/jadwal/ramadan'
 import { tambahHari, tanggalDiZona, zonaDariProvinsi } from '#/lib/waktu/zona'
 import type { ZonaWaktu } from '#/lib/waktu/zona'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -222,10 +223,7 @@ function siapkanPratinjau(
   const kemarin = snapshot.jadwal.find((j) => j.tanggal === kemarinTanggal)
   if (!hariIni || !besok) return null
 
-  const ramadan =
-    snapshot.ramadan !== null &&
-    hariIniTanggal >= snapshot.ramadan.mulai &&
-    hariIniTanggal <= snapshot.ramadan.selesai
+  const ramadan = apakahRamadan(hariIniTanggal, snapshot.ramadan)
 
   let keadaan = hitungKeadaan({
     nowMs,

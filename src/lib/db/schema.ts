@@ -38,6 +38,7 @@ export const masjid = pgTable(
     lng: doublePrecision('lng').notNull(),
     zonaWaktu: text('zona_waktu').notNull(),
     koreksiHijriah: integer('koreksi_hijriah').notNull().default(0),
+    ramadanSelisihHari: integer('ramadan_selisih_hari').notNull().default(0),
     koreksiMenit: jsonb('koreksi_menit')
       .$type<KoreksiMenit>()
       .notNull()

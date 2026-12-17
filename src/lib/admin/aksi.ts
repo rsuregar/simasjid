@@ -96,6 +96,7 @@ export async function jalankanSimpanJadwalPengaturan(
       durasiSalatMenit: data.durasiSalatMenit,
       durasiJumatMenit: data.durasiJumatMenit,
       koreksiHijriah: data.koreksiHijriah,
+      ramadanSelisihHari: data.ramadanSelisihHari,
     },
     masjidId,
   )
@@ -355,9 +356,11 @@ export async function jalankanAmbilUlangJadwal(
   return { ok: true, hasil }
 }
 
-export async function bacaJadwal7Hari(
+/** Jadwal `jumlahHari` hari berurutan mulai `tanggalMulai` (YYYY-MM-DD, zona masjid): baris DB bila ada, selain itu dihitung lokal; koreksi menit diterapkan. */
+export async function bacaJadwalRentang(
   db: Db,
-  nowMs: number,
+  tanggalMulai: string,
+  jumlahHari: number,
   masjidId: number = 1,
 ): Promise<JadwalHari[]> {
   const { and, eq, gte, lte } = await import('drizzle-orm')
@@ -365,14 +368,13 @@ export async function bacaJadwal7Hari(
   const { hitungJadwal } = await import('#/lib/jadwal/hitung')
   const { terapkanKoreksi } = await import('#/lib/jadwal/koreksi')
   const { bacaMasjid } = await import('#/lib/masjid/repo')
-  const { tambahHari, tanggalDiZona } = await import('#/lib/waktu/zona')
+  const { tambahHari } = await import('#/lib/waktu/zona')
 
   const m = await bacaMasjid(db, masjidId)
-  if (!m) return []
+  if (!m || jumlahHari < 1) return []
 
   const zona = m.zonaWaktu as ZonaWaktu
-  const hariIni = tanggalDiZona(nowMs, zona)
-  const akhir = tambahHari(hariIni, 6)
+  const akhir = tambahHari(tanggalMulai, jumlahHari - 1)
 
   const baris = await db
     .select()
@@ -380,14 +382,14 @@ export async function bacaJadwal7Hari(
     .where(
       and(
         eq(jadwalSalat.masjidId, m.id),
-        gte(jadwalSalat.tanggal, hariIni),
+        gte(jadwalSalat.tanggal, tanggalMulai),
         lte(jadwalSalat.tanggal, akhir),
       ),
     )
   const ada = new Map(baris.map((b) => [b.tanggal, b]))
 
-  return Array.from({ length: 7 }, (_, i) => {
-    const tanggal = tambahHari(hariIni, i)
+  return Array.from({ length: jumlahHari }, (_, i) => {
+    const tanggal = tambahHari(tanggalMulai, i)
     const b = ada.get(tanggal)
     const mentah: JadwalHari = b
       ? {
@@ -405,4 +407,17 @@ export async function bacaJadwal7Hari(
       : hitungJadwal(tanggal, m.lat, m.lng, zona)
     return terapkanKoreksi(mentah, m.koreksiMenit)
   })
+}
+
+export async function bacaJadwal7Hari(
+  db: Db,
+  nowMs: number,
+  masjidId: number = 1,
+): Promise<JadwalHari[]> {
+  const { bacaMasjid } = await import('#/lib/masjid/repo')
+  const { tanggalDiZona } = await import('#/lib/waktu/zona')
+  const m = await bacaMasjid(db, masjidId)
+  if (!m) return []
+  const hariIni = tanggalDiZona(nowMs, m.zonaWaktu as ZonaWaktu)
+  return bacaJadwalRentang(db, hariIni, 7, masjidId)
 }

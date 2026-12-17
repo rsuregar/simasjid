@@ -1,0 +1,5850 @@
+{
+  "id": "42828878-aaa6-4eb7-af06-b2f9f4149f5b",
+  "prevId": "7a88b466-fd8b-492d-b45e-57fe26fd92fc",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.acara_daftar": {
+      "name": "acara_daftar",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "slug": {
+          "name": "slug",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "judul": {
+          "name": "judul",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "deskripsi": {
+          "name": "deskripsi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tanggal": {
+          "name": "tanggal",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "waktu_teks": {
+          "name": "waktu_teks",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lokasi": {
+          "name": "lokasi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kuota": {
+          "name": "kuota",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'buka'"
+        },
+        "tampil_di_tv": {
+          "name": "tampil_di_tv",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "acara_daftar_masjid_slug_idx": {
+          "name": "acara_daftar_masjid_slug_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "slug",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "acara_daftar_masjid_status_idx": {
+          "name": "acara_daftar_masjid_status_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tanggal",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "acara_daftar_masjid_id_masjid_id_fk": {
+          "name": "acara_daftar_masjid_id_masjid_id_fk",
+          "tableFrom": "acara_daftar",
+          "tableTo": "masjid",
+          "columnsFrom": [
+            "masjid_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "acara_daftar_kuota_check": {
+          "name": "acara_daftar_kuota_check",
+          "value": "\"acara_daftar\".\"kuota\" is null or \"acara_daftar\".\"kuota\" >= 1"
+        },
+        "acara_daftar_status_check": {
+          "name": "acara_daftar_status_check",
+          "value": "\"acara_daftar\".\"status\" in ('buka', 'tutup', 'arsip')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.acara_peserta": {
+      "name": "acara_peserta",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "acara_id": {
+          "name": "acara_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kode_daftar": {
+          "name": "kode_daftar",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kontak": {
+          "name": "kontak",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "jumlah_orang": {
+          "name": "jumlah_orang",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "catatan": {
+          "name": "catatan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'terdaftar'"
+        },
+        "didaftar_pada": {
+          "name": "didaftar_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "acara_peserta_acara_idx": {
+          "name": "acara_peserta_acara_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "acara_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "acara_peserta_masjid_id_masjid_id_fk": {
+          "name": "acara_peserta_masjid_id_masjid_id_fk",
+          "tableFrom": "acara_peserta",
+          "tableTo": "masjid",
+          "columnsFrom": [
+            "masjid_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "acara_peserta_acara_id_acara_daftar_id_fk": {
+          "name": "acara_peserta_acara_id_acara_daftar_id_fk",
+          "tableFrom": "acara_peserta",
+          "tableTo": "acara_daftar",
+          "columnsFrom": [
+            "acara_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "acara_peserta_jumlah_check": {
+          "name": "acara_peserta_jumlah_check",
+          "value": "\"acara_peserta\".\"jumlah_orang\" >= 1 and \"acara_peserta\".\"jumlah_orang\" <= 10"
+        },
+        "acara_peserta_status_check": {
+          "name": "acara_peserta_status_check",
+          "value": "\"acara_peserta\".\"status\" in ('terdaftar', 'hadir', 'batal')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.agenda": {
+      "name": "agenda",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "judul": {
+          "name": "judul",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mulai": {
+          "name": "mulai",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "selesai": {
+          "name": "selesai",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pemateri": {
+          "name": "pemateri",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tempat": {
+          "name": "tempat",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "catatan": {
+          "name": "catatan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tayang_di_tv": {
+          "name": "tayang_di_tv",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "berulang": {
+          "name": "berulang",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'tidak'"
+        },
+        "berulang_sampai": {
+          "name": "berulang_sampai",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "agenda_masjid_idx": {
+          "name": "agenda_masjid_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "agenda_berulang_check": {
+          "name": "agenda_berulang_check",
+          "value": "\"agenda\".\"berulang\" in ('tidak', 'mingguan')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.audit_kas_pos": {
+      "name": "audit_kas_pos",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "pos_id": {
+          "name": "pos_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "saldo_awal_lama": {
+          "name": "saldo_awal_lama",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "saldo_awal_baru": {
+          "name": "saldo_awal_baru",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tanggal_lama": {
+          "name": "tanggal_lama",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tanggal_baru": {
+          "name": "tanggal_baru",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "oleh_user_id": {
+          "name": "oleh_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "oleh_nama": {
+          "name": "oleh_nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "waktu": {
+          "name": "waktu",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.audit_qris": {
+      "name": "audit_qris",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "qris_url": {
+          "name": "qris_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "qris_penerima": {
+          "name": "qris_penerima",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "qris_ajakan": {
+          "name": "qris_ajakan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "qris_tampil": {
+          "name": "qris_tampil",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "oleh_user_id": {
+          "name": "oleh_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "oleh_nama": {
+          "name": "oleh_nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "waktu": {
+          "name": "waktu",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.donatur_tetap": {
+      "name": "donatur_tetap",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kontak": {
+          "name": "kontak",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nominal_bulanan_rp": {
+          "name": "nominal_bulanan_rp",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "pos_tujuan": {
+          "name": "pos_tujuan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tanggal_jatuh_tempo": {
+          "name": "tanggal_jatuh_tempo",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 5
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "catatan": {
+          "name": "catatan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "donatur_tetap_masjid_idx": {
+          "name": "donatur_tetap_masjid_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "aktif",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "donatur_tetap_masjid_id_masjid_id_fk": {
+          "name": "donatur_tetap_masjid_id_masjid_id_fk",
+          "tableFrom": "donatur_tetap",
+          "tableTo": "masjid",
+          "columnsFrom": [
+            "masjid_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "donatur_tetap_nominal_check": {
+          "name": "donatur_tetap_nominal_check",
+          "value": "\"donatur_tetap\".\"nominal_bulanan_rp\" >= 0"
+        },
+        "donatur_tetap_tgl_check": {
+          "name": "donatur_tetap_tgl_check",
+          "value": "\"donatur_tetap\".\"tanggal_jatuh_tempo\" >= 1 and \"donatur_tetap\".\"tanggal_jatuh_tempo\" <= 28"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.inventaris_barang": {
+      "name": "inventaris_barang",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "kode": {
+          "name": "kode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kategori": {
+          "name": "kategori",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'lainnya'"
+        },
+        "jumlah": {
+          "name": "jumlah",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "satuan": {
+          "name": "satuan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'unit'"
+        },
+        "kondisi": {
+          "name": "kondisi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'baik'"
+        },
+        "lokasi": {
+          "name": "lokasi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "sumber": {
+          "name": "sumber",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'kas'"
+        },
+        "tanggal_perolehan": {
+          "name": "tanggal_perolehan",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nilai_estimasi": {
+          "name": "nilai_estimasi",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "foto_url": {
+          "name": "foto_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "catatan": {
+          "name": "catatan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "diperbarui_pada": {
+          "name": "diperbarui_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "diarsipkan_pada": {
+          "name": "diarsipkan_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "inventaris_barang_masjid_kode_unik": {
+          "name": "inventaris_barang_masjid_kode_unik",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "kode",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "inventaris_barang_masjid_idx": {
+          "name": "inventaris_barang_masjid_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "diarsipkan_pada",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "inventaris_barang_masjid_id_masjid_id_fk": {
+          "name": "inventaris_barang_masjid_id_masjid_id_fk",
+          "tableFrom": "inventaris_barang",
+          "tableTo": "masjid",
+          "columnsFrom": [
+            "masjid_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "inventaris_barang_jumlah_check": {
+          "name": "inventaris_barang_jumlah_check",
+          "value": "\"inventaris_barang\".\"jumlah\" >= 1"
+        },
+        "inventaris_barang_kategori_check": {
+          "name": "inventaris_barang_kategori_check",
+          "value": "\"inventaris_barang\".\"kategori\" in ('elektronik', 'pendingin', 'karpet_ibadah', 'jenazah', 'mushaf_buku', 'kebersihan', 'perabot', 'lainnya')"
+        },
+        "inventaris_barang_kondisi_check": {
+          "name": "inventaris_barang_kondisi_check",
+          "value": "\"inventaris_barang\".\"kondisi\" in ('baik', 'perlu_perbaikan', 'rusak', 'hilang')"
+        },
+        "inventaris_barang_sumber_check": {
+          "name": "inventaris_barang_sumber_check",
+          "value": "\"inventaris_barang\".\"sumber\" in ('kas', 'wakaf', 'hibah', 'lainnya')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.inventaris_peminjaman": {
+      "name": "inventaris_peminjaman",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "barang_id": {
+          "name": "barang_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "peminjam_nama": {
+          "name": "peminjam_nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "peminjam_kontak": {
+          "name": "peminjam_kontak",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "jumlah": {
+          "name": "jumlah",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "tanggal_pinjam": {
+          "name": "tanggal_pinjam",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "jatuh_tempo_kembali": {
+          "name": "jatuh_tempo_kembali",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "keperluan": {
+          "name": "keperluan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'dipinjam'"
+        },
+        "dikembalikan_pada": {
+          "name": "dikembalikan_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kondisi_kembali": {
+          "name": "kondisi_kembali",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "catatan_kembali": {
+          "name": "catatan_kembali",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dicatat_oleh": {
+          "name": "dicatat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dicatat_oleh_nama": {
+          "name": "dicatat_oleh_nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "inventaris_peminjaman_masjid_status_idx": {
+          "name": "inventaris_peminjaman_masjid_status_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "jatuh_tempo_kembali",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "inventaris_peminjaman_barang_idx": {
+          "name": "inventaris_peminjaman_barang_idx",
+          "columns": [
+            {
+              "expression": "barang_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "inventaris_peminjaman_masjid_id_masjid_id_fk": {
+          "name": "inventaris_peminjaman_masjid_id_masjid_id_fk",
+          "tableFrom": "inventaris_peminjaman",
+          "tableTo": "masjid",
+          "columnsFrom": [
+            "masjid_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "inventaris_peminjaman_barang_id_inventaris_barang_id_fk": {
+          "name": "inventaris_peminjaman_barang_id_inventaris_barang_id_fk",
+          "tableFrom": "inventaris_peminjaman",
+          "tableTo": "inventaris_barang",
+          "columnsFrom": [
+            "barang_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "inventaris_peminjaman_jumlah_check": {
+          "name": "inventaris_peminjaman_jumlah_check",
+          "value": "\"inventaris_peminjaman\".\"jumlah\" >= 1"
+        },
+        "inventaris_peminjaman_status_check": {
+          "name": "inventaris_peminjaman_status_check",
+          "value": "\"inventaris_peminjaman\".\"status\" in ('dipinjam', 'kembali', 'batal')"
+        },
+        "inventaris_peminjaman_kondisi_kembali_check": {
+          "name": "inventaris_peminjaman_kondisi_kembali_check",
+          "value": "\"inventaris_peminjaman\".\"kondisi_kembali\" is null or \"inventaris_peminjaman\".\"kondisi_kembali\" in ('baik', 'perlu_perbaikan', 'rusak', 'hilang')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.inventaris_perawatan": {
+      "name": "inventaris_perawatan",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "barang_id": {
+          "name": "barang_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "judul": {
+          "name": "judul",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tanggal_servis": {
+          "name": "tanggal_servis",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "jadwal_berikutnya": {
+          "name": "jadwal_berikutnya",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "biaya": {
+          "name": "biaya",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pelaksana": {
+          "name": "pelaksana",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "catatan": {
+          "name": "catatan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dicatat_oleh": {
+          "name": "dicatat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dicatat_oleh_nama": {
+          "name": "dicatat_oleh_nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "inventaris_perawatan_masjid_jadwal_idx": {
+          "name": "inventaris_perawatan_masjid_jadwal_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "jadwal_berikutnya",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "inventaris_perawatan_barang_idx": {
+          "name": "inventaris_perawatan_barang_idx",
+          "columns": [
+            {
+              "expression": "barang_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tanggal_servis",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "inventaris_perawatan_masjid_id_masjid_id_fk": {
+          "name": "inventaris_perawatan_masjid_id_masjid_id_fk",
+          "tableFrom": "inventaris_perawatan",
+          "tableTo": "masjid",
+          "columnsFrom": [
+            "masjid_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "inventaris_perawatan_barang_id_inventaris_barang_id_fk": {
+          "name": "inventaris_perawatan_barang_id_inventaris_barang_id_fk",
+          "tableFrom": "inventaris_perawatan",
+          "tableTo": "inventaris_barang",
+          "columnsFrom": [
+            "barang_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "inventaris_perawatan_biaya_check": {
+          "name": "inventaris_perawatan_biaya_check",
+          "value": "\"inventaris_perawatan\".\"biaya\" is null or \"inventaris_perawatan\".\"biaya\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.jadwal_salat": {
+      "name": "jadwal_salat",
+      "schema": "",
+      "columns": {
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "tanggal": {
+          "name": "tanggal",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "imsak": {
+          "name": "imsak",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "subuh": {
+          "name": "subuh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "terbit": {
+          "name": "terbit",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dhuha": {
+          "name": "dhuha",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dzuhur": {
+          "name": "dzuhur",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ashar": {
+          "name": "ashar",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "maghrib": {
+          "name": "maghrib",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "isya": {
+          "name": "isya",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sumber": {
+          "name": "sumber",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "diambil_pada": {
+          "name": "diambil_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "jadwal_salat_pkey": {
+          "name": "jadwal_salat_pkey",
+          "columns": [
+            "masjid_id",
+            "tanggal"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "jadwal_salat_sumber": {
+          "name": "jadwal_salat_sumber",
+          "value": "\"jadwal_salat\".\"sumber\" in ('kemenag', 'hitung')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.kajian_arsip": {
+      "name": "kajian_arsip",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "judul": {
+          "name": "judul",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pemateri": {
+          "name": "pemateri",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kategori": {
+          "name": "kategori",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'umum'"
+        },
+        "tanggal": {
+          "name": "tanggal",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ringkasan": {
+          "name": "ringkasan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "youtube_url": {
+          "name": "youtube_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "video_id": {
+          "name": "video_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "materi_url": {
+          "name": "materi_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tampil_publik": {
+          "name": "tampil_publik",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "kajian_arsip_masjid_tgl_idx": {
+          "name": "kajian_arsip_masjid_tgl_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tampil_publik",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tanggal",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "kajian_arsip_masjid_id_masjid_id_fk": {
+          "name": "kajian_arsip_masjid_id_masjid_id_fk",
+          "tableFrom": "kajian_arsip",
+          "tableTo": "masjid",
+          "columnsFrom": [
+            "masjid_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "kajian_arsip_kategori_check": {
+          "name": "kajian_arsip_kategori_check",
+          "value": "\"kajian_arsip\".\"kategori\" in ('fiqih', 'tafsir', 'sirah', 'akidah', 'akhlak', 'umum')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.kas_kategori": {
+      "name": "kas_kategori",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "jenis": {
+          "name": "jenis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kode": {
+          "name": "kode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "kas_kategori_masjid_nama_jenis_unik": {
+          "name": "kas_kategori_masjid_nama_jenis_unik",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "nama",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "jenis",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "kas_kategori_masjid_kode_unik": {
+          "name": "kas_kategori_masjid_kode_unik",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "kode",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "kas_kategori_jenis_check": {
+          "name": "kas_kategori_jenis_check",
+          "value": "\"kas_kategori\".\"jenis\" in ('masuk', 'keluar')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.kas_pos": {
+      "name": "kas_pos",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "saldo_awal": {
+          "name": "saldo_awal",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "saldo_awal_tanggal": {
+          "name": "saldo_awal_tanggal",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "urutan": {
+          "name": "urutan",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "kas_pos_masjid_idx": {
+          "name": "kas_pos_masjid_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.kas_transaksi": {
+      "name": "kas_transaksi",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "tanggal": {
+          "name": "tanggal",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "jenis": {
+          "name": "jenis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "jumlah": {
+          "name": "jumlah",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pos_id": {
+          "name": "pos_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pos_tujuan_id": {
+          "name": "pos_tujuan_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kategori_id": {
+          "name": "kategori_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "keterangan": {
+          "name": "keterangan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dibuat_oleh_nama": {
+          "name": "dibuat_oleh_nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "dibatalkan_pada": {
+          "name": "dibatalkan_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dibatalkan_oleh": {
+          "name": "dibatalkan_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dibatalkan_oleh_nama": {
+          "name": "dibatalkan_oleh_nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "alasan_batal": {
+          "name": "alasan_batal",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "kas_transaksi_masjid_tanggal_idx": {
+          "name": "kas_transaksi_masjid_tanggal_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tanggal",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "kas_transaksi_pos_id_kas_pos_id_fk": {
+          "name": "kas_transaksi_pos_id_kas_pos_id_fk",
+          "tableFrom": "kas_transaksi",
+          "tableTo": "kas_pos",
+          "columnsFrom": [
+            "pos_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "kas_transaksi_pos_tujuan_id_kas_pos_id_fk": {
+          "name": "kas_transaksi_pos_tujuan_id_kas_pos_id_fk",
+          "tableFrom": "kas_transaksi",
+          "tableTo": "kas_pos",
+          "columnsFrom": [
+            "pos_tujuan_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "kas_transaksi_kategori_id_kas_kategori_id_fk": {
+          "name": "kas_transaksi_kategori_id_kas_kategori_id_fk",
+          "tableFrom": "kas_transaksi",
+          "tableTo": "kas_kategori",
+          "columnsFrom": [
+            "kategori_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "kas_transaksi_jenis_check": {
+          "name": "kas_transaksi_jenis_check",
+          "value": "\"kas_transaksi\".\"jenis\" in ('masuk', 'keluar', 'pindah')"
+        },
+        "kas_transaksi_jumlah_check": {
+          "name": "kas_transaksi_jumlah_check",
+          "value": "\"kas_transaksi\".\"jumlah\" > 0"
+        },
+        "kas_transaksi_bentuk_check": {
+          "name": "kas_transaksi_bentuk_check",
+          "value": "(\"kas_transaksi\".\"jenis\" = 'pindah' and \"kas_transaksi\".\"pos_tujuan_id\" is not null and \"kas_transaksi\".\"pos_tujuan_id\" <> \"kas_transaksi\".\"pos_id\" and \"kas_transaksi\".\"kategori_id\" is null) or (\"kas_transaksi\".\"jenis\" in ('masuk', 'keluar') and \"kas_transaksi\".\"kategori_id\" is not null and \"kas_transaksi\".\"pos_tujuan_id\" is null)"
+        },
+        "kas_transaksi_batal_check": {
+          "name": "kas_transaksi_batal_check",
+          "value": "(\"kas_transaksi\".\"dibatalkan_pada\" is null and \"kas_transaksi\".\"dibatalkan_oleh\" is null and \"kas_transaksi\".\"dibatalkan_oleh_nama\" is null and \"kas_transaksi\".\"alasan_batal\" is null) or (\"kas_transaksi\".\"dibatalkan_pada\" is not null and \"kas_transaksi\".\"dibatalkan_oleh\" is not null and \"kas_transaksi\".\"dibatalkan_oleh_nama\" is not null and \"kas_transaksi\".\"alasan_batal\" is not null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.kurban_distribusi": {
+      "name": "kurban_distribusi",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "periode_id": {
+          "name": "periode_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kelompok_penerima": {
+          "name": "kelompok_penerima",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "jumlah_paket": {
+          "name": "jumlah_paket",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "estimasi_gram_per_paket": {
+          "name": "estimasi_gram_per_paket",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1000
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'terjadwal'"
+        },
+        "catatan": {
+          "name": "catatan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "kurban_distribusi_periode_idx": {
+          "name": "kurban_distribusi_periode_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "periode_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "kurban_distribusi_masjid_id_masjid_id_fk": {
+          "name": "kurban_distribusi_masjid_id_masjid_id_fk",
+          "tableFrom": "kurban_distribusi",
+          "tableTo": "masjid",
+          "columnsFrom": [
+            "masjid_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "kurban_distribusi_periode_id_kurban_periode_id_fk": {
+          "name": "kurban_distribusi_periode_id_kurban_periode_id_fk",
+          "tableFrom": "kurban_distribusi",
+          "tableTo": "kurban_periode",
+          "columnsFrom": [
+            "periode_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "kurban_distribusi_paket_check": {
+          "name": "kurban_distribusi_paket_check",
+          "value": "\"kurban_distribusi\".\"jumlah_paket\" >= 1"
+        },
+        "kurban_distribusi_status_check": {
+          "name": "kurban_distribusi_status_check",
+          "value": "\"kurban_distribusi\".\"status\" in ('terjadwal', 'terkirim')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.kurban_hewan": {
+      "name": "kurban_hewan",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "periode_id": {
+          "name": "periode_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kode": {
+          "name": "kode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "jenis": {
+          "name": "jenis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'sapi'"
+        },
+        "kapasitas_peserta": {
+          "name": "kapasitas_peserta",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 7
+        },
+        "harga_estimasi_rp": {
+          "name": "harga_estimasi_rp",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'terbuka'"
+        },
+        "catatan": {
+          "name": "catatan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "kurban_hewan_periode_kode_unik": {
+          "name": "kurban_hewan_periode_kode_unik",
+          "columns": [
+            {
+              "expression": "periode_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "kode",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "kurban_hewan_periode_idx": {
+          "name": "kurban_hewan_periode_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "periode_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "kurban_hewan_masjid_id_masjid_id_fk": {
+          "name": "kurban_hewan_masjid_id_masjid_id_fk",
+          "tableFrom": "kurban_hewan",
+          "tableTo": "masjid",
+          "columnsFrom": [
+            "masjid_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "kurban_hewan_periode_id_kurban_periode_id_fk": {
+          "name": "kurban_hewan_periode_id_kurban_periode_id_fk",
+          "tableFrom": "kurban_hewan",
+          "tableTo": "kurban_periode",
+          "columnsFrom": [
+            "periode_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "kurban_hewan_jenis_check": {
+          "name": "kurban_hewan_jenis_check",
+          "value": "\"kurban_hewan\".\"jenis\" in ('sapi', 'kerbau', 'kambing', 'domba')"
+        },
+        "kurban_hewan_kapasitas_check": {
+          "name": "kurban_hewan_kapasitas_check",
+          "value": "\"kurban_hewan\".\"kapasitas_peserta\" between 1 and 7"
+        },
+        "kurban_hewan_status_check": {
+          "name": "kurban_hewan_status_check",
+          "value": "\"kurban_hewan\".\"status\" in ('terbuka', 'penuh', 'disembelih', 'selesai')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.kurban_periode": {
+      "name": "kurban_periode",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tahun_hijriah": {
+          "name": "tahun_hijriah",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "harga_patungan_sapi_rp": {
+          "name": "harga_patungan_sapi_rp",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 3000000
+        },
+        "harga_kambing_rp": {
+          "name": "harga_kambing_rp",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 3000000
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "tampil_di_tv": {
+          "name": "tampil_di_tv",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "kurban_periode_masjid_idx": {
+          "name": "kurban_periode_masjid_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "aktif",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "kurban_periode_masjid_id_masjid_id_fk": {
+          "name": "kurban_periode_masjid_id_masjid_id_fk",
+          "tableFrom": "kurban_periode",
+          "tableTo": "masjid",
+          "columnsFrom": [
+            "masjid_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.kurban_peserta": {
+      "name": "kurban_peserta",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "periode_id": {
+          "name": "periode_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hewan_id": {
+          "name": "hewan_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nama_peserta": {
+          "name": "nama_peserta",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "atas_nama": {
+          "name": "atas_nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kontak": {
+          "name": "kontak",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nominal_rp": {
+          "name": "nominal_rp",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "status_bayar": {
+          "name": "status_bayar",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'belum_lunas'"
+        },
+        "tanggal_daftar": {
+          "name": "tanggal_daftar",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lunas_pada": {
+          "name": "lunas_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "catatan": {
+          "name": "catatan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dicatat_oleh": {
+          "name": "dicatat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dicatat_oleh_nama": {
+          "name": "dicatat_oleh_nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "dibatalkan_pada": {
+          "name": "dibatalkan_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "alasan_batal": {
+          "name": "alasan_batal",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "kurban_peserta_hewan_idx": {
+          "name": "kurban_peserta_hewan_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "hewan_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status_bayar",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "kurban_peserta_masjid_id_masjid_id_fk": {
+          "name": "kurban_peserta_masjid_id_masjid_id_fk",
+          "tableFrom": "kurban_peserta",
+          "tableTo": "masjid",
+          "columnsFrom": [
+            "masjid_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "kurban_peserta_periode_id_kurban_periode_id_fk": {
+          "name": "kurban_peserta_periode_id_kurban_periode_id_fk",
+          "tableFrom": "kurban_peserta",
+          "tableTo": "kurban_periode",
+          "columnsFrom": [
+            "periode_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "kurban_peserta_hewan_id_kurban_hewan_id_fk": {
+          "name": "kurban_peserta_hewan_id_kurban_hewan_id_fk",
+          "tableFrom": "kurban_peserta",
+          "tableTo": "kurban_hewan",
+          "columnsFrom": [
+            "hewan_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "kurban_peserta_status_check": {
+          "name": "kurban_peserta_status_check",
+          "value": "\"kurban_peserta\".\"status_bayar\" in ('belum_lunas', 'lunas', 'batal')"
+        },
+        "kurban_peserta_nominal_check": {
+          "name": "kurban_peserta_nominal_check",
+          "value": "\"kurban_peserta\".\"nominal_rp\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.masjid": {
+      "name": "masjid",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "slug": {
+          "name": "slug",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'masjid-utama'"
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "alamat": {
+          "name": "alamat",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provinsi": {
+          "name": "provinsi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kabkota": {
+          "name": "kabkota",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lat": {
+          "name": "lat",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lng": {
+          "name": "lng",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "zona_waktu": {
+          "name": "zona_waktu",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "koreksi_hijriah": {
+          "name": "koreksi_hijriah",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "ramadan_selisih_hari": {
+          "name": "ramadan_selisih_hari",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "koreksi_menit": {
+          "name": "koreksi_menit",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "iqamah_menit": {
+          "name": "iqamah_menit",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{\"subuh\":10,\"dzuhur\":10,\"ashar\":10,\"maghrib\":7,\"isya\":10}'::jsonb"
+        },
+        "durasi_salat_menit": {
+          "name": "durasi_salat_menit",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 10
+        },
+        "durasi_jumat_menit": {
+          "name": "durasi_jumat_menit",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 45
+        },
+        "running_text": {
+          "name": "running_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "tampilkan_kas_publik": {
+          "name": "tampilkan_kas_publik",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "tampilkan_kas_sorotan": {
+          "name": "tampilkan_kas_sorotan",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "tampilkan_petugas_harian_tv": {
+          "name": "tampilkan_petugas_harian_tv",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "tampilkan_wakaf_publik": {
+          "name": "tampilkan_wakaf_publik",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "tampilkan_terjemahan_murottal": {
+          "name": "tampilkan_terjemahan_murottal",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "murottal_putar_karousel": {
+          "name": "murottal_putar_karousel",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "tema": {
+          "name": "tema",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'zaitun'"
+        },
+        "foto_latar_url": {
+          "name": "foto_latar_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "qris_url": {
+          "name": "qris_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "qris_penerima": {
+          "name": "qris_penerima",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "qris_ajakan": {
+          "name": "qris_ajakan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "qris_tampil": {
+          "name": "qris_tampil",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "qris_diperbarui_pada": {
+          "name": "qris_diperbarui_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "qris_diperbarui_oleh": {
+          "name": "qris_diperbarui_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tema_thumbnails": {
+          "name": "tema_thumbnails",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "sinkron_berhasil_pada": {
+          "name": "sinkron_berhasil_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sinkron_gagal_sejak": {
+          "name": "sinkron_gagal_sejak",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bunyi_pengingat": {
+          "name": "bunyi_pengingat",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'mati'"
+        },
+        "suara_pengumuman": {
+          "name": "suara_pengumuman",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "audio_tarhim_url": {
+          "name": "audio_tarhim_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "audio_tarhim_menit_sebelum": {
+          "name": "audio_tarhim_menit_sebelum",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 10
+        },
+        "audio_tarhim_waktu": {
+          "name": "audio_tarhim_waktu",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[\"subuh\",\"maghrib\"]'::jsonb"
+        },
+        "kecepatan_ticker": {
+          "name": "kecepatan_ticker",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'sedang'"
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "masjid_owner_id_idx": {
+          "name": "masjid_owner_id_idx",
+          "columns": [
+            {
+              "expression": "owner_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "masjid_owner_id_user_id_fk": {
+          "name": "masjid_owner_id_user_id_fk",
+          "tableFrom": "masjid",
+          "tableTo": "user",
+          "columnsFrom": [
+            "owner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "masjid_slug_unique": {
+          "name": "masjid_slug_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "slug"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "masjid_bunyi_pengingat_check": {
+          "name": "masjid_bunyi_pengingat_check",
+          "value": "\"masjid\".\"bunyi_pengingat\" in ('mati', 'bip', 'nada')"
+        },
+        "masjid_kecepatan_ticker_check": {
+          "name": "masjid_kecepatan_ticker_check",
+          "value": "\"masjid\".\"kecepatan_ticker\" in ('lambat', 'sedang', 'cepat')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.mustahik_direktori": {
+      "name": "mustahik_direktori",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "asnaf": {
+          "name": "asnaf",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'fakir'"
+        },
+        "alamat": {
+          "name": "alamat",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kontak": {
+          "name": "kontak",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "jumlah_tanggungan": {
+          "name": "jumlah_tanggungan",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "catatan": {
+          "name": "catatan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "mustahik_direktori_masjid_idx": {
+          "name": "mustahik_direktori_masjid_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "aktif",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "asnaf",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "mustahik_direktori_masjid_id_masjid_id_fk": {
+          "name": "mustahik_direktori_masjid_id_masjid_id_fk",
+          "tableFrom": "mustahik_direktori",
+          "tableTo": "masjid",
+          "columnsFrom": [
+            "masjid_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "mustahik_direktori_asnaf_check": {
+          "name": "mustahik_direktori_asnaf_check",
+          "value": "\"mustahik_direktori\".\"asnaf\" in ('fakir', 'miskin', 'amil', 'muallaf', 'riqab', 'gharim', 'fisabilillah', 'ibnu_sabil')"
+        },
+        "mustahik_direktori_tanggungan_check": {
+          "name": "mustahik_direktori_tanggungan_check",
+          "value": "\"mustahik_direktori\".\"jumlah_tanggungan\" >= 1 and \"mustahik_direktori\".\"jumlah_tanggungan\" <= 30"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.pengguna_masjid": {
+      "name": "pengguna_masjid",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "peran": {
+          "name": "peran",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'"
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "pengguna_masjid_unik": {
+          "name": "pengguna_masjid_unik",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "pengguna_masjid_masjid_idx": {
+          "name": "pengguna_masjid_masjid_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "pengguna_masjid_user_id_user_id_fk": {
+          "name": "pengguna_masjid_user_id_user_id_fk",
+          "tableFrom": "pengguna_masjid",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "pengguna_masjid_masjid_id_masjid_id_fk": {
+          "name": "pengguna_masjid_masjid_id_masjid_id_fk",
+          "tableFrom": "pengguna_masjid",
+          "tableTo": "masjid",
+          "columnsFrom": [
+            "masjid_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.pengumuman": {
+      "name": "pengumuman",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "jenis": {
+          "name": "jenis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "judul": {
+          "name": "judul",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "isi": {
+          "name": "isi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nama_almarhum": {
+          "name": "nama_almarhum",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "keterangan_duka": {
+          "name": "keterangan_duka",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mulai": {
+          "name": "mulai",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "selesai": {
+          "name": "selesai",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dihentikan_pada": {
+          "name": "dihentikan_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "pengumuman_masjid_idx": {
+          "name": "pengumuman_masjid_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "pengumuman_jenis_check": {
+          "name": "pengumuman_jenis_check",
+          "value": "\"pengumuman\".\"jenis\" in ('darurat', 'duka')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.pengurus_dkm": {
+      "name": "pengurus_dkm",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "jabatan": {
+          "name": "jabatan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bidang": {
+          "name": "bidang",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "periode": {
+          "name": "periode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "foto_url": {
+          "name": "foto_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "urutan": {
+          "name": "urutan",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "tampil_publik": {
+          "name": "tampil_publik",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "pengurus_dkm_masjid_urutan_idx": {
+          "name": "pengurus_dkm_masjid_urutan_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tampil_publik",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "urutan",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "pengurus_dkm_masjid_id_masjid_id_fk": {
+          "name": "pengurus_dkm_masjid_id_masjid_id_fk",
+          "tableFrom": "pengurus_dkm",
+          "tableTo": "masjid",
+          "columnsFrom": [
+            "masjid_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.petugas_harian_khusus": {
+      "name": "petugas_harian_khusus",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "tanggal": {
+          "name": "tanggal",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "waktu": {
+          "name": "waktu",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "imam": {
+          "name": "imam",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "muadzin": {
+          "name": "muadzin",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "catatan": {
+          "name": "catatan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "diperbarui_pada": {
+          "name": "diperbarui_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "petugas_harian_khusus_masjid_tgl_waktu_idx": {
+          "name": "petugas_harian_khusus_masjid_tgl_waktu_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tanggal",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "waktu",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "petugas_harian_khusus_masjid_id_masjid_id_fk": {
+          "name": "petugas_harian_khusus_masjid_id_masjid_id_fk",
+          "tableFrom": "petugas_harian_khusus",
+          "tableTo": "masjid",
+          "columnsFrom": [
+            "masjid_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "petugas_harian_khusus_waktu_check": {
+          "name": "petugas_harian_khusus_waktu_check",
+          "value": "\"petugas_harian_khusus\".\"waktu\" in ('subuh', 'dzuhur', 'ashar', 'maghrib', 'isya')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.petugas_harian_pola": {
+      "name": "petugas_harian_pola",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "hari": {
+          "name": "hari",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "waktu": {
+          "name": "waktu",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "imam": {
+          "name": "imam",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "muadzin": {
+          "name": "muadzin",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "diperbarui_pada": {
+          "name": "diperbarui_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "petugas_harian_pola_masjid_hari_waktu_idx": {
+          "name": "petugas_harian_pola_masjid_hari_waktu_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "hari",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "waktu",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "petugas_harian_pola_masjid_id_masjid_id_fk": {
+          "name": "petugas_harian_pola_masjid_id_masjid_id_fk",
+          "tableFrom": "petugas_harian_pola",
+          "tableTo": "masjid",
+          "columnsFrom": [
+            "masjid_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "petugas_harian_pola_hari_check": {
+          "name": "petugas_harian_pola_hari_check",
+          "value": "\"petugas_harian_pola\".\"hari\" >= 0 and \"petugas_harian_pola\".\"hari\" <= 6"
+        },
+        "petugas_harian_pola_waktu_check": {
+          "name": "petugas_harian_pola_waktu_check",
+          "value": "\"petugas_harian_pola\".\"waktu\" in ('subuh', 'dzuhur', 'ashar', 'maghrib', 'isya')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.petugas_jumat": {
+      "name": "petugas_jumat",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "tanggal": {
+          "name": "tanggal",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "khatib": {
+          "name": "khatib",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "imam": {
+          "name": "imam",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "muadzin": {
+          "name": "muadzin",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tema": {
+          "name": "tema",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "diperbarui_pada": {
+          "name": "diperbarui_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "petugas_jumat_masjid_tanggal_unik": {
+          "name": "petugas_jumat_masjid_tanggal_unik",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tanggal",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.piket_log": {
+      "name": "piket_log",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "piket_id": {
+          "name": "piket_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tanggal": {
+          "name": "tanggal",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "selesai": {
+          "name": "selesai",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "catatan": {
+          "name": "catatan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dicatat_oleh": {
+          "name": "dicatat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dicatat_oleh_nama": {
+          "name": "dicatat_oleh_nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dicatat_pada": {
+          "name": "dicatat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "piket_log_masjid_piket_tgl_idx": {
+          "name": "piket_log_masjid_piket_tgl_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "piket_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tanggal",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "piket_log_masjid_id_masjid_id_fk": {
+          "name": "piket_log_masjid_id_masjid_id_fk",
+          "tableFrom": "piket_log",
+          "tableTo": "masjid",
+          "columnsFrom": [
+            "masjid_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "piket_log_piket_id_piket_marbot_id_fk": {
+          "name": "piket_log_piket_id_piket_marbot_id_fk",
+          "tableFrom": "piket_log",
+          "tableTo": "piket_marbot",
+          "columnsFrom": [
+            "piket_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.piket_marbot": {
+      "name": "piket_marbot",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "nama_petugas": {
+          "name": "nama_petugas",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hari": {
+          "name": "hari",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "shift": {
+          "name": "shift",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Harian'"
+        },
+        "area": {
+          "name": "area",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "catatan": {
+          "name": "catatan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "piket_marbot_masjid_idx": {
+          "name": "piket_marbot_masjid_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "aktif",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "piket_marbot_masjid_id_masjid_id_fk": {
+          "name": "piket_marbot_masjid_id_masjid_id_fk",
+          "tableFrom": "piket_marbot",
+          "tableTo": "masjid",
+          "columnsFrom": [
+            "masjid_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "piket_marbot_hari_check": {
+          "name": "piket_marbot_hari_check",
+          "value": "\"piket_marbot\".\"hari\" is null or (\"piket_marbot\".\"hari\" >= 0 and \"piket_marbot\".\"hari\" <= 6)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.program_donasi": {
+      "name": "program_donasi",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "slug": {
+          "name": "slug",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "judul": {
+          "name": "judul",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "deskripsi": {
+          "name": "deskripsi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "target_rp": {
+          "name": "target_rp",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dana_awal_rp": {
+          "name": "dana_awal_rp",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "kas_pos_id": {
+          "name": "kas_pos_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mode_hitung": {
+          "name": "mode_hitung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'total_masuk'"
+        },
+        "qris_url": {
+          "name": "qris_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "qris_penerima": {
+          "name": "qris_penerima",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "qris_ajakan": {
+          "name": "qris_ajakan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mulai_tanggal": {
+          "name": "mulai_tanggal",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "target_tanggal": {
+          "name": "target_tanggal",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'aktif'"
+        },
+        "tampil_di_tv": {
+          "name": "tampil_di_tv",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "sorot_tv": {
+          "name": "sorot_tv",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "urutan": {
+          "name": "urutan",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "diperbarui_pada": {
+          "name": "diperbarui_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "program_donasi_masjid_slug_idx": {
+          "name": "program_donasi_masjid_slug_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "slug",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "program_donasi_masjid_status_idx": {
+          "name": "program_donasi_masjid_status_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "urutan",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "program_donasi_masjid_id_masjid_id_fk": {
+          "name": "program_donasi_masjid_id_masjid_id_fk",
+          "tableFrom": "program_donasi",
+          "tableTo": "masjid",
+          "columnsFrom": [
+            "masjid_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "program_donasi_kas_pos_id_kas_pos_id_fk": {
+          "name": "program_donasi_kas_pos_id_kas_pos_id_fk",
+          "tableFrom": "program_donasi",
+          "tableTo": "kas_pos",
+          "columnsFrom": [
+            "kas_pos_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "program_donasi_target_check": {
+          "name": "program_donasi_target_check",
+          "value": "\"program_donasi\".\"target_rp\" > 0"
+        },
+        "program_donasi_dana_awal_check": {
+          "name": "program_donasi_dana_awal_check",
+          "value": "\"program_donasi\".\"dana_awal_rp\" >= 0"
+        },
+        "program_donasi_mode_check": {
+          "name": "program_donasi_mode_check",
+          "value": "\"program_donasi\".\"mode_hitung\" in ('total_masuk', 'saldo_pos')"
+        },
+        "program_donasi_status_check": {
+          "name": "program_donasi_status_check",
+          "value": "\"program_donasi\".\"status\" in ('aktif', 'tercapai', 'arsip')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.ramadan": {
+      "name": "ramadan",
+      "schema": "",
+      "columns": {
+        "tahun_hijriah": {
+          "name": "tahun_hijriah",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "mulai": {
+          "name": "mulai",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "selesai": {
+          "name": "selesai",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "perkiraan": {
+          "name": "perkiraan",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "diambil_pada": {
+          "name": "diambil_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.ruangan_booking": {
+      "name": "ruangan_booking",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "ruangan_id": {
+          "name": "ruangan_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "judul_acara": {
+          "name": "judul_acara",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "penanggung_jawab": {
+          "name": "penanggung_jawab",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kontak": {
+          "name": "kontak",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mulai": {
+          "name": "mulai",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "selesai": {
+          "name": "selesai",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'diajukan'"
+        },
+        "catatan": {
+          "name": "catatan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "ruangan_booking_jadwal_idx": {
+          "name": "ruangan_booking_jadwal_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "ruangan_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "mulai",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "selesai",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "ruangan_booking_masjid_id_masjid_id_fk": {
+          "name": "ruangan_booking_masjid_id_masjid_id_fk",
+          "tableFrom": "ruangan_booking",
+          "tableTo": "masjid",
+          "columnsFrom": [
+            "masjid_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "ruangan_booking_ruangan_id_ruangan_masjid_id_fk": {
+          "name": "ruangan_booking_ruangan_id_ruangan_masjid_id_fk",
+          "tableFrom": "ruangan_booking",
+          "tableTo": "ruangan_masjid",
+          "columnsFrom": [
+            "ruangan_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "ruangan_booking_waktu_check": {
+          "name": "ruangan_booking_waktu_check",
+          "value": "\"ruangan_booking\".\"selesai\" > \"ruangan_booking\".\"mulai\""
+        },
+        "ruangan_booking_status_check": {
+          "name": "ruangan_booking_status_check",
+          "value": "\"ruangan_booking\".\"status\" in ('diajukan', 'disetujui', 'ditolak', 'batal')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.ruangan_masjid": {
+      "name": "ruangan_masjid",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kapasitas": {
+          "name": "kapasitas",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 50
+        },
+        "fasilitas": {
+          "name": "fasilitas",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "ruangan_masjid_masjid_idx": {
+          "name": "ruangan_masjid_masjid_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "aktif",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "ruangan_masjid_masjid_id_masjid_id_fk": {
+          "name": "ruangan_masjid_masjid_id_masjid_id_fk",
+          "tableFrom": "ruangan_masjid",
+          "tableTo": "masjid",
+          "columnsFrom": [
+            "masjid_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "ruangan_masjid_kapasitas_check": {
+          "name": "ruangan_masjid_kapasitas_check",
+          "value": "\"ruangan_masjid\".\"kapasitas\" >= 1"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.siaran": {
+      "name": "siaran",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "jenis": {
+          "name": "jenis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "judul": {
+          "name": "judul",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pemateri": {
+          "name": "pemateri",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "video_id": {
+          "name": "video_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "is_siaran_langsung": {
+          "name": "is_siaran_langsung",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "qari": {
+          "name": "qari",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "qari_nama": {
+          "name": "qari_nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "surat_nomor": {
+          "name": "surat_nomor",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "surat_nama": {
+          "name": "surat_nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mulai": {
+          "name": "mulai",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "selesai": {
+          "name": "selesai",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "berulang": {
+          "name": "berulang",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'tidak'"
+        },
+        "berulang_sampai": {
+          "name": "berulang_sampai",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "daftar": {
+          "name": "daftar",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "siaran_masjid_idx": {
+          "name": "siaran_masjid_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "siaran_jenis_check": {
+          "name": "siaran_jenis_check",
+          "value": "\"siaran\".\"jenis\" in ('youtube', 'murottal')"
+        },
+        "siaran_berulang_check": {
+          "name": "siaran_berulang_check",
+          "value": "\"siaran\".\"berulang\" in ('tidak', 'harian', 'mingguan')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.tayangan": {
+      "name": "tayangan",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "jenis": {
+          "name": "jenis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "judul": {
+          "name": "judul",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "isi": {
+          "name": "isi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "gambar_url": {
+          "name": "gambar_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lebar": {
+          "name": "lebar",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tinggi": {
+          "name": "tinggi",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sorot": {
+          "name": "sorot",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "teks_arab": {
+          "name": "teks_arab",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "terjemahan": {
+          "name": "terjemahan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rujukan": {
+          "name": "rujukan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mulai_tanggal": {
+          "name": "mulai_tanggal",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "selesai_tanggal": {
+          "name": "selesai_tanggal",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "urutan": {
+          "name": "urutan",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "tayangan_masjid_idx": {
+          "name": "tayangan_masjid_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "tayangan_jenis_check": {
+          "name": "tayangan_jenis_check",
+          "value": "\"tayangan\".\"jenis\" in ('teks', 'poster', 'ayat', 'doa')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.tv_pairing": {
+      "name": "tv_pairing",
+      "schema": "",
+      "columns": {
+        "kode": {
+          "name": "kode",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "secret_polling_hash": {
+          "name": "secret_polling_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "info_perangkat": {
+          "name": "info_perangkat",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "kadaluwarsa_pada": {
+          "name": "kadaluwarsa_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dikonfirmasi_oleh": {
+          "name": "dikonfirmasi_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "perangkat_id": {
+          "name": "perangkat_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "token_siap_ambil_enc": {
+          "name": "token_siap_ambil_enc",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "tv_pairing_perangkat_id_tv_perangkat_id_fk": {
+          "name": "tv_pairing_perangkat_id_tv_perangkat_id_fk",
+          "tableFrom": "tv_pairing",
+          "tableTo": "tv_perangkat",
+          "columnsFrom": [
+            "perangkat_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.tv_perangkat": {
+      "name": "tv_perangkat",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lan_secret_enc": {
+          "name": "lan_secret_enc",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "versi_perintah": {
+          "name": "versi_perintah",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "sesi_aktif_sampai": {
+          "name": "sesi_aktif_sampai",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "versi_app": {
+          "name": "versi_app",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status_terakhir": {
+          "name": "status_terakhir",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "terakhir_terlihat": {
+          "name": "terakhir_terlihat",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "dicabut_pada": {
+          "name": "dicabut_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "tv_perangkat_masjid_idx": {
+          "name": "tv_perangkat_masjid_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "tv_perangkat_token_hash_unique": {
+          "name": "tv_perangkat_token_hash_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "token_hash"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.tv_perintah": {
+      "name": "tv_perintah",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigserial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "perangkat_id": {
+          "name": "perangkat_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "jenis": {
+          "name": "jenis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "payload": {
+          "name": "payload",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dibuat_oleh_nama": {
+          "name": "dibuat_oleh_nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "kadaluwarsa_pada": {
+          "name": "kadaluwarsa_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'menunggu'"
+        },
+        "dieksekusi_pada": {
+          "name": "dieksekusi_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "catatan": {
+          "name": "catatan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "tv_perintah_perangkat_id_idx": {
+          "name": "tv_perintah_perangkat_id_idx",
+          "columns": [
+            {
+              "expression": "perangkat_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "tv_perintah_perangkat_id_tv_perangkat_id_fk": {
+          "name": "tv_perintah_perangkat_id_tv_perangkat_id_fk",
+          "tableFrom": "tv_perintah",
+          "tableTo": "tv_perangkat",
+          "columnsFrom": [
+            "perangkat_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "tv_perintah_jenis_check": {
+          "name": "tv_perintah_jenis_check",
+          "value": "\"tv_perintah\".\"jenis\" in ('putar_jeda', 'berikutnya', 'sebelumnya', 'lompat_surat', 'bisu', 'atur_volume', 'segarkan_snapshot', 'muat_ulang', 'cek_update', 'ganti_tema')"
+        },
+        "tv_perintah_status_check": {
+          "name": "tv_perintah_status_check",
+          "value": "\"tv_perintah\".\"status\" in ('menunggu', 'dieksekusi', 'ditolak_salat', 'kedaluwarsa', 'gagal')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.zakat_periode": {
+      "name": "zakat_periode",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tahun_hijriah": {
+          "name": "tahun_hijriah",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "standar_beras_gram": {
+          "name": "standar_beras_gram",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 2500
+        },
+        "standar_uang_rp": {
+          "name": "standar_uang_rp",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 45000
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "tampil_di_tv": {
+          "name": "tampil_di_tv",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "zakat_periode_masjid_idx": {
+          "name": "zakat_periode_masjid_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "aktif",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "zakat_periode_masjid_id_masjid_id_fk": {
+          "name": "zakat_periode_masjid_id_masjid_id_fk",
+          "tableFrom": "zakat_periode",
+          "tableTo": "masjid",
+          "columnsFrom": [
+            "masjid_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "zakat_periode_beras_check": {
+          "name": "zakat_periode_beras_check",
+          "value": "\"zakat_periode\".\"standar_beras_gram\" >= 1000"
+        },
+        "zakat_periode_uang_check": {
+          "name": "zakat_periode_uang_check",
+          "value": "\"zakat_periode\".\"standar_uang_rp\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.zakat_salur": {
+      "name": "zakat_salur",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "periode_id": {
+          "name": "periode_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nama_mustahik": {
+          "name": "nama_mustahik",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "asnaf": {
+          "name": "asnaf",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'fakir'"
+        },
+        "berat_beras_gram": {
+          "name": "berat_beras_gram",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "nominal_rp": {
+          "name": "nominal_rp",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "tanggal": {
+          "name": "tanggal",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'tersalurkan'"
+        },
+        "catatan": {
+          "name": "catatan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dicatat_oleh": {
+          "name": "dicatat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dicatat_oleh_nama": {
+          "name": "dicatat_oleh_nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "dibatalkan_pada": {
+          "name": "dibatalkan_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "alasan_batal": {
+          "name": "alasan_batal",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "zakat_salur_periode_idx": {
+          "name": "zakat_salur_periode_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "periode_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "zakat_salur_masjid_id_masjid_id_fk": {
+          "name": "zakat_salur_masjid_id_masjid_id_fk",
+          "tableFrom": "zakat_salur",
+          "tableTo": "masjid",
+          "columnsFrom": [
+            "masjid_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "zakat_salur_periode_id_zakat_periode_id_fk": {
+          "name": "zakat_salur_periode_id_zakat_periode_id_fk",
+          "tableFrom": "zakat_salur",
+          "tableTo": "zakat_periode",
+          "columnsFrom": [
+            "periode_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "zakat_salur_asnaf_check": {
+          "name": "zakat_salur_asnaf_check",
+          "value": "\"zakat_salur\".\"asnaf\" in ('fakir', 'miskin', 'amil', 'muallaf', 'riqab', 'gharimin', 'fisabilillah', 'ibnu_sabil')"
+        },
+        "zakat_salur_status_check": {
+          "name": "zakat_salur_status_check",
+          "value": "\"zakat_salur\".\"status\" in ('terjadwal', 'tersalurkan', 'batal')"
+        },
+        "zakat_salur_beras_check": {
+          "name": "zakat_salur_beras_check",
+          "value": "\"zakat_salur\".\"berat_beras_gram\" >= 0"
+        },
+        "zakat_salur_nominal_check": {
+          "name": "zakat_salur_nominal_check",
+          "value": "\"zakat_salur\".\"nominal_rp\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.zakat_terima": {
+      "name": "zakat_terima",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "masjid_id": {
+          "name": "masjid_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "periode_id": {
+          "name": "periode_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "jenis": {
+          "name": "jenis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'fitrah'"
+        },
+        "bentuk": {
+          "name": "bentuk",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'beras'"
+        },
+        "nama_muzakki": {
+          "name": "nama_muzakki",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "jumlah_jiwa": {
+          "name": "jumlah_jiwa",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "berat_beras_gram": {
+          "name": "berat_beras_gram",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "nominal_rp": {
+          "name": "nominal_rp",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "tanggal": {
+          "name": "tanggal",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "catatan": {
+          "name": "catatan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dicatat_oleh": {
+          "name": "dicatat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dicatat_oleh_nama": {
+          "name": "dicatat_oleh_nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "dibatalkan_pada": {
+          "name": "dibatalkan_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dibatalkan_oleh": {
+          "name": "dibatalkan_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "alasan_batal": {
+          "name": "alasan_batal",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "zakat_terima_periode_idx": {
+          "name": "zakat_terima_periode_idx",
+          "columns": [
+            {
+              "expression": "masjid_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "periode_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "zakat_terima_masjid_id_masjid_id_fk": {
+          "name": "zakat_terima_masjid_id_masjid_id_fk",
+          "tableFrom": "zakat_terima",
+          "tableTo": "masjid",
+          "columnsFrom": [
+            "masjid_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "zakat_terima_periode_id_zakat_periode_id_fk": {
+          "name": "zakat_terima_periode_id_zakat_periode_id_fk",
+          "tableFrom": "zakat_terima",
+          "tableTo": "zakat_periode",
+          "columnsFrom": [
+            "periode_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "zakat_terima_jenis_check": {
+          "name": "zakat_terima_jenis_check",
+          "value": "\"zakat_terima\".\"jenis\" in ('fitrah', 'mal', 'fidyah', 'infak_ramadan')"
+        },
+        "zakat_terima_bentuk_check": {
+          "name": "zakat_terima_bentuk_check",
+          "value": "\"zakat_terima\".\"bentuk\" in ('beras', 'uang')"
+        },
+        "zakat_terima_jiwa_check": {
+          "name": "zakat_terima_jiwa_check",
+          "value": "\"zakat_terima\".\"jumlah_jiwa\" >= 1"
+        },
+        "zakat_terima_beras_check": {
+          "name": "zakat_terima_beras_check",
+          "value": "\"zakat_terima\".\"berat_beras_gram\" >= 0"
+        },
+        "zakat_terima_nominal_check": {
+          "name": "zakat_terima_nominal_check",
+          "value": "\"zakat_terima\".\"nominal_rp\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.account": {
+      "name": "account",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "account_id": {
+          "name": "account_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provider_id": {
+          "name": "provider_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "access_token": {
+          "name": "access_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "refresh_token": {
+          "name": "refresh_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id_token": {
+          "name": "id_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "access_token_expires_at": {
+          "name": "access_token_expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "refresh_token_expires_at": {
+          "name": "refresh_token_expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "scope": {
+          "name": "scope",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "password": {
+          "name": "password",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "account_user_id_idx": {
+          "name": "account_user_id_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "account_user_id_user_id_fk": {
+          "name": "account_user_id_user_id_fk",
+          "tableFrom": "account",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.session": {
+      "name": "session",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token": {
+          "name": "token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ip_address": {
+          "name": "ip_address",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "user_agent": {
+          "name": "user_agent",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "session_user_id_idx": {
+          "name": "session_user_id_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "session_user_id_user_id_fk": {
+          "name": "session_user_id_user_id_fk",
+          "tableFrom": "session",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "session_token_unique": {
+          "name": "session_token_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "token"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.user": {
+      "name": "user",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email_verified": {
+          "name": "email_verified",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "image": {
+          "name": "image",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "peran": {
+          "name": "peran",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'"
+        },
+        "nonaktif_pada": {
+          "name": "nonaktif_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "user_email_unique": {
+          "name": "user_email_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "email"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.verification": {
+      "name": "verification",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "identifier": {
+          "name": "identifier",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "verification_identifier_idx": {
+          "name": "verification_identifier_idx",
+          "columns": [
+            {
+              "expression": "identifier",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

@@ -52,6 +52,7 @@ export type MasjidJadwalData = {
   durasiSalatMenit: number
   durasiJumatMenit: number
   koreksiHijriah: number
+  ramadanSelisihHari: number
 }
 
 type FormState = {
@@ -60,6 +61,7 @@ type FormState = {
   durasiSalatMenit: string
   durasiJumatMenit: string
   koreksiHijriah: string
+  ramadanSelisihHari: string
 }
 
 type GalatRingkasan = { id: string; pesan: string }
@@ -86,6 +88,7 @@ function buatFormState(masjid: MasjidJadwalData): FormState {
     durasiSalatMenit: String(masjid.durasiSalatMenit),
     durasiJumatMenit: String(masjid.durasiJumatMenit),
     koreksiHijriah: String(masjid.koreksiHijriah),
+    ramadanSelisihHari: String(masjid.ramadanSelisihHari),
   }
 }
 
@@ -117,6 +120,7 @@ function kePayload(f: FormState): InputJadwalPengaturan {
     durasiSalatMenit: parseBulat(f.durasiSalatMenit),
     durasiJumatMenit: parseBulat(f.durasiJumatMenit),
     koreksiHijriah: parseBulat(f.koreksiHijriah),
+    ramadanSelisihHari: parseBulat(f.ramadanSelisihHari),
   }
 }
 
@@ -130,6 +134,7 @@ function idInputDariPath(path: PropertyKey[]): string {
   if (path[0] === 'durasiSalatMenit') return 'durasi-salat'
   if (path[0] === 'durasiJumatMenit') return 'durasi-jumat'
   if (path[0] === 'koreksiHijriah') return 'koreksi-hijriah'
+  if (path[0] === 'ramadanSelisihHari') return 'ramadan-selisih'
   return 'form-jadwal'
 }
 
@@ -613,6 +618,44 @@ export function JadwalClient({
                     className="text-xs text-destructive"
                   >
                     {galatKolom['koreksi-hijriah']}
+                  </p>
+                )}
+              </div>
+
+              <div className="grid gap-1.5">
+                <Label htmlFor="ramadan-selisih">
+                  Selisih awal Ramadan (hari)
+                </Label>
+                <Input
+                  id="ramadan-selisih"
+                  type="text"
+                  inputMode="numeric"
+                  value={form.ramadanSelisihHari}
+                  aria-invalid={Boolean(galatKolom['ramadan-selisih'])}
+                  aria-describedby={
+                    galatKolom['ramadan-selisih']
+                      ? 'ramadan-selisih-bantuan ramadan-selisih-galat'
+                      : 'ramadan-selisih-bantuan'
+                  }
+                  onChange={(e) => {
+                    const val = e.target.value
+                    setForm((s) => ({ ...s, ramadanSelisihHari: val }))
+                  }}
+                  onBlur={() => validasiSatuKolom('ramadan-selisih', form)}
+                />
+                <p
+                  id="ramadan-selisih-bantuan"
+                  className="text-xs text-muted-foreground"
+                >
+                  Geser awal dan akhir Ramadan bila keputusan sidang isbat
+                  berbeda dari perkiraan. 0 = ikut perkiraan.
+                </p>
+                {galatKolom['ramadan-selisih'] && (
+                  <p
+                    id="ramadan-selisih-galat"
+                    className="text-xs text-destructive"
+                  >
+                    {galatKolom['ramadan-selisih']}
                   </p>
                 )}
               </div>

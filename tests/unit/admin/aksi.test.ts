@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { isRedirectError } from 'next/dist/client/components/redirect-error'
 import { buatDbUji } from '../db/helper'
+import { SkemaJadwalPengaturan } from '#/lib/admin/skema'
 import { bacaMasjid, simpanMasjid } from '#/lib/masjid/repo'
 import {
   jalankanAmbilUlangJadwal,
@@ -39,6 +40,7 @@ const INPUT_JADWAL = {
   durasiSalatMenit: 10,
   durasiJumatMenit: 45,
   koreksiHijriah: 0,
+  ramadanSelisihHari: 0,
 }
 
 const INPUT_PROFIL = {
@@ -154,6 +156,38 @@ describe('jalankanSimpanJadwalPengaturan', () => {
     expect(m?.durasiSalatMenit).toBe(10)
     expect(m?.durasiJumatMenit).toBe(45)
     expect(m?.koreksiHijriah).toBe(0)
+    expect(m?.ramadanSelisihHari).toBe(0)
+  })
+
+  it('menyimpan selisih awal Ramadan dan memanggil segarkanTv', async () => {
+    const segarkanTv = vi.fn(async () => {})
+    await jalankanSimpanJadwalPengaturan(
+      uji.db,
+      ADMIN,
+      { ...INPUT_JADWAL, ramadanSelisihHari: -2 },
+      { segarkanTv },
+    )
+    expect(segarkanTv).toHaveBeenCalledTimes(1)
+    expect((await bacaMasjid(uji.db))?.ramadanSelisihHari).toBe(-2)
+  })
+
+  it('skema selisih awal Ramadan: -3 dan +3 lolos; ±4 dan non-bilangan-bulat ditolak', () => {
+    const coba = (v: unknown) =>
+      SkemaJadwalPengaturan.safeParse({
+        ...INPUT_JADWAL,
+        ramadanSelisihHari: v,
+      })
+    expect(coba(-3).success).toBe(true)
+    expect(coba(3).success).toBe(true)
+    expect(coba(0).success).toBe(true)
+    for (const buruk of [4, -4, 1.5, Number.NaN, '1']) {
+      const r = coba(buruk)
+      expect(r.success).toBe(false)
+    }
+    const r = coba(4)
+    expect(!r.success && r.error.issues[0].message).toBe(
+      'Selisih awal Ramadan harus antara -3 sampai +3 hari',
+    )
   })
 })
 

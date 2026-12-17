@@ -51,6 +51,7 @@ export const SkemaBackupMasjid = z.object({
       lng: z.number().finite(),
       zonaWaktu: z.string().min(1),
       koreksiHijriah: z.number().int().optional(),
+      ramadanSelisihHari: z.number().int().min(-3).max(3).optional(),
       koreksiMenit: z.record(z.string(), z.number()).optional(),
       iqamahMenit: z
         .object({
@@ -277,6 +278,7 @@ export async function eksporBackupMasjid(
       lng: m.lng,
       zonaWaktu: m.zonaWaktu,
       koreksiHijriah: m.koreksiHijriah,
+      ramadanSelisihHari: m.ramadanSelisihHari,
       koreksiMenit: m.koreksiMenit,
       iqamahMenit: m.iqamahMenit,
       durasiSalatMenit: m.durasiSalatMenit,
@@ -362,6 +364,9 @@ export async function pulihkanBackupMasjid(
         zonaWaktu: m.zonaWaktu,
         ...(m.koreksiHijriah !== undefined
           ? { koreksiHijriah: m.koreksiHijriah }
+          : {}),
+        ...(m.ramadanSelisihHari !== undefined
+          ? { ramadanSelisihHari: m.ramadanSelisihHari }
           : {}),
         ...(m.koreksiMenit !== undefined
           ? { koreksiMenit: m.koreksiMenit }

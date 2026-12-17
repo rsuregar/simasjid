@@ -55,6 +55,11 @@ export const SkemaJadwalPengaturan = z.object({
     .int('Koreksi Hijriah harus bilangan bulat')
     .min(-2, 'Koreksi Hijriah harus antara -2 sampai +2 hari')
     .max(2, 'Koreksi Hijriah harus antara -2 sampai +2 hari'),
+  ramadanSelisihHari: z
+    .number({ error: 'Selisih awal Ramadan harus berupa angka' })
+    .int('Selisih awal Ramadan harus bilangan bulat')
+    .min(-3, 'Selisih awal Ramadan harus antara -3 sampai +3 hari')
+    .max(3, 'Selisih awal Ramadan harus antara -3 sampai +3 hari'),
 })
 
 export type InputJadwalPengaturan = z.infer<typeof SkemaJadwalPengaturan>

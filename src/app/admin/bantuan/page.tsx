@@ -63,6 +63,7 @@ const DAFTAR_BAGIAN: readonly BagianBantuan[] = [
       'Koreksi menit (-15 s.d. +15) menambah atau mengurangi waktu salat sebagai ihtiyat setempat.',
       'Isi jeda iqamah 0 menit bila ingin langsung beralih ke layar salat tanpa hitung mundur.',
       'Koreksi Hijriah (-2 s.d. +2 hari) menyesuaikan tanggal Hijriah TV mengikuti keputusan sidang isbat.',
+      'Selisih awal Ramadan (-3 s.d. +3 hari) menggeser awal dan akhir Ramadan bila hasil sidang isbat berbeda dari perkiraan. 0 = ikut perkiraan.',
     ],
   },
   {

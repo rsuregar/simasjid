@@ -5,6 +5,8 @@ import { agendaDalam7Hari } from '#/lib/admin/aksi-m2'
 import { siaranDalamJendela } from '#/lib/admin/aksi-m3'
 import { apakahTanggalJumat } from '#/lib/admin/skema-m2'
 import type { Db } from '#/lib/db/types'
+import { geserPeriodeRamadan, hariAntara } from '#/lib/jadwal/ramadan'
+import { bacaRamadanTerdekat } from '#/lib/jadwal/ramadan-db'
 import {
   agenda,
   jadwalSalat,
@@ -242,10 +244,16 @@ export async function buatSnapshot(
   const periode = await db
     .select()
     .from(ramadan)
-    .where(and(gte(ramadan.selesai, hariIni), lte(ramadan.mulai, akhir)))
+    .where(
+      and(
+        gte(ramadan.selesai, tambahHari(hariIni, -m.ramadanSelisihHari)),
+        lte(ramadan.mulai, tambahHari(akhir, -m.ramadanSelisihHari)),
+      ),
+    )
     .orderBy(asc(ramadan.mulai))
     .limit(1)
   const r = periode.at(0)
+  const rGeser = r ? geserPeriodeRamadan(r, m.ramadanSelisihHari) : undefined
 
   let jumatTanggal: string | null = null
   for (let i = 0; i < 7; i++) {
@@ -441,6 +449,19 @@ export async function buatSnapshot(
     ringkasanAcaraTv(db, m.id, hariIni),
   ])
 
+  // Awal Ramadan mengikuti baris `ramadan` (sudah tergeser), bukan kalender Umm al-Qura.
+  if (hariBesar?.id === 'ramadan') {
+    const terdekat = await bacaRamadanTerdekat(
+      db,
+      hariIni,
+      m.ramadanSelisihHari,
+    )
+    if (terdekat && terdekat.mulai >= hariIni) {
+      hariBesar.tanggalMasehi = terdekat.mulai
+      hariBesar.hariLagi = hariAntara(hariIni, terdekat.mulai)
+    }
+  }
+
   const waktuData = [
     m.dibuatPada,
     m.sinkronBerhasilPada,
@@ -487,8 +508,12 @@ export async function buatSnapshot(
       murottalPutarKarousel: m.murottalPutarKarousel,
     },
     jadwal,
-    ramadan: r
-      ? { mulai: r.mulai, selesai: r.selesai, perkiraan: r.perkiraan }
+    ramadan: rGeser
+      ? {
+          mulai: rGeser.mulai,
+          selesai: rGeser.selesai,
+          perkiraan: rGeser.perkiraan,
+        }
       : null,
     petugasJumat: petugasJumatRow
       ? {

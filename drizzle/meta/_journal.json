@@ -141,6 +141,13 @@
       "when": 1797490000000,
       "tag": "0019_fase_c_jamaah_ruangan",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797520293866,
+      "tag": "0020_ramadan_selisih_hari",
+      "breakpoints": true
     }
   ]
 }
