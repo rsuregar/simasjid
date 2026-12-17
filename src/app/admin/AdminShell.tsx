@@ -3,11 +3,13 @@
 import {
   BookOpen,
   Building2,
+  CalendarCheck,
   CalendarDays,
   Clock,
   ExternalLink,
   GraduationCap,
   HandHeart,
+  HeartHandshake,
   HelpCircle,
   Home,
   LogOut,
@@ -63,6 +65,8 @@ export type RuteAdmin =
   | '/admin/ziswaf'
   | '/admin/donasi'
   | '/admin/kajian'
+  | '/admin/jamaah'
+  | '/admin/ruangan'
   | '/admin/jadwal'
   | '/admin/pengaturan'
   | '/admin/masjid'
@@ -170,6 +174,20 @@ const DAFTAR_MENU: readonly ItemMenu[] = [
     href: '/admin/kajian',
     label: 'Kajian & Acara',
     icon: GraduationCap,
+    peran: ['admin', 'editor'],
+    grup: 'operasional',
+  },
+  {
+    href: '/admin/jamaah',
+    label: 'Mustahik & Donatur',
+    icon: HeartHandshake,
+    peran: ['admin', 'bendahara'],
+    grup: 'operasional',
+  },
+  {
+    href: '/admin/ruangan',
+    label: 'Booking Ruangan',
+    icon: CalendarCheck,
     peran: ['admin', 'editor'],
     grup: 'operasional',
   },

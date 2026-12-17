@@ -5,6 +5,7 @@ import {
   acaraDaftar,
   acaraPeserta,
   agenda,
+  donaturTetap,
   inventarisBarang,
   inventarisPeminjaman,
   inventarisPerawatan,
@@ -17,6 +18,7 @@ import {
   kurbanPeriode,
   kurbanPeserta,
   masjid,
+  mustahikDirektori,
   pengumuman,
   pengurusDkm,
   petugasHarianKhusus,
@@ -25,6 +27,8 @@ import {
   piketLog,
   piketMarbot,
   programDonasi,
+  ruanganBooking,
+  ruanganMasjid,
   siaran,
   tayangan,
   zakatPeriode,
@@ -109,6 +113,10 @@ export const SkemaBackupMasjid = z.object({
     kajianArsip: z.array(barisObjek).default([]),
     acaraDaftar: z.array(barisObjek).default([]),
     acaraPeserta: z.array(barisObjek).default([]),
+    mustahikDirektori: z.array(barisObjek).default([]),
+    donaturTetap: z.array(barisObjek).default([]),
+    ruanganMasjid: z.array(barisObjek).default([]),
+    ruanganBooking: z.array(barisObjek).default([]),
   }),
 })
 
@@ -192,6 +200,10 @@ export async function eksporBackupMasjid(
     kajianArsipRows,
     acaraDaftarRows,
     acaraPesertaRows,
+    mustahikDirektoriRows,
+    donaturTetapRows,
+    ruanganMasjidRows,
+    ruanganBookingRows,
   ] = await Promise.all([
     db.select().from(petugasJumat).where(eq(petugasJumat.masjidId, masjidId)),
     db.select().from(agenda).where(eq(agenda.masjidId, masjidId)),
@@ -238,6 +250,16 @@ export async function eksporBackupMasjid(
     db.select().from(kajianArsip).where(eq(kajianArsip.masjidId, masjidId)),
     db.select().from(acaraDaftar).where(eq(acaraDaftar.masjidId, masjidId)),
     db.select().from(acaraPeserta).where(eq(acaraPeserta.masjidId, masjidId)),
+    db
+      .select()
+      .from(mustahikDirektori)
+      .where(eq(mustahikDirektori.masjidId, masjidId)),
+    db.select().from(donaturTetap).where(eq(donaturTetap.masjidId, masjidId)),
+    db.select().from(ruanganMasjid).where(eq(ruanganMasjid.masjidId, masjidId)),
+    db
+      .select()
+      .from(ruanganBooking)
+      .where(eq(ruanganBooking.masjidId, masjidId)),
   ])
 
   const serialisasi = <T>(rows: T[]) =>
@@ -308,6 +330,10 @@ export async function eksporBackupMasjid(
       kajianArsip: serialisasi(kajianArsipRows),
       acaraDaftar: serialisasi(acaraDaftarRows),
       acaraPeserta: serialisasi(acaraPesertaRows),
+      mustahikDirektori: serialisasi(mustahikDirektoriRows),
+      donaturTetap: serialisasi(donaturTetapRows),
+      ruanganMasjid: serialisasi(ruanganMasjidRows),
+      ruanganBooking: serialisasi(ruanganBookingRows),
     },
   }
 
@@ -401,6 +427,12 @@ export async function pulihkanBackupMasjid(
       .where(eq(masjid.id, masjidId))
 
     // Hapus data operasional lama milik masjid ini (anak -> induk)
+    await tx.delete(ruanganBooking).where(eq(ruanganBooking.masjidId, masjidId))
+    await tx.delete(ruanganMasjid).where(eq(ruanganMasjid.masjidId, masjidId))
+    await tx.delete(donaturTetap).where(eq(donaturTetap.masjidId, masjidId))
+    await tx
+      .delete(mustahikDirektori)
+      .where(eq(mustahikDirektori.masjidId, masjidId))
     await tx.delete(acaraPeserta).where(eq(acaraPeserta.masjidId, masjidId))
     await tx.delete(acaraDaftar).where(eq(acaraDaftar.masjidId, masjidId))
     await tx.delete(kajianArsip).where(eq(kajianArsip.masjidId, masjidId))
@@ -763,6 +795,54 @@ export async function pulihkanBackupMasjid(
         }),
       )
     }
+
+    if (data.mustahikDirektori.length > 0) {
+      await tx
+        .insert(mustahikDirektori)
+        .values(
+          data.mustahikDirektori.map((r) =>
+            siapkanBaris<typeof mustahikDirektori.$inferInsert>(r, masjidId),
+          ),
+        )
+    }
+    ringkas.mustahikDirektori = data.mustahikDirektori.length
+
+    if (data.donaturTetap.length > 0) {
+      await tx
+        .insert(donaturTetap)
+        .values(
+          data.donaturTetap.map((r) =>
+            siapkanBaris<typeof donaturTetap.$inferInsert>(r, masjidId),
+          ),
+        )
+    }
+    ringkas.donaturTetap = data.donaturTetap.length
+
+    const mapRuangan = new Map<number, number>()
+    for (const r of data.ruanganMasjid) {
+      const [inserted] = await tx
+        .insert(ruanganMasjid)
+        .values(siapkanBaris<typeof ruanganMasjid.$inferInsert>(r, masjidId))
+        .returning({ id: ruanganMasjid.id })
+      if (inserted && typeof r.id === 'number') {
+        mapRuangan.set(r.id, inserted.id)
+      }
+    }
+    ringkas.ruanganMasjid = data.ruanganMasjid.length
+
+    for (const r of data.ruanganBooking) {
+      const rBaru =
+        typeof r.ruanganId === 'number'
+          ? mapRuangan.get(r.ruanganId)
+          : undefined
+      if (!rBaru) continue
+      await tx.insert(ruanganBooking).values(
+        siapkanBaris<typeof ruanganBooking.$inferInsert>(r, masjidId, {
+          ruanganId: rBaru,
+        }),
+      )
+    }
+    ringkas.ruanganBooking = data.ruanganBooking.length
   })
 
   return { dipulihkan: ringkas }

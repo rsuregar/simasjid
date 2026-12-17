@@ -134,6 +134,13 @@
       "when": 1797480000000,
       "tag": "0018_audio_tarhim_kustom",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797490000000,
+      "tag": "0019_fase_c_jamaah_ruangan",
+      "breakpoints": true
     }
   ]
 }
