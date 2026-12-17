@@ -87,7 +87,7 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-Panduan lengkap untuk **Docker Compose**, **Coolify / Dokploy / Railway / Fly.io**, **VPS Node.js (PM2 / systemd)**, reverse proxy HTTPS (Caddy/Nginx), dan backup tersedia di **[`docs/deploy-mandiri.md`](docs/deploy-mandiri.md)**.
+Panduan lengkap untuk **Docker Compose**, **Coolify / Dokploy / Railway / Fly.io**, **VPS Node.js (PM2 / systemd)**, reverse proxy HTTPS (Caddy/Nginx), dan backup tersedia di **[`docs/deploy-mandiri.md`](docs/deploy-mandiri.md)**. Untuk **VPS Ubuntu/Debian biasa** langkah demi langkah tanpa Docker, lihat **[`docs/install-vps.md`](docs/install-vps.md)**.
 
 ---
 
@@ -95,6 +95,7 @@ Panduan lengkap untuk **Docker Compose**, **Coolify / Dokploy / Railway / Fly.io
 
 - **[Panduan Instalasi Lengkap: Vercel & Standalone (`docs/panduan-install.md`)](docs/panduan-install.md)** — langkah demi langkah deploy via Vercel (Neon + Vercel Blob), Next.js Standalone (Node/PM2/systemd), Docker Compose, dan PaaS non-Vercel.
 - **[Panduan Deploy Mandiri / Non-Vercel (`docs/deploy-mandiri.md`)](docs/deploy-mandiri.md)** — referensi cepat Docker Compose, VPS Linux, reverse proxy HTTPS, dan backup.
+- **[Panduan Install di VPS Biasa (`docs/install-vps.md`)](docs/install-vps.md)** — langkah demi langkah di Ubuntu/Debian tanpa Docker: Node.js, PostgreSQL, systemd, Nginx + HTTPS (termasuk Cloudflare), cron harian, backup/restore, update, dan APK TV/Remote dengan alamat server sendiri.
 
 - **[Panduan Operasional Pengurus (`docs/bantuan.md`)](docs/bantuan.md)** — cara memakai setiap modul (Jadwal, Petugas Jumat/Harian/DKM, Agenda, Tayangan, Siaran YouTube/Murottal, Pengumuman, Kas & Cetak Mading, QRIS, Inventaris & Wakaf, ZISWAF & Kuitansi/Kupon, Program Donasi, Kajian & RSVP, Poster QR Portal, serta Remote TV). Juga tersedia langsung di dalam aplikasi pada menu **Bantuan** (`/admin/bantuan`).
 - **[Panduan Pemasangan TV & Uji Offline (`docs/pasang-tv.md`)](docs/pasang-tv.md)** — pemasangan APK Android TV (`v0.3.1+`), LAN Direct mDNS + HMAC-SHA256, PIN Menu Pengurus, konfigurasi Fully Kiosk Browser, cara uji offline, dan pemeliharaan otomatis.
