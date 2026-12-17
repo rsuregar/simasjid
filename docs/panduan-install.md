@@ -26,7 +26,7 @@ Direkomendasikan untuk masjid yang memakai **Mini PC / Laptop Sekretariat** dan 
    - **macOS:** `SiMasjid Desktop_x.y.z_*.dmg`
    - **Linux:** `SiMasjid Desktop_x.y.z_*.AppImage` atau `.deb`
 2. Pasang dan jalankan **SiMasjid Desktop**.
-   - Aplikasi otomatis menyiapkan database **PostgreSQL lokal (PGlite)**, menerapkan seluruh migrasi (`0000`–`0019`), dan menyalakan server lokal di port `3000`.
+   - Aplikasi otomatis menyiapkan database **PostgreSQL lokal (PGlite)**, menerapkan seluruh migrasi (`0000`–`0020`), dan menyalakan server lokal di port `3000`.
 3. Di jendela dasbor SiMasjid Desktop:
    - Klik **Buka Panel Admin** → selesaikan wizard `/setup` pertama kali.
    - Jika komputer terhubung kabel HDMI ke TV masjid, klik **Layar TV Monitor 2 (HDMI)** agar `/tv` tampil fullscreen di layar TV sementara monitor utama tetap bebas dipakai pengurus.
@@ -105,7 +105,7 @@ Setelah semua variabel tersimpan:
 
 1. Buka tab **Deployments** → klik menu `•••` pada deployment terakhir → pilih **Redeploy**.
 2. Vercel akan menjalankan `pnpm db:migrate && pnpm build` (`vercel.json`):
-   - Seluruh migrasi Drizzle (`0000`–`0019`) otomatis diterapkan ke Neon.
+   - Seluruh migrasi Drizzle (`0000`–`0020`) otomatis diterapkan ke Neon.
    - Cron harian `0 18 * * *` (UTC, pukul `01.00 WIB`) otomatis terdaftar ke `/api/cron/harian`.
 
 ### Langkah 5 — Selesaikan Setup Awal (`/setup`)

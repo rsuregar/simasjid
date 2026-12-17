@@ -1,5 +1,6 @@
 'use server'
 
+import { revalidatePath } from 'next/cache'
 import {
   bacaJadwal7Hari,
   jalankanAmbilUlangJadwal,
@@ -35,6 +36,7 @@ export async function simpanJadwalPengaturanAction(
       Date.now(),
       auth.pengguna.masjidId,
     )
+    revalidatePath('/admin/jadwal')
     return { ok: true, jadwal7Hari }
   } catch (err) {
     return {

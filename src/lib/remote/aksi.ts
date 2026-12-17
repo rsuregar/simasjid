@@ -25,6 +25,7 @@ import type { JadwalHari } from '#/lib/jadwal/types'
 import { bacaMasjid } from '#/lib/masjid/repo'
 import { hitungKeadaan } from '#/lib/tv/keadaan'
 import { segarkanTv } from '#/lib/tv/segarkan'
+import { apakahRamadan, geserPeriodeRamadan } from '#/lib/jadwal/ramadan'
 import { tambahHari, tanggalDiZona, type ZonaWaktu } from '#/lib/waktu/zona'
 import {
   buatKodePairing,
@@ -687,8 +688,8 @@ export async function apakahTerkunciSalatSekarang(
   const kemarin = ambilHari(kemarinTgl)
 
   const ramadanRows = await db.select().from(ramadan)
-  const ramadanAktif = ramadanRows.some(
-    (r) => hariIniTgl >= r.mulai && hariIniTgl <= r.selesai,
+  const ramadanAktif = ramadanRows.some((r) =>
+    apakahRamadan(hariIniTgl, geserPeriodeRamadan(r, m.ramadanSelisihHari)),
   )
 
   const keadaan = hitungKeadaan({

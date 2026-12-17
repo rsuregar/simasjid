@@ -22,6 +22,34 @@ afterAll(async () => {
   await tes.tutup()
 })
 
+const MASJID_DASAR = {
+  nama: 'Masjid Selisih',
+  alamat: 'Jl. Uji',
+  lat: -5.14,
+  lng: 119.43,
+  zonaWaktu: 'Asia/Makassar',
+}
+
+describe('Backup selisih awal Ramadan', () => {
+  it('ekspor memuat field; impor backup lama tanpa field tetap sukses (default 0)', async () => {
+    await simpanMasjid(tes.db, { ...MASJID_DASAR, ramadanSelisihHari: 2 }, 1)
+    const { backup } = await eksporBackupMasjid(tes.db, 1)
+    expect(backup.masjid.ramadanSelisihHari).toBe(2)
+
+    await simpanMasjid(tes.db, { ramadanSelisihHari: 0 }, 1)
+    await pulihkanBackupMasjid(tes.db, 1, backup)
+    const [pulih] = await tes.db.select().from(masjid).where(eq(masjid.id, 1))
+    expect(pulih.ramadanSelisihHari).toBe(2)
+
+    const { ramadanSelisihHari: _buang, ...masjidLama } = backup.masjid
+    const lama = { ...backup, masjid: masjidLama }
+    await simpanMasjid(tes.db, { ramadanSelisihHari: 0 }, 1)
+    await expect(pulihkanBackupMasjid(tes.db, 1, lama)).resolves.toBeTruthy()
+    const [setelah] = await tes.db.select().from(masjid).where(eq(masjid.id, 1))
+    expect(setelah.ramadanSelisihHari).toBe(0)
+  })
+})
+
 describe('Backup & Restore Data Masjid (JSON)', () => {
   it('mengekspor lalu memulihkan data operasional masjid secara atomik tanpa mengganggu masjid lain', async () => {
     const m1 = await simpanMasjid(

@@ -32,6 +32,7 @@ Menampilkan ringkasan cepat kondisi masjid hari ini:
 - **Koreksi menit (±15 menit):** dipakai bila masjid membutuhkan penyesuaian ihtiyat tertentu dari jadwal Kemenag kota/kabupaten. Nilai `+2` menambah 2 menit; `-1` mengurangi 1 menit.
 - **Jeda Iqamah & Durasi Salat:** mengatur berapa menit hitung mundur iqamah per waktu salat (isi `0` untuk langsung masuk layar salat tanpa hitung mundur) dan berapa lama layar meredup saat salat / khutbah Jumat.
 - **Koreksi Hijriah (-2 sampai +2 hari):** menyesuaikan tanggal Hijriah pada layar TV mengikuti hasil sidang isbat pemerintah / keputusan takmir.
+- **Selisih awal Ramadan (-3 sampai +3 hari):** menggeser awal dan akhir Ramadan bila keputusan sidang isbat berbeda dari perkiraan (0 = ikut perkiraan). Berlaku untuk Mode Ramadan di TV dan status remote. Kartu **Perkiraan Ramadan** di halaman yang sama menampilkan awal menurut eQuran/Kemenag, awal yang dipakai TV, dan jadwal imsakiyah. Selisih baru berlaku setelah data Ramadan dari eQuran tersedia.
 - **Sinkronkan sekarang:** tombol untuk mengambil ulang jadwal bulan ini & bulan depan secara manual setelah mengubah lokasi atau koreksi.
 
 ---

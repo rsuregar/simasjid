@@ -256,7 +256,15 @@ TV ──► hitung status (normal/adzan/iqamah/salat) dari snapshot + jam lokal
   - Selama Ramadan, imsak tampil di baris jadwal (jamnya dari `/api/v2/shalat`, yang sudah memuat
     `imsak`).
   - Bila `perkiraan = true`, admin melihat catatan "Awal Ramadan masih perkiraan sampai sidang
-    isbat".
+    isbat" pada kartu **Perkiraan Ramadan** di `/admin/jadwal` (lencana Perkiraan/Ditetapkan, awal
+    menurut eQuran, awal yang dipakai TV, akhir, hitung hari, dan tabel imsakiyah 30 hari dari
+    jadwal aplikasi sendiri).
+  - **Selisih awal Ramadan** (`masjid.ramadan_selisih_hari`, −3…+3 hari): bila hasil sidang isbat
+    berbeda dari perkiraan, admin menggeser awal dan akhir Ramadan sama banyak (panjang tetap).
+    Selisih diterapkan saat membuat snapshot (data `ramadan` dari eQuran tetap utuh) dan berlaku
+    untuk mode Ramadan TV, status remote, dan tanggal slide "Awal Ramadan". Berlaku hanya bila ada
+    baris `ramadan`; tanpa baris itu, fallback bulan Hijriah ke-9 tidak digeser. Berbeda dari
+    koreksi Hijriah, yang hanya menggeser teks tanggal Hijriah.
 
 ### 6.5 Zona waktu
 
@@ -271,7 +279,7 @@ Tabel Better Auth (`user`, `session`, `account`, `verification`) dibuat sesuai d
 
 | Tabel | Kolom penting | Catatan |
 |---|---|---|
-| `masjid` | nama, alamat, logo_url, provinsi, kabkota, lat, lng, zona_waktu, koreksi_hijriah, koreksi_menit (jsonb per waktu), iqamah_menit (jsonb per waktu), durasi_salat_menit, durasi_jumat_menit, running_text, tampilkan_kas_publik, tema, foto_latar_url, **tema_thumbnails** (jsonb per tema), **kecepatan_ticker** (`'lambat'` \| `'sedang'` \| `'cepat'`, default `'sedang'`), bunyi_pengingat ('mati' \| 'bip' \| 'nada', default 'mati'), suara_pengumuman (bool, default false), qris_url, qris_penerima, qris_ajakan, qris_tampil (bool), qris_diperbarui_pada, qris_diperbarui_oleh, sinkron_berhasil_pada, sinkron_gagal_sejak | Tepat **satu baris** (`id = 1`) |
+| `masjid` | nama, alamat, logo_url, provinsi, kabkota, lat, lng, zona_waktu, koreksi_hijriah, ramadan_selisih_hari (int, −3…+3, default 0), koreksi_menit (jsonb per waktu), iqamah_menit (jsonb per waktu), durasi_salat_menit, durasi_jumat_menit, running_text, tampilkan_kas_publik, tema, foto_latar_url, **tema_thumbnails** (jsonb per tema), **kecepatan_ticker** (`'lambat'` \| `'sedang'` \| `'cepat'`, default `'sedang'`), bunyi_pengingat ('mati' \| 'bip' \| 'nada', default 'mati'), suara_pengumuman (bool, default false), qris_url, qris_penerima, qris_ajakan, qris_tampil (bool), qris_diperbarui_pada, qris_diperbarui_oleh, sinkron_berhasil_pada, sinkron_gagal_sejak | Tepat **satu baris** (`id = 1`) |
 | `jadwal_salat` | tanggal (PK), imsak, subuh, terbit, dzuhur, ashar, maghrib, isya, sumber (`kemenag`\|`hitung`), diambil_pada | Mentah, tanpa koreksi |
 | `ramadan` | tahun_hijriah (PK), mulai, selesai, perkiraan, diambil_pada | Dari endpoint imsakiyah |
 | `petugas_jumat` | tanggal (unik, harus Jumat), khatib, imam, muadzin, tema | |
@@ -769,13 +777,15 @@ audio yang benar-benar sedang diputar.
 
 ### 9.2e Ramadan dan hari besar Islam
 
-- **Ramadan** (dari tabel `ramadan`, atau bulan Hijriah 9 bila tabel kosong): sel Imsak tampil, dan
+- **Ramadan** (dari tabel `ramadan` yang sudah digeser `ramadan_selisih_hari`, atau bulan Hijriah 9
+  bila tabel kosong): sel Imsak tampil, dan
   antara Ashar dan Maghrib label hitung mundur berubah menjadi "Menuju berbuka". Setelah Isya,
   hitung mundur menuju Imsak.
 - **Hari besar Islam**: 1 Muharram, Maulid Nabi (12 Rabiul Awal), Isra Mi'raj (27 Rajab), awal
   Ramadan, Idul Fitri (1 Syawal), hari Arafah (9 Zulhijah), dan Idul Adha (10 Zulhijah). Bila ≤ 30
   hari lagi, satu slide di panel: "[Nama] · [n] hari lagi" + tanggal Masehi, dengan label
-  "perkiraan" karena tanggal resmi ditetapkan sidang isbat. Dihitung dari kalender Umm al-Qura +
+  "perkiraan" karena tanggal resmi ditetapkan sidang isbat. Khusus "Awal Ramadan", tanggal dan
+  hitung mundur mengikuti awal Ramadan dari tabel `ramadan` setelah selisih (bila ada barisnya). Dihitung dari kalender Umm al-Qura +
   `koreksi_hijriah`.
 
 ### 9.2f Suara di TV
