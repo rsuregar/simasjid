@@ -1,9 +1,10 @@
 'use client'
 
-import { Trash2, UserPlus, Users } from 'lucide-react'
+import { KeyRound, Trash2, UserPlus, Users } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import type { ItemPengurusMasjid, PeranPengurusMasjid } from '#/lib/admin/pengurus'
+import { galatKonfirmasiSandi } from '#/lib/auth/sandi-acak'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -13,12 +14,22 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
   hapusAksesPengurusMasjidAction,
+  resetSandiPengurusMasjidAction,
   tambahPengurusMasjidAction,
 } from '../actions-masjid'
+import { PasanganKolomSandi } from './PasanganKolomSandi'
 
 const OPSI_PERAN: ReadonlyArray<{
   nilai: PeranPengurusMasjid
@@ -62,6 +73,14 @@ export function PengurusMasjidCard({
   const [nama, setNama] = useState('')
   const [email, setEmail] = useState('')
   const [kataSandi, setKataSandi] = useState('')
+  const [kataSandiUlang, setKataSandiUlang] = useState('')
+  const [targetReset, setTargetReset] = useState<ItemPengurusMasjid | null>(
+    null,
+  )
+  const [sandiReset, setSandiReset] = useState('')
+  const [ulangReset, setUlangReset] = useState('')
+  const [galatReset, setGalatReset] = useState<string | null>(null)
+  const [sedangReset, setSedangReset] = useState(false)
   const [peranDipilih, setPeranDipilih] = useState<PeranPengurusMasjid[]>([
     'admin',
   ])
@@ -82,8 +101,13 @@ export function PengurusMasjidCard({
 
   async function submitTambah(e: React.FormEvent) {
     e.preventDefault()
-    setSedangKirim(true)
     setPesan(null)
+    const galatSandi = galatKonfirmasiSandi(kataSandi, kataSandiUlang)
+    if (galatSandi) {
+      setPesan({ jenis: 'galat', teks: galatSandi })
+      return
+    }
+    setSedangKirim(true)
     try {
       const res = await tambahPengurusMasjidAction({
         nama,
@@ -98,16 +122,63 @@ export function PengurusMasjidCard({
       setNama('')
       setEmail('')
       setKataSandi('')
+      setKataSandiUlang('')
       setPeranDipilih(['admin'])
       setPesan({
         jenis: 'ok',
         teks: res.akunBaru
-          ? 'Akun pengurus baru berhasil dibuat dan ditugaskan ke masjid ini.'
+          ? 'Akun pengurus baru berhasil dibuat dan ditugaskan ke masjid ini. Sampaikan email dan kata sandi ini kepada pengurus. Mereka dapat menggantinya lewat menu Ubah kata sandi saya.'
           : 'Pengguna berhasil ditugaskan ke masjid ini.',
       })
       router.refresh()
     } finally {
       setSedangKirim(false)
+    }
+  }
+
+  function bukaReset(p: ItemPengurusMasjid) {
+    setTargetReset(p)
+    setSandiReset('')
+    setUlangReset('')
+    setGalatReset(null)
+  }
+
+  function tutupReset() {
+    setTargetReset(null)
+    setSandiReset('')
+    setUlangReset('')
+    setGalatReset(null)
+  }
+
+  async function submitReset(e: React.FormEvent) {
+    e.preventDefault()
+    if (!targetReset) return
+    const galatSandi = galatKonfirmasiSandi(sandiReset, ulangReset)
+    if (galatSandi) {
+      setGalatReset(galatSandi)
+      return
+    }
+    setSedangReset(true)
+    setGalatReset(null)
+    try {
+      const res = await resetSandiPengurusMasjidAction({
+        userId: targetReset.userId,
+        kataSandi: sandiReset,
+      })
+      if (!res.ok) {
+        setGalatReset(res.error)
+        return
+      }
+      setPesan({
+        jenis: 'ok',
+        teks: `Sandi ${targetReset.nama} berhasil diatur ulang. Sampaikan sandi baru secara langsung kepada yang bersangkutan; sesi lamanya sudah dikeluarkan.`,
+      })
+      tutupReset()
+      router.refresh()
+    } catch {
+      setGalatReset('Terjadi gangguan. Coba lagi sebentar lagi')
+    } finally {
+      setSedangReset(false)
     }
   }
 
@@ -196,12 +267,25 @@ export function PengurusMasjidCard({
                         {LABEL_PERAN[r] ?? r}
                       </Badge>
                     ))}
+                    {p.bolehResetSandi && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="min-h-11"
+                        aria-label={`Reset sandi ${p.nama}`}
+                        onClick={() => bukaReset(p)}
+                      >
+                        <KeyRound className="size-3.5" aria-hidden="true" />
+                        <span>Reset sandi</span>
+                      </Button>
+                    )}
                     {!p.adalahOwner && p.userId !== userIdAktif && (
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="min-h-10 text-destructive hover:bg-destructive/10"
+                        className="min-h-11 text-destructive hover:bg-destructive/10"
                         disabled={sedangHapusId === p.userId}
                         onClick={() => void cabutAkses(p.userId, p.nama)}
                       >
@@ -225,12 +309,13 @@ export function PengurusMasjidCard({
             <span>Tambah admin / pengurus untuk masjid ini</span>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="pengurus-nama">Nama lengkap</Label>
               <Input
                 id="pengurus-nama"
                 required
+                autoComplete="off"
                 placeholder="Bpk. Ahmad"
                 value={nama}
                 onChange={(e) => setNama(e.target.value)}
@@ -243,28 +328,25 @@ export function PengurusMasjidCard({
                 id="pengurus-email"
                 type="email"
                 required
+                autoComplete="off"
                 placeholder="admin2@masjid.id"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="min-h-11 bg-background"
               />
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="pengurus-sandi">
-                Kata sandi (min. 10 karakter)
-              </Label>
-              <Input
-                id="pengurus-sandi"
-                type="password"
-                required
-                minLength={10}
-                placeholder="Minimal 10 karakter"
-                value={kataSandi}
-                onChange={(e) => setKataSandi(e.target.value)}
-                className="min-h-11 bg-background"
-              />
-            </div>
           </div>
+
+          <PasanganKolomSandi
+            idDasar="pengurus"
+            sandi={kataSandi}
+            ulang={kataSandiUlang}
+            onSandi={setKataSandi}
+            onUlang={setKataSandiUlang}
+            labelSandi="Kata sandi (min. 10 karakter)"
+            labelUlang="Ulangi kata sandi"
+            disabled={sedangKirim}
+          />
 
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium text-foreground">
@@ -307,6 +389,55 @@ export function PengurusMasjidCard({
           </Button>
         </form>
       </CardContent>
+
+      <Dialog
+        open={targetReset !== null}
+        onOpenChange={(buka) => {
+          if (!buka && !sedangReset) tutupReset()
+        }}
+      >
+        <DialogContent>
+          <form onSubmit={submitReset} className="space-y-4">
+            <DialogHeader>
+              <DialogTitle>Reset sandi {targetReset?.nama}</DialogTitle>
+              <DialogDescription>
+                Sandi lama tidak berlaku lagi dan semua sesi masuk{' '}
+                {targetReset?.nama} akan dikeluarkan. Sampaikan sandi baru
+                langsung kepada yang bersangkutan.
+              </DialogDescription>
+            </DialogHeader>
+            <PasanganKolomSandi
+              idDasar="reset-sandi"
+              sandi={sandiReset}
+              ulang={ulangReset}
+              onSandi={setSandiReset}
+              onUlang={setUlangReset}
+              disabled={sedangReset}
+            />
+            <div role="status" aria-live="polite">
+              {galatReset && (
+                <p className="rounded-lg border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive">
+                  {galatReset}
+                </p>
+              )}
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11"
+                disabled={sedangReset}
+                onClick={tutupReset}
+              >
+                Batal
+              </Button>
+              <Button type="submit" className="min-h-11" disabled={sedangReset}>
+                {sedangReset ? 'Menyimpan…' : 'Atur ulang sandi'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </Card>
   )
 }
