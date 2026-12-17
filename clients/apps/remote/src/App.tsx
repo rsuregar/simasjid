@@ -9,11 +9,7 @@ import {
   type PerangkatLanTerdeteksi,
   type StatusTerakhirTv,
 } from '@simasjid/klien-core'
-import {
-  adaNativeAndroid,
-  penyimpananRemote,
-  RemoteNative,
-} from './lib/native'
+import { adaNativeAndroid, penyimpananRemote, RemoteNative } from './lib/native'
 import { TabKontenApk } from './TabKontenApk'
 
 type SesiLokal = {
@@ -81,9 +77,9 @@ export function App() {
   const [siap, setSiap] = useState(false)
   const [gelap, setGelap] = useState(true)
   const [sesi, setSesi] = useState<SesiLokal | null>(null)
-  const [tab, setTab] = useState<'kontrol' | 'konten' | 'darurat' | 'diagnostik'>(
-    'kontrol',
-  )
+  const [tab, setTab] = useState<
+    'kontrol' | 'konten' | 'darurat' | 'diagnostik'
+  >('kontrol')
 
   // Login
   const [serverInput, setServerInput] = useState(__SERVER_BAWAAN__ || '')
@@ -97,6 +93,10 @@ export function App() {
   const [perangkat, setPerangkat] = useState<PerangkatItem[]>([])
   const [perangkatId, setPerangkatId] = useState('')
   const [masjid, setMasjid] = useState<StatusMasjid | null>(null)
+  const [daftarMasjid, setDaftarMasjid] = useState<
+    Array<{ id: number; nama: string; slug: string }>
+  >([])
+  const [masjidAktifId, setMasjidAktifId] = useState<number | null>(null)
   const [volumeDraft, setVolumeDraft] = useState<{
     id: string
     nilai: number
@@ -119,7 +119,9 @@ export function App() {
   const [durasiDarurat, setDurasiDarurat] = useState<number>(15)
 
   // LAN Direct Fase TV-4 (mDNS/NSD discovery di Android APK)
-  const [tvLanMap, setTvLanMap] = useState<Record<string, PerangkatLanTerdeteksi>>({})
+  const [tvLanMap, setTvLanMap] = useState<
+    Record<string, PerangkatLanTerdeteksi>
+  >({})
   const [sedangPindaiLan, setSedangPindaiLan] = useState(false)
 
   // Self-update APK
@@ -217,9 +219,38 @@ export function App() {
     (s: SesiLokal): Record<string, string> => ({
       'Content-Type': 'application/json',
       ...(s.token ? { Authorization: `Bearer ${s.token}` } : {}),
+      ...(masjidAktifId ? { 'X-Masjid-Id': String(masjidAktifId) } : {}),
     }),
-    [],
+    [masjidAktifId],
   )
+
+  useEffect(() => {
+    if (!sesi) return
+    let aktif = true
+    void fetch(`${sesi.serverUrl}/api/remote/masjid`, {
+      headers: sesi.token ? { Authorization: `Bearer ${sesi.token}` } : {},
+      credentials: 'include',
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then(
+        (
+          d: {
+            masjidAktifId?: number
+            daftar?: Array<{ id: number; nama: string; slug: string }>
+          } | null,
+        ) => {
+          if (!aktif || !d?.daftar) return
+          setDaftarMasjid(d.daftar)
+          if (d.masjidAktifId) {
+            setMasjidAktifId((prev) => prev ?? d.masjidAktifId!)
+          }
+        },
+      )
+      .catch(() => undefined)
+    return () => {
+      aktif = false
+    }
+  }, [sesi])
 
   const muatData = useCallback(
     async (s: SesiLokal) => {
@@ -289,7 +320,9 @@ export function App() {
   }, [sesi, perangkatId, authHeaders])
 
   const perangkatAktif = perangkat.find((p) => p.id === perangkatId) ?? null
-  const tvLanAktif = perangkatAktif ? (tvLanMap[perangkatAktif.id] ?? null) : null
+  const tvLanAktif = perangkatAktif
+    ? (tvLanMap[perangkatAktif.id] ?? null)
+    : null
   const volume =
     volumeDraft && volumeDraft.id === perangkatAktif?.id
       ? volumeDraft.nilai
@@ -422,15 +455,18 @@ export function App() {
     e.preventDefault()
     if (!sesi) return
     setGalat(null)
-    const res = await fetch(`${sesi.serverUrl}/api/remote/perangkat/pasangkan`, {
-      method: 'POST',
-      headers: authHeaders(sesi),
-      credentials: 'include',
-      body: JSON.stringify({
-        kode: kode.trim().toUpperCase(),
-        nama: namaTv.trim(),
-      }),
-    })
+    const res = await fetch(
+      `${sesi.serverUrl}/api/remote/perangkat/pasangkan`,
+      {
+        method: 'POST',
+        headers: authHeaders(sesi),
+        credentials: 'include',
+        body: JSON.stringify({
+          kode: kode.trim().toUpperCase(),
+          nama: namaTv.trim(),
+        }),
+      },
+    )
     const d = (await res.json()) as {
       perangkatId?: string
       nama?: string
@@ -640,6 +676,29 @@ export function App() {
           </div>
         )}
 
+        {daftarMasjid.length > 1 && (
+          <div className="r-card">
+            <label style={{ fontSize: 12 }} className="r-muted">
+              Masjid aktif ({daftarMasjid.length})
+            </label>
+            <select
+              value={masjidAktifId ?? daftarMasjid[0]?.id ?? ''}
+              onChange={(e) => {
+                setMasjidAktifId(Number(e.target.value))
+                setPerangkatId('')
+                setPesan('Berpindah masjid aktif…')
+              }}
+              className="r-input"
+            >
+              {daftarMasjid.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.nama}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
         <div className="r-card">
           <div
             style={{
@@ -729,7 +788,13 @@ export function App() {
           )}
 
           <form onSubmit={pasangkan} style={{ display: 'grid', gap: 8 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: 8,
+              }}
+            >
               <input
                 maxLength={6}
                 required
@@ -879,6 +944,7 @@ export function App() {
           <TabKontenApk
             serverUrl={sesi.serverUrl}
             token={sesi.token}
+            masjidId={masjidAktifId}
             onPesan={(m) => {
               setPesan(m)
               setGalat(null)
@@ -944,7 +1010,12 @@ export function App() {
                     key={m}
                     type="button"
                     className={`r-btn ${durasiDarurat === m ? 'r-btn-accent' : 'r-btn-ghost'}`}
-                    style={{ minHeight: 36, padding: '6px 10px', fontSize: 12, flex: 1 }}
+                    style={{
+                      minHeight: 36,
+                      padding: '6px 10px',
+                      fontSize: 12,
+                      flex: 1,
+                    }}
                     onClick={() => setDurasiDarurat(m)}
                   >
                     {m < 60 ? `${m} mnt` : `${m / 60} jam`}
@@ -999,7 +1070,9 @@ export function App() {
                     key={t.id}
                     type="button"
                     disabled={!perangkatId}
-                    onClick={() => void kirimPerintah('ganti_tema', { tema: t.id })}
+                    onClick={() =>
+                      void kirimPerintah('ganti_tema', { tema: t.id })
+                    }
                     className="r-btn r-btn-ghost"
                     style={{ minHeight: 38, padding: '6px 12px', fontSize: 12 }}
                   >

@@ -244,6 +244,10 @@ export function RemoteClient({
   )
   const [riwayat, setRiwayat] = useState<RiwayatItem[]>([])
   const [memuatData, setMemuatData] = useState(false)
+  const [daftarMasjid, setDaftarMasjid] = useState<
+    Array<{ id: number; nama: string; slug: string }>
+  >([])
+  const [masjidAktifId, setMasjidAktifId] = useState<number | null>(null)
 
   // Umpan balik 2 tahap
   const [pesanStatus, setPesanStatus] = useState<{
@@ -305,12 +309,49 @@ export function RemoteClient({
     }
   }, [])
 
+  const headerMasjid = useCallback(
+    (extra: Record<string, string> = {}): Record<string, string> => ({
+      ...extra,
+      ...(masjidAktifId ? { 'X-Masjid-Id': String(masjidAktifId) } : {}),
+    }),
+    [masjidAktifId],
+  )
+
+  useEffect(() => {
+    if (!penggunaAwal?.diizinkan) return
+    let aktif = true
+    const t0 = window.setTimeout(() => {
+      void fetch('/api/remote/masjid', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then(
+          (
+            d: {
+              masjidAktifId?: number
+              daftar?: Array<{ id: number; nama: string; slug: string }>
+            } | null,
+          ) => {
+            if (!aktif || !d?.daftar) return
+            setDaftarMasjid(d.daftar)
+            if (d.masjidAktifId) {
+              setMasjidAktifId((prev) => prev ?? d.masjidAktifId!)
+            }
+          },
+        )
+        .catch(() => undefined)
+    }, 0)
+    return () => {
+      aktif = false
+      window.clearTimeout(t0)
+    }
+  }, [penggunaAwal?.diizinkan])
+
   const muatSemua = useCallback(async () => {
     if (!penggunaAwal?.diizinkan) return
     try {
+      const hdr = headerMasjid()
       const [resDev, resMasjid] = await Promise.all([
-        fetch('/api/remote/perangkat', { cache: 'no-store' }),
-        fetch('/api/remote/status-masjid', { cache: 'no-store' }),
+        fetch('/api/remote/perangkat', { cache: 'no-store', headers: hdr }),
+        fetch('/api/remote/status-masjid', { cache: 'no-store', headers: hdr }),
       ])
       if (resDev.ok) {
         const d = (await resDev.json()) as { perangkat: PerangkatItem[] }
@@ -329,7 +370,7 @@ export function RemoteClient({
     } finally {
       setMemuatData(false)
     }
-  }, [penggunaAwal?.diizinkan])
+  }, [penggunaAwal?.diizinkan, headerMasjid])
 
   const muatRiwayat = useCallback(
     async (id: string) => {
@@ -337,7 +378,7 @@ export function RemoteClient({
       try {
         const res = await fetch(
           `/api/remote/perintah/riwayat?perangkatId=${encodeURIComponent(id)}`,
-          { cache: 'no-store' },
+          { cache: 'no-store', headers: headerMasjid() },
         )
         if (res.ok) {
           const data = (await res.json()) as { riwayat: RiwayatItem[] }
@@ -347,7 +388,7 @@ export function RemoteClient({
         // Abaikan
       }
     },
-    [penggunaAwal?.diizinkan],
+    [penggunaAwal?.diizinkan, headerMasjid],
   )
 
   useEffect(() => {
@@ -372,14 +413,14 @@ export function RemoteClient({
       if (document.visibilityState !== 'visible') return
       void fetch('/api/remote/sesi', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: headerMasjid({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ perangkatId: aktifId }),
       }).catch(() => undefined)
     }
     ping()
     const id = window.setInterval(ping, 120_000)
     return () => window.clearInterval(id)
-  }, [penggunaAwal?.diizinkan, perangkatAktif?.id])
+  }, [penggunaAwal?.diizinkan, perangkatAktif?.id, headerMasjid])
 
   useEffect(() => {
     if (tab !== 'diagnostik' || !perangkatAktif?.id) return
@@ -433,7 +474,7 @@ export function RemoteClient({
     try {
       const res = await fetch('/api/remote/perintah', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: headerMasjid({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           perangkatId: perangkatAktif.id,
           jenis,
@@ -563,7 +604,7 @@ export function RemoteClient({
     try {
       const res = await fetch('/api/remote/perangkat/pasangkan', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: headerMasjid({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           kode: kodePairing.trim().toUpperCase(),
           nama: namaTvBaru.trim(),
@@ -610,7 +651,7 @@ export function RemoteClient({
     try {
       const res = await fetch(`/api/remote/perangkat/${ubahNamaId}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: headerMasjid({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ nama: namaBaru }),
       })
       const data = (await res.json().catch(() => ({}))) as { error?: string }
@@ -643,6 +684,7 @@ export function RemoteClient({
     try {
       const res = await fetch(`/api/remote/perangkat/${id}`, {
         method: 'DELETE',
+        headers: headerMasjid(),
       })
       const data = (await res.json()) as { ok?: boolean; error?: string }
       if (!res.ok) {
@@ -671,7 +713,7 @@ export function RemoteClient({
     try {
       const res = await fetch('/api/remote/darurat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: headerMasjid({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           judul: judulDarurat.trim(),
           isi: isiDarurat.trim(),
@@ -719,7 +761,7 @@ export function RemoteClient({
     try {
       const res = await fetch('/api/remote/darurat/hentikan', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: headerMasjid({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ id }),
       })
       if (res.ok) {
@@ -975,6 +1017,47 @@ export function RemoteClient({
             <CheckCircle2 className="size-4 shrink-0" />
             <span>{pesanStatus.teks}</span>
           </div>
+        )}
+
+        {daftarMasjid.length > 1 && (
+          <section
+            aria-label="Pilih masjid aktif"
+            className={cn(
+              'flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5',
+              temaKartu,
+            )}
+          >
+            <label
+              htmlFor="remote-pilih-masjid"
+              className={cn('shrink-0 text-xs font-semibold', temaRedup)}
+            >
+              Masjid aktif
+            </label>
+            <select
+              id="remote-pilih-masjid"
+              value={masjidAktifId ?? daftarMasjid[0]?.id ?? ''}
+              onChange={(e) => {
+                setMasjidAktifId(Number(e.target.value))
+                setPerangkatAktifId('')
+                setPesanStatus({
+                  jenis: 'info',
+                  teks: 'Berpindah masjid aktif…',
+                })
+              }}
+              className={cn(
+                'min-h-10 min-w-0 flex-1 rounded-xl border px-2.5 text-xs font-semibold',
+                modeGelap
+                  ? 'border-[#274B3B] bg-[#0E231A] text-white'
+                  : 'border-[#DFE2DA] bg-[#F5F4EE] text-[#15201B]',
+              )}
+            >
+              {daftarMasjid.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.nama}
+                </option>
+              ))}
+            </select>
+          </section>
         )}
 
         {/* Pemilih Perangkat TV */}
@@ -1555,6 +1638,7 @@ export function RemoteClient({
           <TabKontenRemote
             modeGelap={modeGelap}
             online={online}
+            masjidId={masjidAktifId}
             onStatus={(st) => {
               setPesanStatus(st)
               if (st.jenis === 'ok') void muatSemua()
