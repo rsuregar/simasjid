@@ -14,6 +14,7 @@ import {
   penyimpananRemote,
   RemoteNative,
 } from './lib/native'
+import { TabKontenApk } from './TabKontenApk'
 
 type SesiLokal = {
   serverUrl: string
@@ -80,7 +81,7 @@ export function App() {
   const [siap, setSiap] = useState(false)
   const [gelap, setGelap] = useState(true)
   const [sesi, setSesi] = useState<SesiLokal | null>(null)
-  const [tab, setTab] = useState<'kontrol' | 'darurat' | 'diagnostik'>(
+  const [tab, setTab] = useState<'kontrol' | 'konten' | 'darurat' | 'diagnostik'>(
     'kontrol',
   )
 
@@ -874,6 +875,22 @@ export function App() {
           </div>
         )}
 
+        {tab === 'konten' && (
+          <TabKontenApk
+            serverUrl={sesi.serverUrl}
+            token={sesi.token}
+            onPesan={(m) => {
+              setPesan(m)
+              setGalat(null)
+            }}
+            onGalat={(e) => {
+              setGalat(e)
+              setPesan(null)
+            }}
+            onSegarkan={() => void muatData(sesi)}
+          />
+        )}
+
         {tab === 'darurat' && (
           <div className="r-card">
             <strong>Pengumuman Darurat Cepat</strong>
@@ -1044,17 +1061,35 @@ export function App() {
       </div>
 
       <nav className="r-nav">
-        <div className="r-row" style={{ maxWidth: 520, margin: '0 auto' }}>
+        <div
+          style={{
+            maxWidth: 520,
+            margin: '0 auto',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(4, 1fr)',
+            gap: 6,
+          }}
+        >
           <button
             type="button"
             className={`r-btn ${tab === 'kontrol' ? 'r-btn-accent' : 'r-btn-ghost'}`}
+            style={{ padding: '8px 4px', fontSize: 12 }}
             onClick={() => setTab('kontrol')}
           >
             Kontrol
           </button>
           <button
             type="button"
+            className={`r-btn ${tab === 'konten' ? 'r-btn-accent' : 'r-btn-ghost'}`}
+            style={{ padding: '8px 4px', fontSize: 12 }}
+            onClick={() => setTab('konten')}
+          >
+            Konten
+          </button>
+          <button
+            type="button"
             className={`r-btn ${tab === 'darurat' ? 'r-btn-accent' : 'r-btn-ghost'}`}
+            style={{ padding: '8px 4px', fontSize: 12 }}
             onClick={() => setTab('darurat')}
           >
             Darurat
@@ -1062,6 +1097,7 @@ export function App() {
           <button
             type="button"
             className={`r-btn ${tab === 'diagnostik' ? 'r-btn-accent' : 'r-btn-ghost'}`}
+            style={{ padding: '8px 4px', fontSize: 12 }}
             onClick={() => setTab('diagnostik')}
           >
             Diagnostik

@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { punyaPeran } from '#/lib/auth/peran'
 import type { Peran } from '#/lib/auth/peran'
-import { ambilSesi } from '#/lib/auth/sesi'
+import { headerCorsRemote, responsOptionsRemote } from '#/lib/remote/cors'
+import { bacaPenggunaApiRemote } from '#/lib/remote/sesi-api'
 import {
   apakahKategoriUpload,
   simpanBerkasUpload,
@@ -12,18 +13,23 @@ import type { KategoriUpload } from '#/lib/upload/server'
 const PERAN_KATEGORI: Record<KategoriUpload, Peran[]> = {
   qris: ['admin', 'bendahara'],
   poster: ['admin', 'editor'],
-  'foto-tema': ['admin'],
+  'foto-tema': ['admin', 'editor'],
   'thumbnail-tema': ['admin'],
   inventaris: ['admin', 'editor'],
   dkm: ['admin', 'editor'],
 }
 
+export async function OPTIONS(request: Request) {
+  return responsOptionsRemote(request)
+}
+
 export async function POST(request: Request) {
-  const sesi = await ambilSesi()
-  if (!sesi || sesi.user.nonaktifPada) {
+  const cors = headerCorsRemote(request)
+  const pengguna = await bacaPenggunaApiRemote(request)
+  if (!pengguna || pengguna.nonaktifPada) {
     return NextResponse.json(
       { error: 'Harus masuk terlebih dahulu' },
-      { status: 401 },
+      { status: 401, headers: cors },
     )
   }
 
@@ -33,7 +39,7 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json(
       { error: 'Permintaan unggahan tidak valid' },
-      { status: 400 },
+      { status: 400, headers: cors },
     )
   }
 
@@ -41,7 +47,7 @@ export async function POST(request: Request) {
   if (typeof kategoriRaw !== 'string' || !apakahKategoriUpload(kategoriRaw)) {
     return NextResponse.json(
       { error: 'Kategori unggahan tidak valid' },
-      { status: 400 },
+      { status: 400, headers: cors },
     )
   }
 
@@ -49,20 +55,23 @@ export async function POST(request: Request) {
   if (
     !punyaPeran(
       {
-        peran: sesi.user.peran ?? [],
-        nonaktifPada: sesi.user.nonaktifPada ?? null,
+        peran: pengguna.peran,
+        nonaktifPada: pengguna.nonaktifPada,
       },
       ...diizinkan,
     )
   ) {
-    return NextResponse.json({ error: 'Dilarang' }, { status: 403 })
+    return NextResponse.json(
+      { error: 'Dilarang' },
+      { status: 403, headers: cors },
+    )
   }
 
   const file = formData.get('file')
   if (!(file instanceof File)) {
     return NextResponse.json(
       { error: 'Berkas gambar wajib disertakan' },
-      { status: 400 },
+      { status: 400, headers: cors },
     )
   }
 
@@ -78,10 +87,10 @@ export async function POST(request: Request) {
       kategori: kategoriRaw,
       originalName: file.name,
     })
-    return NextResponse.json({ ok: true, url: hasil.url })
+    return NextResponse.json({ ok: true, url: hasil.url }, { headers: cors })
   } catch (err) {
     const pesan =
       err instanceof Error ? err.message : 'Gagal mengunggah berkas gambar'
-    return NextResponse.json({ error: pesan }, { status: 400 })
+    return NextResponse.json({ error: pesan }, { status: 400, headers: cors })
   }
 }
