@@ -1238,4 +1238,134 @@ export const acaraPeserta = pgTable(
 
 export type AcaraPeserta = typeof acaraPeserta.$inferSelect
 
+export const mustahikDirektori = pgTable(
+  'mustahik_direktori',
+  {
+    id: serial('id').primaryKey(),
+    masjidId: integer('masjid_id')
+      .notNull()
+      .default(1)
+      .references(() => masjid.id, { onDelete: 'cascade' }),
+    nama: text('nama').notNull(),
+    asnaf: text('asnaf').notNull().default('fakir'),
+    alamat: text('alamat'),
+    kontak: text('kontak'),
+    jumlahTanggungan: integer('jumlah_tanggungan').notNull().default(1),
+    catatan: text('catatan'),
+    aktif: boolean('aktif').notNull().default(true),
+    dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index('mustahik_direktori_masjid_idx').on(t.masjidId, t.aktif, t.asnaf),
+    check(
+      'mustahik_direktori_asnaf_check',
+      sql`${t.asnaf} in ('fakir', 'miskin', 'amil', 'muallaf', 'riqab', 'gharim', 'fisabilillah', 'ibnu_sabil')`,
+    ),
+    check(
+      'mustahik_direktori_tanggungan_check',
+      sql`${t.jumlahTanggungan} >= 1 and ${t.jumlahTanggungan} <= 30`,
+    ),
+  ],
+)
+
+export type MustahikDirektori = typeof mustahikDirektori.$inferSelect
+
+export const donaturTetap = pgTable(
+  'donatur_tetap',
+  {
+    id: serial('id').primaryKey(),
+    masjidId: integer('masjid_id')
+      .notNull()
+      .default(1)
+      .references(() => masjid.id, { onDelete: 'cascade' }),
+    nama: text('nama').notNull(),
+    kontak: text('kontak'),
+    nominalBulananRp: bigint('nominal_bulanan_rp', { mode: 'number' })
+      .notNull()
+      .default(0),
+    posTujuan: text('pos_tujuan'),
+    tanggalJatuhTempo: integer('tanggal_jatuh_tempo').notNull().default(5),
+    aktif: boolean('aktif').notNull().default(true),
+    catatan: text('catatan'),
+    dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index('donatur_tetap_masjid_idx').on(t.masjidId, t.aktif),
+    check('donatur_tetap_nominal_check', sql`${t.nominalBulananRp} >= 0`),
+    check(
+      'donatur_tetap_tgl_check',
+      sql`${t.tanggalJatuhTempo} >= 1 and ${t.tanggalJatuhTempo} <= 28`,
+    ),
+  ],
+)
+
+export type DonaturTetap = typeof donaturTetap.$inferSelect
+
+export const ruanganMasjid = pgTable(
+  'ruangan_masjid',
+  {
+    id: serial('id').primaryKey(),
+    masjidId: integer('masjid_id')
+      .notNull()
+      .default(1)
+      .references(() => masjid.id, { onDelete: 'cascade' }),
+    nama: text('nama').notNull(),
+    kapasitas: integer('kapasitas').notNull().default(50),
+    fasilitas: text('fasilitas'),
+    aktif: boolean('aktif').notNull().default(true),
+    dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index('ruangan_masjid_masjid_idx').on(t.masjidId, t.aktif),
+    check('ruangan_masjid_kapasitas_check', sql`${t.kapasitas} >= 1`),
+  ],
+)
+
+export type RuanganMasjid = typeof ruanganMasjid.$inferSelect
+
+export const ruanganBooking = pgTable(
+  'ruangan_booking',
+  {
+    id: serial('id').primaryKey(),
+    masjidId: integer('masjid_id')
+      .notNull()
+      .default(1)
+      .references(() => masjid.id, { onDelete: 'cascade' }),
+    ruanganId: integer('ruangan_id')
+      .notNull()
+      .references(() => ruanganMasjid.id, { onDelete: 'cascade' }),
+    judulAcara: text('judul_acara').notNull(),
+    penanggungJawab: text('penanggung_jawab').notNull(),
+    kontak: text('kontak'),
+    mulai: timestamp('mulai', { withTimezone: true }).notNull(),
+    selesai: timestamp('selesai', { withTimezone: true }).notNull(),
+    status: text('status').notNull().default('diajukan'),
+    catatan: text('catatan'),
+    dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index('ruangan_booking_jadwal_idx').on(
+      t.masjidId,
+      t.ruanganId,
+      t.mulai,
+      t.selesai,
+    ),
+    check('ruangan_booking_waktu_check', sql`${t.selesai} > ${t.mulai}`),
+    check(
+      'ruangan_booking_status_check',
+      sql`${t.status} in ('diajukan', 'disetujui', 'ditolak', 'batal')`,
+    ),
+  ],
+)
+
+export type RuanganBooking = typeof ruanganBooking.$inferSelect
+
 export * from './auth-schema'

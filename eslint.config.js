@@ -16,6 +16,7 @@ const config = [
       '.vercel/**',
       'drizzle/**',
       'clients/**',
+      'desktop/**',
       'public/sw-tv.js',
       'public/sw-remote.js',
       'eslint.config.js',

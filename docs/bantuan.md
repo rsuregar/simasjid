@@ -149,3 +149,16 @@ Kelola konten yang bergilir di panel kanan layar TV serta pita teks berjalan di 
 
 - Catat seri kajian rutin/tematik lengkap dengan pemateri, tautan rekaman/materi, dan kuota kehadiran.
 - Jamaah dapat mendaftar **RSVP** langsung melalui halaman publik `/kajian` (atau `/m/[slug]/kajian`) tanpa perlu membuat akun, sementara daftar peserta tetap bersifat privat di panel admin.
+
+---
+
+## 17. Direktori Mustahik & Donatur Tetap (`/admin/jamaah`)
+
+- **Privat DKM (khusus Admin & Bendahara):** simpan daftar kepala keluarga penerima manfaat ZISWAF/Kurban menurut 8 golongan asnaf agar tidak perlu mengetik ulang setiap tahun, serta catat komitmen donatur rutin bulanan (tidak pernah ditampilkan di TV maupun portal publik).
+
+---
+
+## 18. Booking Ruangan & Fasilitas Masjid (`/admin/ruangan`)
+
+- Daftarkan ruangan/fasilitas masjid (mis. Aula Serbaguna, Pendopo Akad Nikah, Ruang Rapat DKM) dan kelola jadwal peminjaman.
+- Sistem otomatis menolak jadwal booking yang bentrok di ruangan yang sama dan memberi peringatan bila beririsan dengan jadwal agenda masjid.
