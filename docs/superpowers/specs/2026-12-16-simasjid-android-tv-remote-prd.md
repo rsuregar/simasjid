@@ -305,6 +305,17 @@ Solusi yang dipilih: **Pola Sinyal Dua Tahap (*Two-Step CDN Signal*) + Adaptive 
 
 ---
 
+#### Sinyal versi instan (`GET /api/tv/versi`)
+
+Polling `/api/tv` tiap 60 detik tetap menjadi jaring pengaman, tetapi perubahan admin tampil jauh lebih cepat lewat sinyal versi:
+
+1. Setiap mutasi memanggil `segarkanTv()`, yang juga menaikkan counter versi di memori proses (`src/lib/tv/versi.ts`, disimpan di `globalThis`).
+2. `GET /api/tv/versi` (tanpa DB dan tanpa auth, `Cache-Control: no-store`) mengembalikan `{ aktif, v }`.
+3. `useSnapshot(masjid, { hint: true })` di `/tv` memeriksa endpoint itu tiap 5 detik; pembacaan pertama hanya menjadi baseline, dan bila `v` berubah hook memanggil `muat()` segera (tanpa muat ulang halaman, murottal tidak terputus).
+4. Di Vercel (`VERCEL` terset) `aktif` bernilai `false` karena counter per-instance serverless tidak bisa dipercaya; TV berhenti memakai sinyal dan kembali ke polling 60 detik.
+
+Batasan: counter hanya andal untuk satu proses Node (VPS/Docker/PM2 mode fork/Desktop). Pada multi-proses atau serverless TV otomatis jatuh ke polling 60 detik tanpa regresi. Tombol admin (US-C7) melengkapinya dengan perintah `segarkan_snapshot` (muat ulang penuh) ke TV Android yang dipasangkan, dengan dedupe terhadap perintah yang masih menunggu; perintah ini sengaja tidak dikunci saat waktu salat.
+
 ### 5.7 Perubahan Backend SiMasjid (Model Data & Kontrak API)
 
 Penambahan pada backend `simasjid` dirancang **additive-only** agar kompatibel penuh dengan database Neon yang sudah berjalan dan memenuhi aturan migrasi PRD inti §12.
@@ -482,6 +493,12 @@ Penambahan pada backend `simasjid` dirancang **additive-only** agar kompatibel p
   - **Given** editor baru saja mengubah poster atau tayangan di panel admin web,
   - **When** editor menekan *"Sinkronkan sekarang"* (`segarkan_snapshot`) atau *"Muat ulang layar"* (`muat_ulang`) di Remote,
   - **Then** TV mengeksekusi fetch `/api/tv` tanpa `If-None-Match` (atau me-reload tampilan) dalam ≤ 3 detik saat sesi aktif dan mengonfirmasi ke Remote.
+
+- **US-C7: Perbarui Layar TV dari Panel Admin Web**
+  Sebagai editor konten, saya ingin satu tombol di panel admin web yang memastikan semua layar TV segera menampilkan perubahan terbaru tanpa harus membuka Remote di HP.
+  - **Given** pengurus (Admin/Editor) baru saja menyimpan perubahan (tema, tayangan, pengumuman, jadwal) dan melihat kartu *"TV Siap Tayang"* di sidebar atau kartu *"Pratinjau layar TV"* di Beranda,
+  - **When** pengurus menekan *"Perbarui layar TV sekarang"*,
+  - **Then** server memanggil `segarkanTv()` (cache dibuang dan sinyal versi naik) sehingga TV di browser memuat `/api/tv` lagi dalam ±5 detik tanpa muat ulang halaman; setiap TV Android yang dipasangkan menerima satu perintah `segarkan_snapshot` (muat ulang penuh, berlaku 15 menit) kecuali perintah serupa masih menunggu; panel menampilkan ringkasan hasil (`role="status"`) dan pratinjau di Beranda dimuat ulang. Peran Bendahara tidak melihat tombol dan API menolaknya dengan 403.
 
 - **US-C6: Pengalaman Web PWA Cross-Platform & Tema Gelap Zaitun**
   Sebagai pengurus pengguna iPhone/iPad atau pengurus yang tidak ingin memasang APK, saya ingin mengakses Remote lewat browser seluler dengan performa setara aplikasi.

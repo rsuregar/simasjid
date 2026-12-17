@@ -60,7 +60,9 @@ import {
 } from './format'
 import type { RuteAdmin } from './AdminShell'
 import { PosterQrPortal } from '#/components/admin/PosterQrPortal'
+import { PratinjauTv } from './PratinjauTv'
 import { TombolHentikanPengumuman } from './TombolHentikanPengumuman'
+import { TombolPerbaruiTv } from './TombolPerbaruiTv'
 
 export const dynamic = 'force-dynamic'
 
@@ -569,13 +571,7 @@ export default async function BerandaAdminPage({
             </div>
           </CardHeader>
           <CardContent className="flex min-w-0 flex-col gap-3">
-            <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-border bg-[#0E1E16]">
-              <iframe
-                src={urlTvPratinjau}
-                title="Pratinjau layar TV"
-                className="absolute inset-0 h-full w-full border-0"
-              />
-            </div>
+            <PratinjauTv src={urlTvPratinjau} title="Pratinjau layar TV" />
             <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
               <p className="min-w-0 flex-1 truncate">
                 {runningText
@@ -583,15 +579,18 @@ export default async function BerandaAdminPage({
                   : 'Teks berjalan belum diisi'}{' '}
                 · Audio: {labelBunyi} · {labelSuaraPengumuman}
               </p>
-              {adalahAdmin && (
-                <Link
-                  href="/admin/pengaturan"
-                  className="inline-flex min-h-11 shrink-0 items-center gap-1 font-semibold text-primary hover:underline"
-                >
-                  <span>Atur tampilan</span>
-                  <ArrowRight className="size-3.5" aria-hidden="true" />
-                </Link>
-              )}
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                {bolehKelolaKonten && <TombolPerbaruiTv varian="kartu" />}
+                {adalahAdmin && (
+                  <Link
+                    href="/admin/pengaturan"
+                    className="inline-flex min-h-11 shrink-0 items-center gap-1 font-semibold text-primary hover:underline"
+                  >
+                    <span>Atur tampilan</span>
+                    <ArrowRight className="size-3.5" aria-hidden="true" />
+                  </Link>
+                )}
+              </div>
             </div>
           </CardContent>
         </Card>

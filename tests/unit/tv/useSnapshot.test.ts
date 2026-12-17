@@ -3,7 +3,11 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { IQAMAH_DEFAULT } from '#/lib/jadwal/types'
 import type { TvSnapshot } from '#/lib/tv/snapshot'
-import { KUNCI_SNAPSHOT, useSnapshot } from '#/hooks/tv/useSnapshot'
+import {
+  INTERVAL_VERSI_MS,
+  KUNCI_SNAPSHOT,
+  useSnapshot,
+} from '#/hooks/tv/useSnapshot'
 
 function buatSnapshot(nama = 'Masjid Al Akhyar'): TvSnapshot {
   return {
@@ -164,5 +168,142 @@ describe('useSnapshot', () => {
     })
     expect(result.current.snapshot).toEqual(snap)
     expect(result.current.suksesTerakhir).toBe(suksesAwal)
+  })
+})
+
+describe('useSnapshot — sinyal versi (hint)', () => {
+  const json = (b: unknown, headers: Record<string, string> = {}) =>
+    new Response(JSON.stringify(b), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json', ...headers },
+    })
+
+  // fetch pintar: /api/tv/versi memakai `versi()`, /api/tv memakai `snap()`.
+  function pasangFetch(opts: {
+    versi: () => Response | Promise<Response>
+    snap?: () => Response | Promise<Response>
+  }) {
+    const fn = vi.fn((url: string) =>
+      Promise.resolve(
+        url.startsWith('/api/tv/versi')
+          ? opts.versi()
+          : (opts.snap?.() ?? json(buatSnapshot())),
+      ),
+    )
+    vi.stubGlobal('fetch', fn)
+    return fn
+  }
+  const hitSnap = (f: ReturnType<typeof pasangFetch>) =>
+    f.mock.calls.filter((c) => !String(c[0]).startsWith('/api/tv/versi')).length
+  const hitVersi = (f: ReturnType<typeof pasangFetch>) =>
+    f.mock.calls.filter((c) => String(c[0]).startsWith('/api/tv/versi')).length
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(Date.parse('2026-12-11T05:00:00Z'))
+    localStorage.clear()
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
+
+  it('baseline pertama tidak memicu refetch; v tetap → tidak refetch', async () => {
+    const f = pasangFetch({ versi: () => json({ aktif: true, v: 100 }) })
+    renderHook(() => useSnapshot(undefined, { hint: true }))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(hitSnap(f)).toBe(1)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(INTERVAL_VERSI_MS * 3)
+    })
+    expect(hitVersi(f)).toBeGreaterThanOrEqual(3)
+    expect(hitSnap(f)).toBe(1)
+  })
+
+  it('perubahan v memicu muat() dalam satu interval', async () => {
+    let v = 100
+    const f = pasangFetch({ versi: () => json({ aktif: true, v }) })
+    renderHook(() => useSnapshot(undefined, { hint: true }))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    v = 200
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(INTERVAL_VERSI_MS)
+    })
+    expect(hitSnap(f)).toBe(2)
+  })
+
+  it('aktif:false menghentikan polling hint', async () => {
+    const f = pasangFetch({ versi: () => json({ aktif: false, v: 1 }) })
+    renderHook(() => useSnapshot(undefined, { hint: true }))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(INTERVAL_VERSI_MS * 4)
+    })
+    expect(hitVersi(f)).toBe(1)
+  })
+
+  it('status 404 menghentikan polling hint', async () => {
+    const f = pasangFetch({
+      versi: () => new Response(null, { status: 404 }),
+    })
+    renderHook(() => useSnapshot(undefined, { hint: true }))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(INTERVAL_VERSI_MS * 4)
+    })
+    expect(hitVersi(f)).toBe(1)
+  })
+
+  it('v non-angka dan error jaringan diabaikan', async () => {
+    const f = pasangFetch({ versi: () => json({ aktif: true, v: 'x' }) })
+    renderHook(() => useSnapshot(undefined, { hint: true }))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(INTERVAL_VERSI_MS * 2)
+    })
+    expect(hitSnap(f)).toBe(1)
+    expect(hitVersi(f)).toBeGreaterThanOrEqual(2)
+  })
+
+  it('tanpa opsi.hint tidak ada request ke /api/tv/versi', async () => {
+    const f = pasangFetch({ versi: () => json({ aktif: true, v: 1 }) })
+    renderHook(() => useSnapshot())
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(INTERVAL_VERSI_MS * 3)
+    })
+    expect(hitVersi(f)).toBe(0)
+  })
+
+  it('respons lama yang terlambat tidak menimpa yang baru', async () => {
+    let v = 1
+    let selesaikanLama: (r: Response) => void = () => {}
+    let panggilan = 0
+    pasangFetch({
+      versi: () => json({ aktif: true, v }),
+      snap: () => {
+        panggilan++
+        if (panggilan === 1) {
+          return new Promise<Response>((r) => {
+            selesaikanLama = r
+          })
+        }
+        return json(buatSnapshot('Baru'))
+      },
+    })
+    const { result } = renderHook(() => useSnapshot(undefined, { hint: true }))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    v = 2
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(INTERVAL_VERSI_MS)
+    })
+    expect(result.current.snapshot?.masjid.nama).toBe('Baru')
+    await act(async () => {
+      selesaikanLama(json(buatSnapshot('Lama')))
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(result.current.snapshot?.masjid.nama).toBe('Baru')
   })
 })

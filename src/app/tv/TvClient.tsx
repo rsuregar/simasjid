@@ -28,7 +28,7 @@ export function TvClient({
 }) {
   const isPratinjau = pratinjau === '1' || pratinjau === 'true'
 
-  const { snapshot, suksesTerakhir } = useSnapshot(masjid)
+  const { snapshot, suksesTerakhir } = useSnapshot(masjid, { hint: true })
   const { offsetMs } = useJamServer()
   const detikMs = useDetik()
   useRutinTv(snapshot?.masjid.zonaWaktu, isPratinjau)

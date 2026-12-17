@@ -1,3 +1,5 @@
+import { naikkanVersiTv } from './versi'
+
 function apakahDiLuarNext(err: unknown): boolean {
   const kode = (err as { code?: unknown } | null)?.code
   return (
@@ -14,6 +16,8 @@ export function tagTvMasjid(masjidId: number = 1): string {
 
 /** Buang cache `/api/tv` (dan halaman publik terkait). Tidak pernah melempar; aman di luar runtime Next.js. */
 export async function segarkanTv(masjidId?: number): Promise<void> {
+  // Sinyal instan untuk TV (lihat versi.ts); sinkron dan tidak pernah melempar.
+  naikkanVersiTv()
   const tags =
     masjidId !== undefined && masjidId !== 1
       ? [tagTvMasjid(masjidId), 'tv']

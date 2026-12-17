@@ -81,6 +81,6 @@ Layar `/tv` tetap menampilkan jadwal salat dan pergantian keadaan (`menjelang`, 
 Saat berjalan normal (bukan `?pratinjau=1`), layar `/tv` menjaga kestabilan dirinya sendiri:
 
 - **Sinkronisasi jam server:** memanggil `/api/waktu` setiap **30 menit** agar jam layar tetap akurat walaupun jam internal STB meleset.
-- **Pembaruan data:** memeriksa `/api/tv` setiap **60 detik** memakai `ETag` (respons `304 Not Modified` saat tidak ada perubahan) atau via sinyal ringan pada Aplikasi Android TV.
+- **Pembaruan data:** memeriksa `/api/tv` setiap **60 detik** memakai `ETag` (respons `304 Not Modified` saat tidak ada perubahan). Di server mandiri (VPS/Docker/Desktop) layar juga memeriksa sinyal ringan `/api/tv/versi` tiap **5 detik**, sehingga perubahan dari panel admin tampil dalam **±5 detik**. Untuk memastikan segera (dan memuat ulang penuh TV Android yang dipasangkan), tekan tombol **Perbarui layar TV sekarang** di panel admin (sidebar atau Beranda). Di Vercel sinyal ini nonaktif dan layar memakai polling 60 detik.
 - **Pencegahan _burn-in_:** seluruh konten bergeser halus maksimal 4 px setiap 10 menit.
 - **Muat ulang harian:** memuat ulang halaman secara otomatis pada pukul **`03.00`** waktu masjid untuk menyegarkan memori dan menerapkan pembaruan aplikasi.

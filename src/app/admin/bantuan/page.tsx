@@ -217,7 +217,7 @@ const DAFTAR_BAGIAN: readonly BagianBantuan[] = [
     labelRute: 'Buka Pengaturan',
     poin: [
       'Tersedia 5 tema bawaan (Zaitun, Kobalt, Pualam, Bata, Arang) dan pilihan Foto Masjid Sendiri yang otomatis diberi lapisan gelap agar kontras jadwal tetap tinggi.',
-      'Perubahan tema atau profil langsung menyegarkan cache /api/tv sehingga TV memperbarui tampilannya maksimal dalam 1 menit.',
+      'Perubahan tema atau profil langsung menyegarkan cache /api/tv. Di server mandiri TV memperbarui tampilannya dalam sekitar 5 detik; bila memakai Vercel, maksimal dalam 1 menit.',
       'Buat akun terpisah untuk tiap pengurus (Admin, Editor, Bendahara) dan nonaktifkan akun bila pengurus sudah tidak bertugas.',
       'Pengurus lupa sandi: Admin/Owner menekan "Reset sandi" pada baris pengurus di Pengaturan, lalu menyampaikan sandi baru secara langsung. Sandi sendiri dapat diganti lewat kartu "Ubah kata sandi saya". Owner yang lupa sandi memakai /pemulihan.',
     ],
@@ -233,6 +233,7 @@ const DAFTAR_BAGIAN: readonly BagianBantuan[] = [
       'Dapat diakses oleh akun Admin atau Editor melalui halaman /remote (bisa dipasang ke Layar Utama HP sebagai PWA) maupun APK SiMasjid Remote.',
       'Pasangkan TV Android dengan memasukkan kode 6 karakter atau memindai QR code yang tampil pada aplikasi SiMasjid TV.',
       'Kontrol yang tersedia: putar/jeda/ganti surat murottal, atur volume & bisu TV, kirim/hentikan pengumuman darurat cepat, serta sinkron paksa TV.',
+      'Layar belum berubah setelah menyimpan? Tekan tombol "Perbarui layar TV sekarang" di kartu TV Siap Tayang (sidebar) atau di bawah Pratinjau layar TV pada Beranda. Layar TV di browser akan memuat data terbaru dalam sekitar 5 detik, dan TV Android yang dipasangkan diminta memuat ulang penuh dalam sekitar 15 detik. Bila masih sama, periksa koneksi internet TV, lalu coba sinkron paksa dari Remote.',
     ],
   },
   {
