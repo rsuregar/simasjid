@@ -37,6 +37,7 @@ import { authClient } from '#/lib/auth/klien'
 import type { Peran } from '#/lib/auth/peran'
 import { BlurFade } from '@/components/ui/blur-fade'
 import { Button } from '@/components/ui/button'
+import { SelectNative } from '@/components/ui/native-select'
 import { pilihMasjidAktifAction } from './actions-masjid'
 import { TombolPerbaruiTv } from './TombolPerbaruiTv'
 
@@ -389,20 +390,21 @@ export function AdminShell({
             >
               Masjid aktif ({daftarMasjid.length})
             </label>
-            <select
+            <SelectNative
               id="pemilih-masjid-aktif"
               aria-label="Pilih masjid aktif"
               value={masjidAktif.id}
               disabled={sedangGantiMasjid}
               onChange={(e) => gantiMasjidAktif(Number(e.target.value))}
-              className="min-h-10 w-full rounded-lg border border-sidebar-border bg-[#153527] px-2.5 text-xs font-medium text-sidebar-foreground outline-none focus-visible:ring-2 focus-visible:ring-brass disabled:opacity-60"
+              className="min-h-10 rounded-lg border-sidebar-border bg-[#153527] py-1.5 pr-9 pl-3 text-xs font-medium text-sidebar-foreground focus-visible:border-brass focus-visible:ring-2 focus-visible:ring-brass/40"
+              iconClassName="right-3 size-3.5 text-sidebar-muted peer-hover:text-sidebar-foreground peer-focus-visible:text-brass"
             >
               {daftarMasjid.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.nama}
                 </option>
               ))}
-            </select>
+            </SelectNative>
           </div>
         )}
 

@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { SelectNative } from '@/components/ui/native-select'
 import {
   ambilDaftarKabkotaSetup,
   ambilDaftarProvinsiSetup,
@@ -34,9 +35,6 @@ const LABEL_ZONA: Record<ZonaWaktu, string> = {
   'Asia/Makassar': 'WITA (Asia/Makassar)',
   'Asia/Jayapura': 'WIT (Asia/Jayapura)',
 }
-
-const kelasSelect =
-  'min-h-11 w-full rounded-md border border-input bg-card px-3 py-2 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm'
 
 const angka = (s: string) =>
   s.trim() === '' ? NaN : Number(s.replace(',', '.'))
@@ -348,9 +346,8 @@ export function SetupClient() {
                           onChange={(e) => pilihProvinsi(e.target.value)}
                         />
                       ) : (
-                        <select
+                        <SelectNative
                           id="provinsi"
-                          className={kelasSelect}
                           disabled={provinsi === null}
                           value={f.provinsi}
                           onChange={(e) => pilihProvinsi(e.target.value)}
@@ -363,7 +360,7 @@ export function SetupClient() {
                           {(provinsi ?? []).map((p) => (
                             <option key={p}>{p}</option>
                           ))}
-                        </select>
+                        </SelectNative>
                       )}
                     </Kolom>
                     <Kolom id="kabkota" label="Kabupaten atau kota">
@@ -375,9 +372,8 @@ export function SetupClient() {
                           onChange={ubah('kabkota')}
                         />
                       ) : (
-                        <select
+                        <SelectNative
                           id="kabkota"
-                          className={kelasSelect}
                           disabled={kabkota.length === 0}
                           value={f.kabkota}
                           onChange={ubah('kabkota')}
@@ -386,7 +382,7 @@ export function SetupClient() {
                           {kabkota.map((k) => (
                             <option key={k}>{k}</option>
                           ))}
-                        </select>
+                        </SelectNative>
                       )}
                     </Kolom>
                   </div>
@@ -436,9 +432,8 @@ export function SetupClient() {
                     </Kolom>
                   </div>
                   <Kolom id="zona" label="Zona waktu">
-                    <select
+                    <SelectNative
                       id="zona"
-                      className={kelasSelect}
                       value={f.zonaWaktu}
                       onChange={ubah('zonaWaktu')}
                     >
@@ -447,7 +442,7 @@ export function SetupClient() {
                           {LABEL_ZONA[z]}
                         </option>
                       ))}
-                    </select>
+                    </SelectNative>
                   </Kolom>
                 </>
               )}

@@ -60,14 +60,54 @@ body,
   border: 1px solid #274b3b;
   background: #0e231a;
   color: #f4f1e8;
-  padding: 0 12px;
+  padding: 0 14px;
   font-size: 15px;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.r-input:focus-visible {
+  outline: none;
+  border-color: #c99b45;
+  box-shadow: 0 0 0 3px rgba(201, 155, 69, 0.28);
+}
+
+select.r-input {
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  padding: 0 42px 0 14px;
+  text-overflow: ellipsis;
+  background-color: #0e231a;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239FB8AC' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 16px 16px;
+}
+
+select.r-input:focus-visible {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23E5B85C' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
 .r-light .r-input {
   background: #ffffff;
   border-color: #c4cac0;
   color: #15201b;
+}
+
+.r-light .r-input:focus-visible {
+  border-color: #185c3e;
+  box-shadow: 0 0 0 3px rgba(24, 92, 62, 0.18);
+}
+
+.r-light select.r-input {
+  background-color: #ffffff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2347554D' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+.r-light select.r-input:focus-visible {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23185C3E' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
 .r-btn {

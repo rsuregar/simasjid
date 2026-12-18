@@ -5,6 +5,7 @@ import type { LaporanKasPublik } from '#/lib/kas/publik'
 import { formatTanggalPanjang } from '#/lib/waktu/hijriah'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { SelectNative } from '@/components/ui/native-select'
 
 export function LaporanKasPublikView({
   namaMasjid,
@@ -104,18 +105,19 @@ export function LaporanKasPublikView({
               >
                 Periode bulan
               </label>
-              <select
+              <SelectNative
                 id="bulan-publik"
                 name="bulan"
+                wrapperClassName="w-auto"
                 defaultValue={laporan.bulan}
-                className="min-h-11 rounded-md border border-input bg-card px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="md:text-sm"
               >
                 {laporan.bulanTersedia.map((b) => (
                   <option key={b} value={b}>
                     {formatBulanPanjang(b)}
                   </option>
                 ))}
-              </select>
+              </SelectNative>
               <Button type="submit" className="min-h-11 px-5">
                 Tampilkan
               </Button>

@@ -31,6 +31,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { SelectNative } from '@/components/ui/native-select'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
@@ -271,11 +272,12 @@ export function JamaahClient({
                   className="pl-9"
                 />
               </div>
-              <select
+              <SelectNative
                 aria-label="Filter asnaf"
+                wrapperClassName="w-auto"
                 value={filterAsnaf}
                 onChange={(e) => setFilterAsnaf(e.target.value)}
-                className="min-h-10 rounded-md border border-input bg-card px-3 text-sm"
+                className="min-h-10"
               >
                 <option value="semua">Semua asnaf</option>
                 {DAFTAR_ASNAF.map((a) => (
@@ -283,7 +285,7 @@ export function JamaahClient({
                     {LABEL_ASNAF[a]}
                   </option>
                 ))}
-              </select>
+              </SelectNative>
             </div>
             <Button
               type="button"
@@ -479,18 +481,18 @@ export function JamaahClient({
             <div className="grid grid-cols-2 gap-3">
               <div className="grid gap-1">
                 <Label htmlFor="m-asnaf">Golongan Asnaf</Label>
-                <select
+                <SelectNative
                   id="m-asnaf"
                   value={mAsnaf}
                   onChange={(e) => setMAsnaf(e.target.value as JenisAsnaf)}
-                  className="min-h-10 rounded-md border border-input bg-card px-3 text-sm"
+                  className="min-h-10"
                 >
                   {DAFTAR_ASNAF.map((a) => (
                     <option key={a} value={a}>
                       {LABEL_ASNAF[a]}
                     </option>
                   ))}
-                </select>
+                </SelectNative>
               </div>
               <div className="grid gap-1">
                 <Label htmlFor="m-jiwa">Jumlah Tanggungan (jiwa)</Label>
