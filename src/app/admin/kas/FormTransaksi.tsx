@@ -19,6 +19,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { SelectNative } from '@/components/ui/native-select'
 import { cn } from '@/lib/utils'
 import { catatTransaksiAction } from '../actions-m4'
 
@@ -36,9 +37,6 @@ type Isi = Omit<IsianTransaksi, 'id'>
 const KUNCI_POS_TERAKHIR = 'simasjid:kas:pos-terakhir'
 
 const URUTAN_JENIS: JenisForm[] = ['masuk', 'keluar', 'pindah']
-
-const kelasSelect =
-  'min-h-11 w-full rounded-md border border-input bg-transparent px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30'
 
 function langgananPenyimpanan(sesudahBerubah: () => void) {
   window.addEventListener('storage', sesudahBerubah)
@@ -299,9 +297,9 @@ export function FormTransaksi({ pos, kategori, hariIni }: PropsFormTransaksi) {
         {pos.length > 1 && (
           <div className="grid min-w-0 gap-1.5">
             <Label htmlFor="kas-pos">Pos</Label>
-            <select
+            <SelectNative
               id="kas-pos"
-              className={kelasSelect}
+              className="bg-transparent"
               value={posId}
               onChange={(e) => ubahPos(e.target.value)}
               onBlur={() => periksaKolom('kas-pos')}
@@ -312,7 +310,7 @@ export function FormTransaksi({ pos, kategori, hariIni }: PropsFormTransaksi) {
                   {p.nama}
                 </option>
               ))}
-            </select>
+            </SelectNative>
             {pesanGalat('kas-pos')}
           </div>
         )}
@@ -320,9 +318,9 @@ export function FormTransaksi({ pos, kategori, hariIni }: PropsFormTransaksi) {
         {pindah ? (
           <div className="grid min-w-0 gap-1.5">
             <Label htmlFor="kas-pos-tujuan">Pos tujuan</Label>
-            <select
+            <SelectNative
               id="kas-pos-tujuan"
-              className={kelasSelect}
+              className="bg-transparent"
               value={isi.posTujuanId}
               onChange={(e) => ubah({ posTujuanId: e.target.value })}
               onBlur={() => periksaKolom('kas-pos-tujuan')}
@@ -336,15 +334,15 @@ export function FormTransaksi({ pos, kategori, hariIni }: PropsFormTransaksi) {
                     {p.nama}
                   </option>
                 ))}
-            </select>
+            </SelectNative>
             {pesanGalat('kas-pos-tujuan')}
           </div>
         ) : (
           <div className="grid min-w-0 gap-1.5">
             <Label htmlFor="kas-kategori">Kategori</Label>
-            <select
+            <SelectNative
               id="kas-kategori"
-              className={kelasSelect}
+              className="bg-transparent"
               value={isi.kategoriId}
               onChange={(e) => ubah({ kategoriId: e.target.value })}
               onBlur={() => periksaKolom('kas-kategori')}
@@ -356,7 +354,7 @@ export function FormTransaksi({ pos, kategori, hariIni }: PropsFormTransaksi) {
                   {k.nama}
                 </option>
               ))}
-            </select>
+            </SelectNative>
             {pesanGalat('kas-kategori')}
           </div>
         )}

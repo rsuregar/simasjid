@@ -1,13 +1,6 @@
 'use client'
 
-import {
-  Building2,
-  Check,
-  ExternalLink,
-  Plus,
-  Tv,
-  Users,
-} from 'lucide-react'
+import { Building2, Check, ExternalLink, Plus, Tv, Users } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { MAKS_MASJID_PER_OWNER } from '#/lib/masjid/batas'
@@ -23,10 +16,8 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import {
-  buatMasjidBaruAction,
-  pilihMasjidAktifAction,
-} from '../actions-masjid'
+import { SelectNative } from '@/components/ui/native-select'
+import { buatMasjidBaruAction, pilihMasjidAktifAction } from '../actions-masjid'
 
 export type RingkasanMasjidOwner = {
   id: number
@@ -160,7 +151,9 @@ export function MasjidOwnerClient({
             <Card
               key={m.id}
               className={
-                aktif ? 'border-primary ring-1 ring-primary/30' : 'border-border'
+                aktif
+                  ? 'border-primary ring-1 ring-primary/30'
+                  : 'border-border'
               }
             >
               <CardHeader className="pb-3">
@@ -239,7 +232,10 @@ export function MasjidOwnerClient({
                     className="min-h-11"
                     disabled={sedangPilihId === m.id}
                     onClick={() =>
-                      void pilihMasjid(m.id, '/admin/pengaturan#pengurus-masjid')
+                      void pilihMasjid(
+                        m.id,
+                        '/admin/pengaturan#pengurus-masjid',
+                      )
                     }
                   >
                     Atur Admin
@@ -331,16 +327,16 @@ export function MasjidOwnerClient({
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="masjid-zona">Zona waktu</Label>
-                  <select
+                  <SelectNative
                     id="masjid-zona"
                     value={zonaWaktu}
                     onChange={(e) => setZonaWaktu(e.target.value as ZonaWaktu)}
-                    className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
+                    className="bg-background"
                   >
                     <option value="Asia/Jakarta">WIB (Asia/Jakarta)</option>
                     <option value="Asia/Makassar">WITA (Asia/Makassar)</option>
                     <option value="Asia/Jayapura">WIT (Asia/Jayapura)</option>
-                  </select>
+                  </SelectNative>
                 </div>
               </div>
 
@@ -371,7 +367,11 @@ export function MasjidOwnerClient({
                 </div>
               </div>
 
-              <Button type="submit" className="min-h-11" disabled={sedangSimpan}>
+              <Button
+                type="submit"
+                className="min-h-11"
+                disabled={sedangSimpan}
+              >
                 <Plus className="size-4" aria-hidden="true" />
                 <span>
                   {sedangSimpan ? 'Membuat masjid…' : 'Buat masjid baru'}

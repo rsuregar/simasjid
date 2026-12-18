@@ -17,6 +17,7 @@ import type { RingkasanKontenRemote } from '#/lib/remote/konten'
 import type { NamaTema } from '#/lib/tv/snapshot'
 import { LABEL_TEMA, NAMA_TEMA, WARNA_PRATINJAU_TEMA } from '#/lib/tv/tema'
 import { cn } from '#/lib/utils'
+import { SelectNative } from '@/components/ui/native-select'
 
 type SubTabKonten = 'tema' | 'khutbah' | 'agenda' | 'poster' | 'siaran'
 
@@ -242,8 +243,12 @@ export function TabKontenRemote({
     ? 'border-[#274B3B] bg-[#132B20]'
     : 'border-[#DFE2DA] bg-white'
   const inputKelas = modeGelap
-    ? 'w-full min-h-11 rounded-xl border border-[#274B3B] bg-[#0E231A] px-3 text-sm text-[#F6F4EC] placeholder:text-[#7E968A]'
-    : 'w-full min-h-11 rounded-xl border border-[#DFE2DA] bg-[#F5F4EE] px-3 text-sm text-[#15201B]'
+    ? 'w-full min-h-11 rounded-xl border border-[#274B3B] bg-[#0E231A] px-3.5 text-sm text-[#F6F4EC] placeholder:text-[#7E968A] focus-visible:outline-none focus-visible:border-[#C99B45] focus-visible:ring-2 focus-visible:ring-[#C99B45]/35'
+    : 'w-full min-h-11 rounded-xl border border-[#DFE2DA] bg-[#F5F4EE] px-3.5 text-sm text-[#15201B] focus-visible:outline-none focus-visible:border-[#185C3E] focus-visible:ring-2 focus-visible:ring-[#185C3E]/25'
+  const selectKelas = cn(inputKelas, 'pr-10 pl-3.5')
+  const selectIkonKelas = modeGelap
+    ? 'text-[#9FB8AC] peer-hover:text-[#F6F4EC] peer-focus-visible:text-[#E5B85C]'
+    : 'text-[#526059] peer-hover:text-[#15201B] peer-focus-visible:text-[#185C3E]'
   const redupKelas = modeGelap ? 'text-[#B7C8BF]' : 'text-[#526059]'
 
   return (
@@ -403,18 +408,25 @@ export function TabKontenRemote({
               </label>
               <div className="flex items-center justify-between gap-2 pt-1">
                 <span>Bunyi pengingat waktu</span>
-                <select
+                <SelectNative
                   aria-label="Bunyi pengingat waktu"
+                  wrapperClassName="w-auto shrink-0"
                   value={bunyiPengingat}
                   onChange={(e) =>
                     setBunyiPengingat(e.target.value as 'mati' | 'bip' | 'nada')
                   }
-                  className="min-h-9 rounded-lg border border-[#274B3B] bg-[#0E231A] px-2 text-xs text-white"
+                  className={cn(
+                    'min-h-9 rounded-lg py-1 pr-9 pl-3 text-xs font-medium',
+                    modeGelap
+                      ? 'border-[#274B3B] bg-[#0E231A] text-white focus-visible:border-[#C99B45] focus-visible:ring-[#C99B45]/35'
+                      : 'border-[#DFE2DA] bg-[#F5F4EE] text-[#15201B] focus-visible:border-[#185C3E] focus-visible:ring-[#185C3E]/25',
+                  )}
+                  iconClassName={cn('right-2.5 size-3.5', selectIkonKelas)}
                 >
                   <option value="mati">Mati</option>
                   <option value="bip">Bip lembut</option>
                   <option value="nada">Nada pengingat</option>
-                </select>
+                </SelectNative>
               </div>
             </div>
 
@@ -1093,18 +1105,19 @@ export function TabKontenRemote({
 
             {siarJenis === 'murottal' ? (
               <div className="grid grid-cols-2 gap-2">
-                <select
+                <SelectNative
                   aria-label="Pilih Qari"
                   value={siarQari}
                   onChange={(e) => setSiarQari(e.target.value)}
-                  className={inputKelas}
+                  className={selectKelas}
+                  iconClassName={selectIkonKelas}
                 >
                   {DAFTAR_QARI.map((q) => (
                     <option key={q.id} value={q.id}>
                       {q.nama}
                     </option>
                   ))}
-                </select>
+                </SelectNative>
                 <input
                   type="number"
                   min={1}
@@ -1173,7 +1186,7 @@ export function TabKontenRemote({
               />
             </div>
 
-            <select
+            <SelectNative
               aria-label="Pengulangan siaran"
               value={siarBerulang}
               onChange={(e) =>
@@ -1181,12 +1194,13 @@ export function TabKontenRemote({
                   e.target.value as 'tidak' | 'harian' | 'mingguan',
                 )
               }
-              className={inputKelas}
+              className={selectKelas}
+              iconClassName={selectIkonKelas}
             >
               <option value="tidak">Sekali tayang</option>
               <option value="harian">Ulangi setiap hari</option>
               <option value="mingguan">Ulangi setiap pekan</option>
-            </select>
+            </SelectNative>
 
             <button
               type="submit"

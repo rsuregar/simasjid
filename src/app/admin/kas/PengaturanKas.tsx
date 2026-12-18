@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { SelectNative } from '@/components/ui/native-select'
 import { simpanKategoriKasAction, simpanPosKasAction } from '../actions-m4'
 import { formatTanggalPendek, formatWaktuZona } from '../format'
 
@@ -36,9 +37,6 @@ export type PropsPengaturanKas = {
   bisaUbahSaldoAwal: boolean
   auditSaldoAwal: DataHalamanKas['auditSaldoAwal']
 }
-
-const kelasSelect =
-  'min-h-11 w-full rounded-md border border-input bg-card px-3 py-2 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm'
 
 export function PengaturanKas({
   pos,
@@ -515,9 +513,8 @@ export function PengaturanKas({
                 </div>
                 <div className="grid gap-1.5">
                   <Label htmlFor="kat-jenis">Jenis kategori</Label>
-                  <select
+                  <SelectNative
                     id="kat-jenis"
-                    className={kelasSelect}
                     disabled={katEditId !== undefined}
                     value={katJenis}
                     onChange={(e) =>
@@ -528,7 +525,7 @@ export function PengaturanKas({
                   >
                     <option value="masuk">Pemasukan</option>
                     <option value="keluar">Pengeluaran</option>
-                  </select>
+                  </SelectNative>
                 </div>
               </div>
 

@@ -11,6 +11,7 @@ import { formatBulanPanjang, formatRupiah } from '#/lib/kas/format'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { SelectNative } from '@/components/ui/native-select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { DaftarTransaksi } from './DaftarTransaksi'
 import { FormTransaksi } from './FormTransaksi'
@@ -25,9 +26,6 @@ export type PropsKasClient = {
   posTerpilih?: number
   kategoriTerpilih?: number
 }
-
-const kelasSelect =
-  'min-h-11 rounded-md border border-input bg-card px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50'
 
 export function KasClient({
   data,
@@ -112,9 +110,9 @@ export function KasClient({
             <label htmlFor="kas-pilih-bulan" className="sr-only">
               Pilih bulan
             </label>
-            <select
+            <SelectNative
               id="kas-pilih-bulan"
-              className={kelasSelect}
+              wrapperClassName="w-auto"
               value={data.bulan}
               onChange={(e) => pindahFilter({ bulan: e.target.value })}
             >
@@ -123,7 +121,7 @@ export function KasClient({
                   {formatBulanPanjang(b)}
                 </option>
               ))}
-            </select>
+            </SelectNative>
 
             <TombolBroadcastWa
               label="Format WA"
@@ -323,9 +321,9 @@ export function KasClient({
                     <label htmlFor="kas-filter-pos" className="sr-only">
                       Filter pos kas
                     </label>
-                    <select
+                    <SelectNative
                       id="kas-filter-pos"
-                      className={kelasSelect}
+                      wrapperClassName="w-auto max-w-full"
                       value={
                         posTerpilih !== undefined ? String(posTerpilih) : ''
                       }
@@ -337,14 +335,14 @@ export function KasClient({
                           {p.nama}
                         </option>
                       ))}
-                    </select>
+                    </SelectNative>
 
                     <label htmlFor="kas-filter-kategori" className="sr-only">
                       Filter kategori kas
                     </label>
-                    <select
+                    <SelectNative
                       id="kas-filter-kategori"
-                      className={kelasSelect}
+                      wrapperClassName="w-auto max-w-full"
                       value={
                         kategoriTerpilih !== undefined
                           ? String(kategoriTerpilih)
@@ -360,7 +358,7 @@ export function KasClient({
                           {k.nama} ({k.jenis})
                         </option>
                       ))}
-                    </select>
+                    </SelectNative>
                   </div>
                 </div>
 

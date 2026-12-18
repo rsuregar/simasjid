@@ -44,6 +44,7 @@ import { TEMA_TV_CEPAT } from '#/lib/remote/types'
 import type { JenisPerintahTv, StatusTerakhirTv } from '#/lib/remote/types'
 import { LABEL_TEMA } from '#/lib/tv/tema'
 import { cn } from '#/lib/utils'
+import { SelectNative } from '@/components/ui/native-select'
 import { TabKontenRemote } from './TabKontenRemote'
 
 type BarcodeDetectorCtor = new (opts?: { formats?: string[] }) => {
@@ -1032,8 +1033,9 @@ export function RemoteClient({
             >
               Masjid aktif
             </label>
-            <select
+            <SelectNative
               id="remote-pilih-masjid"
+              wrapperClassName="min-w-0 flex-1"
               value={masjidAktifId ?? daftarMasjid[0]?.id ?? ''}
               onChange={(e) => {
                 setMasjidAktifId(Number(e.target.value))
@@ -1044,18 +1046,23 @@ export function RemoteClient({
                 })
               }}
               className={cn(
-                'min-h-10 min-w-0 flex-1 rounded-xl border px-2.5 text-xs font-semibold',
+                'min-h-10 rounded-xl py-1.5 pr-9 pl-3 text-xs font-semibold',
                 modeGelap
-                  ? 'border-[#274B3B] bg-[#0E231A] text-white'
-                  : 'border-[#DFE2DA] bg-[#F5F4EE] text-[#15201B]',
+                  ? 'border-[#274B3B] bg-[#0E231A] text-white focus-visible:border-[#C99B45] focus-visible:ring-[#C99B45]/35'
+                  : 'border-[#DFE2DA] bg-[#F5F4EE] text-[#15201B] focus-visible:border-[#185C3E] focus-visible:ring-[#185C3E]/25',
               )}
+              iconClassName={
+                modeGelap
+                  ? 'right-3 text-[#9FB8AC] peer-hover:text-white peer-focus-visible:text-[#E5B85C]'
+                  : 'right-3 text-[#526059] peer-hover:text-[#15201B] peer-focus-visible:text-[#185C3E]'
+              }
             >
               {daftarMasjid.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.nama}
                 </option>
               ))}
-            </select>
+            </SelectNative>
           </section>
         )}
 
@@ -1165,24 +1172,33 @@ export function RemoteClient({
           ) : (
             <div className="grid gap-2">
               <div className="flex gap-2">
-                <select
+                <SelectNative
                   aria-label="Pilih perangkat TV"
+                  wrapperClassName="min-w-0 flex-1"
                   value={perangkatAktif?.id ?? ''}
                   onChange={(e) => {
                     setPerangkatAktifId(e.target.value)
                     setUbahNamaId(null)
                   }}
                   className={cn(
-                    'min-h-11 flex-1 rounded-xl border px-3 text-sm font-medium',
+                    'rounded-xl text-sm font-medium',
                     temaInput,
+                    modeGelap
+                      ? 'focus-visible:border-[#C99B45] focus-visible:ring-[#C99B45]/35'
+                      : 'focus-visible:border-[#185C3E] focus-visible:ring-[#185C3E]/25',
                   )}
+                  iconClassName={
+                    modeGelap
+                      ? 'text-[#9FB8AC] peer-hover:text-[#F4F1E8] peer-focus-visible:text-[#E5B85C]'
+                      : 'text-[#526059] peer-hover:text-[#15201B] peer-focus-visible:text-[#185C3E]'
+                  }
                 >
                   {perangkat.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.nama}
                     </option>
                   ))}
-                </select>
+                </SelectNative>
                 {perangkatAktif && ubahNamaId !== perangkatAktif.id && (
                   <button
                     type="button"

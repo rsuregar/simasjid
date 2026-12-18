@@ -30,6 +30,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { SelectNative } from '@/components/ui/native-select'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
@@ -466,18 +467,18 @@ export function RuanganClient({
           <form onSubmit={kirimBooking} className="grid gap-3">
             <div className="grid gap-1">
               <Label htmlFor="b-ruang">Ruangan</Label>
-              <select
+              <SelectNative
                 id="b-ruang"
                 value={bRuangId}
                 onChange={(e) => setBRuangId(e.target.value)}
-                className="min-h-10 rounded-md border border-input bg-card px-3 text-sm"
+                className="min-h-10"
               >
                 {data.ruangan.map((r) => (
                   <option key={r.id} value={r.id}>
                     {r.nama} (kapasitas {r.kapasitas})
                   </option>
                 ))}
-              </select>
+              </SelectNative>
             </div>
             <div className="grid gap-1">
               <Label htmlFor="b-judul">Nama Acara / Kegiatan</Label>
@@ -532,17 +533,17 @@ export function RuanganClient({
             </div>
             <div className="grid gap-1">
               <Label htmlFor="b-status">Status</Label>
-              <select
+              <SelectNative
                 id="b-status"
                 value={bStatus}
                 onChange={(e) => setBStatus(e.target.value as StatusBooking)}
-                className="min-h-10 rounded-md border border-input bg-card px-3 text-sm"
+                className="min-h-10"
               >
                 <option value="disetujui">Disetujui</option>
                 <option value="diajukan">Menunggu Persetujuan</option>
                 <option value="ditolak">Ditolak</option>
                 <option value="batal">Dibatalkan</option>
-              </select>
+              </SelectNative>
             </div>
             <div className="grid gap-1">
               <Label htmlFor="b-catatan">Catatan</Label>

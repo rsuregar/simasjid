@@ -40,6 +40,7 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { SelectNative } from '@/components/ui/native-select'
 import {
   Select,
   SelectContent,
@@ -104,9 +105,6 @@ const OPSIONAL_BUNYI_PENGINGAT: Record<
     keterangan: 'Putar audio nada pengingat masjid.',
   },
 }
-
-const kelasSelect =
-  'h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm dark:bg-input/30'
 
 export type PengaturanAwal = {
   nama: string
@@ -1165,9 +1163,9 @@ export function PengaturanClient({
                     onChange={(e) => pilihProvinsi(e.target.value)}
                   />
                 ) : (
-                  <select
+                  <SelectNative
                     id="profil-provinsi"
-                    className={kelasSelect}
+                    className="h-9 min-h-9 bg-transparent py-1"
                     disabled={provinsiDaftar === null}
                     value={profil.provinsi}
                     onChange={(e) => pilihProvinsi(e.target.value)}
@@ -1189,7 +1187,7 @@ export function PengaturanClient({
                         {p}
                       </option>
                     ))}
-                  </select>
+                  </SelectNative>
                 )}
               </div>
 
@@ -1205,9 +1203,9 @@ export function PengaturanClient({
                     }}
                   />
                 ) : (
-                  <select
+                  <SelectNative
                     id="profil-kabkota"
-                    className={kelasSelect}
+                    className="h-9 min-h-9 bg-transparent py-1"
                     disabled={kabkotaDaftar.length === 0 && !profil.kabkota}
                     value={profil.kabkota}
                     onChange={(e) => {
@@ -1225,7 +1223,7 @@ export function PengaturanClient({
                         {k}
                       </option>
                     ))}
-                  </select>
+                  </SelectNative>
                 )}
               </div>
             </div>
@@ -1297,9 +1295,9 @@ export function PengaturanClient({
 
             <div className="grid gap-1.5">
               <Label htmlFor="profil-zona">Zona waktu</Label>
-              <select
+              <SelectNative
                 id="profil-zona"
-                className={kelasSelect}
+                className="h-9 min-h-9 bg-transparent py-1"
                 value={profil.zonaWaktu}
                 onChange={(e) => {
                   const val = e.target.value as ZonaWaktu
@@ -1312,7 +1310,7 @@ export function PengaturanClient({
                     {LABEL_ZONA[z]}
                   </option>
                 ))}
-              </select>
+              </SelectNative>
             </div>
 
             <div>
