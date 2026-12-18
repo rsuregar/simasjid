@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 # Deploy SiMasjid dari lokal -> VPS via SSH tanpa build di server.
-# Build Next.js standalone dijalankan di Docker lokal (linux/amd64, node:24-alpine),
-# lalu artefak siap-jalan dikirim ke /home/masjid/app/releases/<rilis>.
+# Build Next.js standalone dijalankan di lokal, lalu artefak siap-jalan
+# dikirim ke /home/masjid/app/releases/<rilis>.
 #
 # Pemakaian:
 #   ./scripts/deploy-local.sh
 #   ./scripts/deploy-local.sh --skip-typecheck
+#   ./scripts/deploy-local.sh --skip-build
 #   ./scripts/deploy-local.sh --dry-run
 
 set -euo pipefail
+
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${PATH:-}"
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
@@ -17,16 +20,18 @@ SSH_HOST="${DEPLOY_SSH_HOST:-masjid}"
 BASE_DIR="${DEPLOY_BASE_DIR:-/home/masjid/app}"
 ENV_FILE="${DEPLOY_ENV_FILE:-/home/masjid/simasjid/.env}"
 APP_PORT="${DEPLOY_PORT:-8092}"
-NODE_IMAGE="${DEPLOY_NODE_IMAGE:-node:24-alpine}"
+PUBLIC_URL="${DEPLOY_PUBLIC_URL:-https://masjid.alakhyar.sch.id}"
 
 SKIP_TYPECHECK=0
+SKIP_BUILD=0
 DRY_RUN=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --skip-typecheck) SKIP_TYPECHECK=1; shift ;;
+    --skip-build)     SKIP_BUILD=1; shift ;;
     --dry-run)        DRY_RUN=1; shift ;;
-    -h|--help)        sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help)        sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *)                echo "Opsi tidak dikenal: $1" >&2; exit 1 ;;
   esac
 done
@@ -39,62 +44,48 @@ fi
 SHA="$(git rev-parse --short HEAD)"
 STAMP="$(date -u +%Y%m%d-%H%M%S)"
 REL="$BASE_DIR/releases/local-${STAMP}-${SHA}"
+STAGE_DIR="/tmp/simasjid-stage-${SHA}-$$"
 ARCHIVE="/tmp/simasjid-artefak-${SHA}-$$.tar.gz"
 
 cleanup() {
-  rm -f "$ARCHIVE"
+  rm -rf "$STAGE_DIR" "$ARCHIVE"
 }
 trap cleanup EXIT
 
-echo "==> [1/3] Build Next.js standalone linux/amd64 di Docker lokal (sha=${SHA})..."
+echo "==> [1/4] Build Next.js standalone di lokal (sha=${SHA})..."
 if [[ "$DRY_RUN" == "0" ]]; then
-  command -v docker >/dev/null || { echo "✗ Docker lokal diperlukan untuk build linux/amd64." >&2; exit 1; }
-
-  TYPECHECK_CMD=""
-  if [[ "$SKIP_TYPECHECK" == "0" ]]; then
-    TYPECHECK_CMD="pnpm run typecheck && "
+  if [[ "$SKIP_BUILD" == "0" ]]; then
+    if [[ "$SKIP_TYPECHECK" == "0" ]]; then
+      pnpm --config.verify-deps-before-run=false run typecheck
+    fi
+    NEXT_OUTPUT=standalone pnpm --config.verify-deps-before-run=false build
+  else
+    echo "    Build dilewati (--skip-build)."
   fi
 
-  git archive --format=tar HEAD | docker run --rm -i --platform linux/amd64 \
-    -v simasjid-build-nm:/work/node_modules \
-    -v simasjid-build-pnpm:/pnpm/store \
-    -v simasjid-build-next-cache:/work/.next/cache \
-    -e "NEXT_TELEMETRY_DISABLED=1" \
-    -e "NEXT_OUTPUT=standalone" \
-    "$NODE_IMAGE" sh -ec "
-      corepack enable >/dev/null 2>&1
-      mkdir -p /work && cd /work
-      find . -mindepth 1 -maxdepth 1 ! -name node_modules ! -name .next -exec rm -rf {} +
-      tar -xf - -C /work
-      LOCK_HASH=\$(sha256sum pnpm-lock.yaml | awk '{print \$1}')
-      CUR_LOCK=\$(cat node_modules/.pnpm-lock.sha256 2>/dev/null || true)
-      if [ \"\$LOCK_HASH\" != \"\$CUR_LOCK\" ] || [ ! -x node_modules/.bin/next ]; then
-        pnpm install --frozen-lockfile --store-dir /pnpm/store >&2
-        printf '%s\n' \"\$LOCK_HASH\" > node_modules/.pnpm-lock.sha256
-      fi
-      ${TYPECHECK_CMD}pnpm build >&2
+  test -f .next/standalone/server.js || {
+    echo "✗ .next/standalone/server.js tidak ditemukan." >&2
+    exit 1
+  }
 
-      DEST=/tmp/artefak
-      rm -rf \"\$DEST\" && mkdir -p \"\$DEST/.next\" \"\$DEST/scripts/node_modules\"
-      cp -R .next/standalone/. \"\$DEST/\"
-      cp -R .next/static \"\$DEST/.next/static\"
-      cp -R public \"\$DEST/public\"
-      cp -R drizzle \"\$DEST/drizzle\"
-      cp scripts/migrate.mjs \"\$DEST/scripts/migrate.mjs\"
-      cp -rL node_modules/drizzle-orm node_modules/postgres \"\$DEST/scripts/node_modules/\"
+  rm -rf "$STAGE_DIR"
+  mkdir -p "$STAGE_DIR/.next" "$STAGE_DIR/scripts/node_modules"
+  cp -R .next/standalone/. "$STAGE_DIR/"
+  # Jangan pernah membawa .env / .uploads lokal ke server produksi
+  rm -rf "$STAGE_DIR/.env" "$STAGE_DIR"/.env.* "$STAGE_DIR/.uploads"
+  cp -R .next/static "$STAGE_DIR/.next/static"
+  cp -R public "$STAGE_DIR/public"
+  cp -R drizzle "$STAGE_DIR/drizzle"
+  cp scripts/migrate.mjs "$STAGE_DIR/scripts/migrate.mjs"
+  cp -rL node_modules/drizzle-orm node_modules/postgres "$STAGE_DIR/scripts/node_modules/"
 
-      test -f \"\$DEST/server.js\"
-      test -d \"\$DEST/.next/static\"
-      test -f \"\$DEST/scripts/migrate.mjs\"
-      tar -C \"\$DEST\" -czf - .
-    " > "$ARCHIVE"
-
+  COPYFILE_DISABLE=1 tar --exclude='.DS_Store' -C "$STAGE_DIR" -czf "$ARCHIVE" .
   ls -lh "$ARCHIVE"
 else
-  echo "    [dry-run] docker run linux/amd64 (${NODE_IMAGE}) -> NEXT_OUTPUT=standalone pnpm build -> $ARCHIVE"
+  echo "    [dry-run] NEXT_OUTPUT=standalone pnpm build -> kemas $ARCHIVE (tanpa .env/.uploads lokal)"
 fi
 
-echo "==> [2/3] Mengunggah artefak ke ${SSH_HOST}:${REL}..."
+echo "==> [2/4] Mengunggah artefak ke ${SSH_HOST}:${REL}..."
 if [[ "$DRY_RUN" == "0" ]]; then
   ssh -o BatchMode=yes "$SSH_HOST" "mkdir -p '$REL' '$BASE_DIR/releases'"
   ssh -o BatchMode=yes "$SSH_HOST" "tar -xzf - -C '$REL'" < "$ARCHIVE"
@@ -102,7 +93,7 @@ else
   echo "    [dry-run] upload $ARCHIVE -> $SSH_HOST:$REL"
 fi
 
-echo "==> [3/3] Migrasi Drizzle, atomic switch current & reload PM2..."
+echo "==> [3/4] Migrasi Drizzle, atomic switch current & reload PM2..."
 if [[ "$DRY_RUN" == "0" ]]; then
   ssh -o BatchMode=yes "$SSH_HOST" bash -s -- "$BASE_DIR" "$REL" "$ENV_FILE" "$APP_PORT" <<'REMOTE_EOF'
 set -euo pipefail
@@ -113,7 +104,10 @@ APP_PORT="$4"
 
 test -r "$ENV_FILE"
 
-# 1. Jalankan migrasi Drizzle memakai .env produksi yang ada
+# Tautkan .env produksi ke dalam rilis agar server.js & skrip membacanya secara konsisten
+ln -sfn "$ENV_FILE" "${REL}/.env"
+
+# 1. Jalankan migrasi Drizzle memakai .env produksi
 cd "$REL"
 node --env-file="$ENV_FILE" scripts/migrate.mjs
 
@@ -194,7 +188,15 @@ ls -1dt -- */ | tail -n +3 | xargs -r rm -rf --
 echo "  ✓ Rilis aktif: $REL"
 REMOTE_EOF
 else
-  echo "    [dry-run] ssh $SSH_HOST migrate.mjs + update ecosystem.config.cjs (standalone) + atomic switch + pm2 reload + healthcheck /api/health"
+  echo "    [dry-run] ssh $SSH_HOST migrate.mjs + update ecosystem.config.cjs + atomic switch + pm2 reload + healthcheck"
+fi
+
+echo "==> [4/4] Verifikasi endpoint publik..."
+if [[ "$DRY_RUN" == "0" && -n "$PUBLIC_URL" ]]; then
+  HEALTH_JSON="$(curl -fsS "${PUBLIC_URL%/}/api/health")"
+  echo "    ${PUBLIC_URL%/}/api/health -> ${HEALTH_JSON}"
+else
+  echo "    [dry-run] curl -fsS ${PUBLIC_URL%/}/api/health"
 fi
 
 echo "✓ Deploy SiMasjid ($REL) selesai tanpa build di VPS."
