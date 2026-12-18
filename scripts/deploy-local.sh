@@ -162,20 +162,19 @@ rollback() {
   if [[ -n "$PREV" && -d "$PREV" ]]; then
     ln -sfn "$PREV" "${BASE_DIR}/current.baru"
     mv -T "${BASE_DIR}/current.baru" "${BASE_DIR}/current"
-    pm2 reload "$ECO_FILE" --update-env || true
+    pm2 delete simasjid >/dev/null 2>&1 || true
+    pm2 start "$ECO_FILE" || true
   elif [[ -f "${ECO_FILE}.pre-standalone.bak" ]]; then
     cp -f "${ECO_FILE}.pre-standalone.bak" "$ECO_FILE"
-    pm2 reload "$ECO_FILE" --update-env || true
+    pm2 delete simasjid >/dev/null 2>&1 || true
+    pm2 start "$ECO_FILE" || true
   fi
   exit 1
 }
 
-# 4. Reload atau start PM2
-if pm2 describe simasjid >/dev/null 2>&1; then
-  pm2 reload "$ECO_FILE" --update-env || rollback "pm2 reload"
-else
-  pm2 start "$ECO_FILE" || rollback "pm2 start"
-fi
+# 4. Restart bersih dari ecosystem.config.cjs agar path script & symlink current selalu terbaca baru
+pm2 delete simasjid >/dev/null 2>&1 || true
+pm2 start "$ECO_FILE" || rollback "pm2 start"
 pm2 save >/dev/null 2>&1 || true
 
 # 5. Verifikasi kesehatan endpoint lokal
