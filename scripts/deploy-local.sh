@@ -24,15 +24,21 @@ PUBLIC_URL="${DEPLOY_PUBLIC_URL:-https://masjid.alakhyar.sch.id}"
 
 SKIP_TYPECHECK=0
 SKIP_BUILD=0
+CREATE_RELEASE=1
+ATTACH_ASSET=1
+RELEASE_TAG_ARG="${RELEASE_TAG:-}"
 DRY_RUN=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --skip-typecheck) SKIP_TYPECHECK=1; shift ;;
-    --skip-build)     SKIP_BUILD=1; shift ;;
-    --dry-run)        DRY_RUN=1; shift ;;
-    -h|--help)        sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-    *)                echo "Opsi tidak dikenal: $1" >&2; exit 1 ;;
+    --skip-typecheck)  SKIP_TYPECHECK=1; shift ;;
+    --skip-build)      SKIP_BUILD=1; shift ;;
+    --no-release)      CREATE_RELEASE=0; shift ;;
+    --no-attach-asset) ATTACH_ASSET=0; shift ;;
+    --tag)             RELEASE_TAG_ARG="${2:-}"; shift 2 ;;
+    --dry-run)         DRY_RUN=1; shift ;;
+    -h|--help)         sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *)                 echo "Opsi tidak dikenal: $1" >&2; exit 1 ;;
   esac
 done
 
@@ -197,6 +203,15 @@ if [[ "$DRY_RUN" == "0" && -n "$PUBLIC_URL" ]]; then
   echo "    ${PUBLIC_URL%/}/api/health -> ${HEALTH_JSON}"
 else
   echo "    [dry-run] curl -fsS ${PUBLIC_URL%/}/api/health"
+fi
+
+if [[ "$CREATE_RELEASE" == "1" ]]; then
+  echo "==> [5/5] Membuat Git tag & GitHub Release produksi..."
+  REL_ARGS=()
+  [[ -n "$RELEASE_TAG_ARG" ]] && REL_ARGS+=(--tag "$RELEASE_TAG_ARG")
+  [[ "$ATTACH_ASSET" == "1" ]] && REL_ARGS+=(--asset "$ARCHIVE")
+  [[ "$DRY_RUN" == "1" ]] && REL_ARGS+=(--dry-run)
+  bash "${ROOT_DIR}/scripts/github-release.sh" "${REL_ARGS[@]}"
 fi
 
 echo "✓ Deploy SiMasjid ($REL) selesai tanpa build di VPS."

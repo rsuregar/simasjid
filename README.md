@@ -107,6 +107,7 @@ pnpm --config.verify-deps-before-run=false deploy:prod
 1. Menjalankan `pnpm run typecheck` dan `NEXT_OUTPUT=standalone pnpm build` di lokal.
 2. Mengemas `.next/standalone`, `.next/static`, `public`, `drizzle`, dan `scripts/migrate.mjs` (tanpa `.env` / `.uploads` lokal).
 3. Mengunggah ke `/home/masjid/app/releases/local-...`, menjalankan migrasi Drizzle memakai `.env` server, melakukan *atomic switch* symlink `/home/masjid/app/current`, `pm2 reload`, serta verifikasi `https://masjid.alakhyar.sch.id/api/health` (otomatis rollback jika gagal, maksimal 2 rilis disimpan).
+4. Otomatis membuat annotated Git tag & GitHub Release beserta lampiran artefak lewat `scripts/github-release.sh` (gunakan `--tag <nama>`, `--no-release`, atau `--no-attach-asset`).
 
 ---
 

@@ -11,6 +11,7 @@
     "preview": "next start",
     "start": "next start",
     "deploy:prod": "bash scripts/deploy-local.sh",
+    "release:github": "bash scripts/github-release.sh",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "db:dev": "tsx scripts/db-dev.ts",
