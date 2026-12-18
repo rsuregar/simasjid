@@ -64,6 +64,7 @@ if [[ "$DRY_RUN" == "0" ]]; then
     if [[ "$SKIP_TYPECHECK" == "0" ]]; then
       pnpm --config.verify-deps-before-run=false run typecheck
     fi
+    rm -rf .next
     NEXT_OUTPUT=standalone pnpm --config.verify-deps-before-run=false build
   else
     echo "    Build dilewati (--skip-build)."
@@ -197,12 +198,18 @@ else
   echo "    [dry-run] ssh $SSH_HOST migrate.mjs + update ecosystem.config.cjs + atomic switch + pm2 reload + healthcheck"
 fi
 
-echo "==> [4/4] Verifikasi endpoint publik..."
+echo "==> [4/4] Verifikasi endpoint & aset publik..."
 if [[ "$DRY_RUN" == "0" && -n "$PUBLIC_URL" ]]; then
   HEALTH_JSON="$(curl -fsS "${PUBLIC_URL%/}/api/health")"
   echo "    ${PUBLIC_URL%/}/api/health -> ${HEALTH_JSON}"
+  CSS_PATH="$(curl -fsS "${PUBLIC_URL%/}/" | grep -oE '/_next/static/[^"]+\.css' | head -n 1 || true)"
+  if [[ -n "$CSS_PATH" ]]; then
+    CSS_CODE="$(curl -s -o /dev/null -w '%{http_code}' "${PUBLIC_URL%/}${CSS_PATH}")"
+    echo "    ${PUBLIC_URL%/}${CSS_PATH} -> HTTP ${CSS_CODE}"
+    [[ "$CSS_CODE" == "200" ]] || { echo "✗ Aset CSS gagal dimuat (HTTP ${CSS_CODE})!" >&2; exit 1; }
+  fi
 else
-  echo "    [dry-run] curl -fsS ${PUBLIC_URL%/}/api/health"
+  echo "    [dry-run] curl -fsS ${PUBLIC_URL%/}/api/health + cek aset CSS"
 fi
 
 if [[ "$CREATE_RELEASE" == "1" ]]; then
