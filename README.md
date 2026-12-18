@@ -89,6 +89,25 @@ docker compose up -d --build
 
 Panduan lengkap untuk **Docker Compose**, **Coolify / Dokploy / Railway / Fly.io**, **VPS Node.js (PM2 / systemd)**, reverse proxy HTTPS (Caddy/Nginx), dan backup tersedia di **[`docs/deploy-mandiri.md`](docs/deploy-mandiri.md)**. Untuk **VPS Ubuntu/Debian biasa** langkah demi langkah tanpa Docker, lihat **[`docs/install-vps.md`](docs/install-vps.md)**.
 
+### Deploy Cepat dari Lokal ke VPS (Next.js Standalone)
+
+Untuk VPS yang sudah terkonfigurasi (`masjid` di `~/.ssh/config`), tersedia script deploy satu perintah tanpa `node_modules` atau `next build` di server:
+
+```bash
+# Simulasi sebelum deploy
+pnpm --config.verify-deps-before-run=false deploy:prod --dry-run
+
+# Build standalone di lokal, migrasi Drizzle, & deploy atomik ke VPS
+pnpm --config.verify-deps-before-run=false deploy:prod
+```
+
+*(Jika `verify-deps-before-run=false` sudah disetel di `~/.npmrc`, cukup jalankan `pnpm deploy:prod`.)*
+
+**Cara kerja `scripts/deploy-local.sh`:**
+1. Menjalankan `pnpm run typecheck` dan `NEXT_OUTPUT=standalone pnpm build` di lokal.
+2. Mengemas `.next/standalone`, `.next/static`, `public`, `drizzle`, dan `scripts/migrate.mjs` (tanpa `.env` / `.uploads` lokal).
+3. Mengunggah ke `/home/masjid/app/releases/local-...`, menjalankan migrasi Drizzle memakai `.env` server, melakukan *atomic switch* symlink `/home/masjid/app/current`, `pm2 reload`, serta verifikasi `https://masjid.alakhyar.sch.id/api/health` (otomatis rollback jika gagal, maksimal 2 rilis disimpan).
+
 ---
 
 ## Dokumentasi & Bantuan
