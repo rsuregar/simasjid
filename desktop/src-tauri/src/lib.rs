@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::menu::{MenuBuilder, MenuItemBuilder};
@@ -22,6 +23,10 @@ struct AppState {
     dir_data: PathBuf,
     daemon_child: Arc<Mutex<Option<Child>>>,
     sedang_keluar: Arc<Mutex<bool>>,
+    /// Teknisi sengaja menutup Layar TV (pintasan/tray/relaunch): jangan dibuka ulang otomatis.
+    tv_ditutup_teknisi: AtomicBool,
+    /// Hanya satu thread pemulihan Layar TV yang boleh jalan.
+    pemulihan_berjalan: AtomicBool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -35,8 +40,6 @@ struct StatusDesktop {
     qr_remote_svg: Option<String>,
     jumlah_layar: usize,
     tv_terbuka: bool,
-    auto_start: bool,
-    auto_buka_tv_layar2: bool,
     mode_box: bool,
     jalan_saat_login: bool,
     dir_data: String,
@@ -52,8 +55,6 @@ struct HasilBackup {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct InputOpsi {
-    auto_start: Option<bool>,
-    auto_buka_tv_layar2: Option<bool>,
     mode_box: Option<bool>,
     jalan_saat_login: Option<bool>,
 }
@@ -167,6 +168,8 @@ fn kumpulkan_status(app: &AppHandle, state: &AppState) -> StatusDesktop {
         .map(|m| m.len())
         .unwrap_or(1);
     let tv_terbuka = app.get_webview_window("tv").is_some();
+    // Status asli dari OS (bukan sekadar isi config.json).
+    let jalan_os = app.autolaunch().is_enabled().ok();
 
     match panggil_daemon_get(&state.ctl_token, "/status") {
         Ok(v) => StatusDesktop {
@@ -181,10 +184,8 @@ fn kumpulkan_status(app: &AppHandle, state: &AppState) -> StatusDesktop {
             qr_remote_svg: v["qrRemoteSvg"].as_str().map(|s| s.to_string()),
             jumlah_layar,
             tv_terbuka,
-            auto_start: v["autoStart"].as_bool().unwrap_or(false),
-            auto_buka_tv_layar2: v["autoBukaTvLayar2"].as_bool().unwrap_or(false),
             mode_box: v["modeBox"].as_bool().unwrap_or(false),
-            jalan_saat_login: v["jalanSaatLogin"].as_bool().unwrap_or(false),
+            jalan_saat_login: jalan_os.unwrap_or_else(|| v["jalanSaatLogin"].as_bool().unwrap_or(false)),
             dir_data: v["dirData"]
                 .as_str()
                 .unwrap_or(&state.dir_data.to_string_lossy())
@@ -200,10 +201,8 @@ fn kumpulkan_status(app: &AppHandle, state: &AppState) -> StatusDesktop {
             qr_remote_svg: None,
             jumlah_layar,
             tv_terbuka,
-            auto_start: false,
-            auto_buka_tv_layar2: false,
             mode_box: false,
-            jalan_saat_login: false,
+            jalan_saat_login: jalan_os.unwrap_or(false),
             dir_data: state.dir_data.to_string_lossy().to_string(),
             backup_terakhir: None,
         },
@@ -211,6 +210,8 @@ fn kumpulkan_status(app: &AppHandle, state: &AppState) -> StatusDesktop {
 }
 
 fn buka_jendela_tv_internal(app: &AppHandle, state: &AppState, layar_kedua: bool) -> bool {
+    // Dibuka dengan sengaja -> teknisi tidak lagi "menahan" Layar TV tertutup.
+    state.tv_ditutup_teknisi.store(false, Ordering::SeqCst);
     if let Some(win) = app.get_webview_window("tv") {
         let _ = win.show();
         let _ = win.set_focus();
@@ -231,7 +232,17 @@ fn buka_jendela_tv_internal(app: &AppHandle, state: &AppState, layar_kedua: bool
     // ke-2 bila ada, kalau hanya 1 monitor pakai monitor utama.
     let fullscreen = layar_kedua || status.mode_box;
 
-    let monitors = app.available_monitors().unwrap_or_default();
+    let mut monitors = app.available_monitors().unwrap_or_default();
+    // Mode Box: TV mungkin masih negosiasi HDMI; tunggu sebentar bila belum ada monitor.
+    if status.mode_box {
+        for _ in 0..5 {
+            if !monitors.is_empty() {
+                break;
+            }
+            std::thread::sleep(Duration::from_secs(1));
+            monitors = app.available_monitors().unwrap_or_default();
+        }
+    }
     let primary = app.primary_monitor().ok().flatten();
     let target = if fullscreen && monitors.len() > 1 {
         let primary_pos = primary.as_ref().map(|m| *m.position());
@@ -256,7 +267,19 @@ fn buka_jendela_tv_internal(app: &AppHandle, state: &AppState, layar_kedua: bool
             .inner_size(size.width as f64, size.height as f64);
     }
 
-    builder.build().is_ok()
+    match builder.build() {
+        Ok(win) => {
+            // Layar TV tertutup/crash -> di Mode Box pulihkan otomatis.
+            let handle = app.clone();
+            win.on_window_event(move |ev| {
+                if matches!(ev, WindowEvent::Destroyed) {
+                    mulai_pemulihan_tv(&handle);
+                }
+            });
+            true
+        }
+        Err(_) => false,
+    }
 }
 
 fn tampilkan_dasbor_internal(app: &AppHandle) {
@@ -267,40 +290,99 @@ fn tampilkan_dasbor_internal(app: &AppHandle) {
     }
 }
 
-/// Jalan di latar belakang saat Mode Box aktif: buka Layar TV begitu server siap,
-/// coba lagi tiap 2 detik hingga ~2 menit.
-fn buka_tv_mode_box_saat_start(app: AppHandle) {
+fn opsi_aktif_di_berkas(dir_data: &PathBuf, kunci: &str) -> bool {
+    std::fs::read_to_string(dir_data.join("config.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        .and_then(|v| v[kunci].as_bool())
+        .unwrap_or(false)
+}
+
+fn sedang_keluar(state: &AppState) -> bool {
+    state.sedang_keluar.lock().map(|g| *g).unwrap_or(false)
+}
+
+/// Mode Box: buka Layar TV begitu server siap dan pulihkan bila tertutup. Mencoba terus
+/// (jeda 2 dtk, menaik hingga ~10 dtk) sampai TV terbuka, Mode Box dimatikan, teknisi
+/// menutup TV, aplikasi keluar, atau daemon melaporkan galat (maka dasbor ditampilkan).
+/// Hanya satu thread yang berjalan pada satu waktu.
+fn mulai_pemulihan_tv(app: &AppHandle) {
+    let Some(state) = app.try_state::<AppState>() else {
+        return;
+    };
+    if sedang_keluar(&state)
+        || state.tv_ditutup_teknisi.load(Ordering::SeqCst)
+        || !opsi_aktif_di_berkas(&state.dir_data, "modeBox")
+        || state.pemulihan_berjalan.swap(true, Ordering::SeqCst)
+    {
+        return;
+    }
+    let app = app.clone();
     std::thread::spawn(move || {
-        for _ in 0..60 {
-            let state = app.state::<AppState>();
+        let state = app.state::<AppState>();
+        let mut jeda = Duration::from_secs(2);
+        loop {
+            std::thread::sleep(jeda);
+            jeda = (jeda * 3 / 2).min(Duration::from_secs(10));
+
+            if sedang_keluar(&state)
+                || state.tv_ditutup_teknisi.load(Ordering::SeqCst)
+                || !opsi_aktif_di_berkas(&state.dir_data, "modeBox")
+                || app.get_webview_window("tv").is_some()
+            {
+                break;
+            }
             if let Ok(v) = panggil_daemon_get(&state.ctl_token, "/status") {
-                if !v["modeBox"].as_bool().unwrap_or(false) {
-                    return;
+                if v["galat"].as_str().is_some() {
+                    // Server gagal boot: tampilkan dasbor agar badge galat terlihat.
+                    tampilkan_dasbor_internal(&app);
+                    break;
                 }
                 if v["siap"].as_bool().unwrap_or(false)
                     && buka_jendela_tv_internal(&app, &state, false)
                 {
-                    return;
+                    break;
                 }
             }
-            std::thread::sleep(Duration::from_secs(2));
         }
-        eprintln!("[tauri] Mode Box: server tidak siap dalam 2 menit, Layar TV tidak dibuka otomatis.");
+        state.pemulihan_berjalan.store(false, Ordering::SeqCst);
     });
 }
 
-fn mode_box_aktif_di_berkas(dir_data: &PathBuf) -> bool {
-    std::fs::read_to_string(dir_data.join("config.json"))
-        .ok()
-        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
-        .and_then(|v| v["modeBox"].as_bool())
-        .unwrap_or(false)
+fn atur_pintasan_dasbor(app: &AppHandle, aktif: bool) {
+    // Ctrl+Shift+D (Cmd+Shift+D di macOS)
+    let modifier_utama = if cfg!(target_os = "macos") {
+        Modifiers::SUPER
+    } else {
+        Modifiers::CONTROL
+    };
+    let pintasan = Shortcut::new(Some(modifier_utama | Modifiers::SHIFT), Code::KeyD);
+    let gs = app.global_shortcut();
+    let terdaftar = gs.is_registered(pintasan);
+    let hasil = if aktif && !terdaftar {
+        gs.register(pintasan)
+    } else if !aktif && terdaftar {
+        gs.unregister(pintasan)
+    } else {
+        Ok(())
+    };
+    if let Err(err) = hasil {
+        eprintln!("[tauri] Gagal mengatur pintasan dasbor: {}", err);
+    }
 }
 
 fn tutup_jendela_tv_internal(app: &AppHandle) {
     if let Some(win) = app.get_webview_window("tv") {
         let _ = win.close();
     }
+}
+
+/// Teknisi menutup Layar TV (pintasan, tray, tombol, atau buka aplikasi lagi).
+fn tutup_tv_oleh_teknisi(app: &AppHandle) {
+    if let Some(state) = app.try_state::<AppState>() {
+        state.tv_ditutup_teknisi.store(true, Ordering::SeqCst);
+    }
+    tutup_jendela_tv_internal(app);
 }
 
 fn keluar_aman_internal(app: &AppHandle, state: &AppState) {
@@ -342,7 +424,7 @@ fn buka_tv(app: AppHandle, state: State<'_, AppState>, layar_kedua: bool) -> boo
 
 #[tauri::command]
 fn tutup_tv(app: AppHandle) {
-    tutup_jendela_tv_internal(&app);
+    tutup_tv_oleh_teknisi(&app);
 }
 
 #[tauri::command]
@@ -404,25 +486,27 @@ fn atur_opsi(
     app: AppHandle,
     state: State<'_, AppState>,
     opsi: InputOpsi,
-) -> StatusDesktop {
-    let _ = panggil_daemon_post(
-        &state.ctl_token,
-        "/opsi",
-        json!({
-            "autoStart": opsi.auto_start,
-            "autoBukaTvLayar2": opsi.auto_buka_tv_layar2,
-            "modeBox": opsi.mode_box,
-            "jalanSaatLogin": opsi.jalan_saat_login,
-        }),
-    );
+) -> Result<StatusDesktop, String> {
+    // Atur autostart OS dulu; bila gagal, jangan simpan apa pun.
     if let Some(aktif) = opsi.jalan_saat_login {
         let autostart = app.autolaunch();
         let hasil = if aktif { autostart.enable() } else { autostart.disable() };
-        if let Err(err) = hasil {
-            eprintln!("[tauri] Gagal mengatur jalan saat login: {}", err);
-        }
+        hasil.map_err(|err| format!("Gagal mengatur jalankan saat login: {}", err))?;
     }
-    kumpulkan_status(&app, &state)
+    panggil_daemon_post(
+        &state.ctl_token,
+        "/opsi",
+        json!({
+            "modeBox": opsi.mode_box,
+            "jalanSaatLogin": opsi.jalan_saat_login,
+        }),
+    )
+    .map_err(|err| format!("Gagal menyimpan pengaturan: {}", err))?;
+
+    if let Some(aktif) = opsi.mode_box {
+        atur_pintasan_dasbor(&app, aktif);
+    }
+    Ok(kumpulkan_status(&app, &state))
 }
 
 #[tauri::command]
@@ -433,6 +517,12 @@ fn keluar_aman(app: AppHandle, state: State<'_, AppState>) {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // Wajib didaftarkan PERTAMA. Membuka aplikasi lagi = jalan keluar teknisi ke dasbor
+        // tanpa keyboard-shortcut, dan mencegah daemon ganda (bentrok port/token).
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            tutup_tv_oleh_teknisi(app);
+            tampilkan_dasbor_internal(app);
+        }))
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
@@ -442,7 +532,7 @@ pub fn run() {
                 .with_handler(|app, _shortcut, event| {
                     // Jalan pintas teknisi: keluar dari TV layar penuh, tampilkan dasbor.
                     if event.state() == ShortcutState::Pressed {
-                        tutup_jendela_tv_internal(app);
+                        tutup_tv_oleh_teknisi(app);
                         tampilkan_dasbor_internal(app);
                     }
                 })
@@ -455,7 +545,8 @@ pub fn run() {
                 .unwrap_or_else(|_| PathBuf::from(".simasjid-data"))
                 .join("simasjid-data");
             let _ = std::fs::create_dir_all(&dir_data);
-            let mode_box = mode_box_aktif_di_berkas(&dir_data);
+            let mode_box = opsi_aktif_di_berkas(&dir_data, "modeBox");
+            let jalan_saat_login = opsi_aktif_di_berkas(&dir_data, "jalanSaatLogin");
 
             let token = buat_token_acak();
             let child = nyalakan_daemon(app.handle(), &dir_data, &token);
@@ -465,6 +556,8 @@ pub fn run() {
                 dir_data,
                 daemon_child: Arc::new(Mutex::new(child)),
                 sedang_keluar: Arc::new(Mutex::new(false)),
+                tv_ditutup_teknisi: AtomicBool::new(false),
+                pemulihan_berjalan: AtomicBool::new(false),
             });
 
             // System Tray menu
@@ -509,7 +602,7 @@ pub fn run() {
                         "tv2" => {
                             buka_jendela_tv_internal(app, &state, true);
                         }
-                        "tutup_tv" => tutup_jendela_tv_internal(app),
+                        "tutup_tv" => tutup_tv_oleh_teknisi(app),
                         "keluar" => keluar_aman_internal(app, &state),
                         _ => {}
                     }
@@ -534,22 +627,19 @@ pub fn run() {
             }
             let _ = tray_builder.build(app)?;
 
-            // Ctrl+Shift+D (Cmd+Shift+D di macOS)
-            let modifier_utama = if cfg!(target_os = "macos") {
-                Modifiers::SUPER
-            } else {
-                Modifiers::CONTROL
-            };
-            let pintasan = Shortcut::new(Some(modifier_utama | Modifiers::SHIFT), Code::KeyD);
-            if let Err(err) = app.global_shortcut().register(pintasan) {
-                eprintln!("[tauri] Gagal mendaftarkan pintasan dasbor: {}", err);
+            // Segarkan entri autostart agar path executable-nya selalu terkini.
+            if jalan_saat_login {
+                if let Err(err) = app.autolaunch().enable() {
+                    eprintln!("[tauri] Gagal menyegarkan autostart: {}", err);
+                }
             }
 
+            // Jendela utama awalnya tersembunyi (tauri.conf.json) agar tidak berkedip di Mode Box.
             if mode_box {
-                if let Some(w) = app.get_webview_window("main") {
-                    let _ = w.hide();
-                }
-                buka_tv_mode_box_saat_start(app.handle().clone());
+                atur_pintasan_dasbor(app.handle(), true);
+                mulai_pemulihan_tv(app.handle());
+            } else {
+                tampilkan_dasbor_internal(app.handle());
             }
 
             // Tutup jendela utama = sembunyikan ke tray agar server masjid tetap hidup 24/7
@@ -558,16 +648,14 @@ pub fn run() {
                 main_win.on_window_event(move |ev| {
                     if let WindowEvent::CloseRequested { api, .. } = ev {
                         let state = handle.state::<AppState>();
-                        let keluar = state
-                            .sedang_keluar
-                            .lock()
-                            .map(|g| *g)
-                            .unwrap_or(false);
-                        if !keluar {
+                        if !sedang_keluar(&state) {
                             api.prevent_close();
                             if let Some(w) = handle.get_webview_window("main") {
                                 let _ = w.hide();
                             }
+                            // Teknisi selesai dengan dasbor: di Mode Box kembalikan Layar TV.
+                            state.tv_ditutup_teknisi.store(false, Ordering::SeqCst);
+                            mulai_pemulihan_tv(&handle);
                         }
                     }
                 });

@@ -217,14 +217,6 @@
 
       <section class="card">
         <h2>Pengaturan &amp; Cadangan Data Lokal</h2>
-        <label class="toggle-row">
-          <span>Jalankan otomatis saat komputer menyala</span>
-          <input id="chk-autostart" type="checkbox" />
-        </label>
-        <label class="toggle-row">
-          <span>Otomatis buka Layar TV fullscreen di Monitor 2 (HDMI)</span>
-          <input id="chk-tv2" type="checkbox" />
-        </label>
         <div class="actions" style="margin-top: 10px">
           <button id="btn-backup">Backup ke Folder / Flashdisk…</button>
           <button id="btn-folder">Buka Folder Data</button>
@@ -248,8 +240,6 @@
       const btnTv = document.getElementById('btn-tv')
       const btnTv2 = document.getElementById('btn-tv2')
       const btnTutupTv = document.getElementById('btn-tutup-tv')
-      const chkAuto = document.getElementById('chk-autostart')
-      const chkTv2 = document.getElementById('chk-tv2')
       const chkModeBox = document.getElementById('chk-modebox')
       const chkLogin = document.getElementById('chk-login')
 
@@ -278,8 +268,6 @@
             s.jumlahLayar > 1
               ? `Terdeteksi ${s.jumlahLayar} monitor — mode HDMI fullscreen layar 2 siap dipakai.`
               : 'Terdeteksi 1 monitor. Sambungkan kabel HDMI TV untuk mode dual-monitor.'
-          chkAuto.checked = s.autoStart
-          chkTv2.checked = s.autoBukaTvLayar2
           chkModeBox.checked = s.modeBox
           chkLogin.checked = s.jalanSaatLogin
           dirDataEl.textContent = `Folder data lokal: ${s.dirData}${
@@ -291,51 +279,58 @@
         }
       }
 
-      btnAdmin.addEventListener('click', () => invoke('buka_admin'))
+      // Bungkus panggilan ke Rust: galat ditampilkan di elemen pesan, bukan ditelan.
+      async function panggil(perintah, args) {
+        try {
+          return await invoke(perintah, args)
+        } catch (err) {
+          pesanEl.textContent = `Gagal: ${err}`
+          return null
+        }
+      }
+
+      btnAdmin.addEventListener('click', () => panggil('buka_admin'))
       btnTv.addEventListener('click', async () => {
-        await invoke('buka_tv', { layarKedua: false })
+        await panggil('buka_tv', { layarKedua: false })
         await muatStatus()
       })
       btnTv2.addEventListener('click', async () => {
-        await invoke('buka_tv', { layarKedua: true })
+        await panggil('buka_tv', { layarKedua: true })
         await muatStatus()
       })
       btnTutupTv.addEventListener('click', async () => {
-        await invoke('tutup_tv')
+        await panggil('tutup_tv')
         await muatStatus()
-      })
-      chkAuto.addEventListener('change', async () => {
-        await invoke('atur_opsi', { opsi: { autoStart: chkAuto.checked } })
-        pesanEl.textContent = 'Pengaturan auto-start diperbarui.'
-      })
-      chkTv2.addEventListener('change', async () => {
-        await invoke('atur_opsi', { opsi: { autoBukaTvLayar2: chkTv2.checked } })
-        pesanEl.textContent = 'Pengaturan layar TV Monitor 2 diperbarui.'
       })
       chkModeBox.addEventListener('change', async () => {
         const opsi = { modeBox: chkModeBox.checked }
         if (chkModeBox.checked) opsi.jalanSaatLogin = true
-        const s = await invoke('atur_opsi', { opsi })
+        const s = await panggil('atur_opsi', { opsi })
+        if (!s) {
+          await muatStatus()
+          return
+        }
         chkLogin.checked = s.jalanSaatLogin
         pesanEl.textContent = chkModeBox.checked
-          ? 'Mode Box aktif. Saat menyala, Layar TV langsung terbuka penuh.'
+          ? 'Mode Box aktif. Saat komputer dinyalakan ulang, dasbor ini disembunyikan dan Layar TV langsung terbuka penuh. Untuk kembali ke dasbor, tekan Ctrl+Shift+D (Cmd+Shift+D di macOS) atau buka aplikasi ini sekali lagi.'
           : 'Mode Box dimatikan.'
       })
       chkLogin.addEventListener('change', async () => {
-        await invoke('atur_opsi', { opsi: { jalanSaatLogin: chkLogin.checked } })
-        pesanEl.textContent = 'Pengaturan jalankan saat login diperbarui.'
+        const s = await panggil('atur_opsi', { opsi: { jalanSaatLogin: chkLogin.checked } })
+        if (s) pesanEl.textContent = 'Pengaturan jalankan saat login diperbarui.'
+        await muatStatus()
       })
       document.getElementById('btn-backup').addEventListener('click', async () => {
         pesanEl.textContent = 'Menyalin cadangan database & unggahan…'
-        const res = await invoke('backup_sekarang', { pilihFolder: true })
-        pesanEl.textContent = res.pesan
+        const res = await panggil('backup_sekarang', { pilihFolder: true })
+        if (res) pesanEl.textContent = res.pesan
         await muatStatus()
       })
       document.getElementById('btn-folder').addEventListener('click', () => {
-        invoke('buka_folder_data')
+        panggil('buka_folder_data')
       })
       document.getElementById('btn-keluar').addEventListener('click', () => {
-        invoke('keluar_aman')
+        panggil('keluar_aman')
       })
 
       void muatStatus()
