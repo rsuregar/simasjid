@@ -1,7 +1,8 @@
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import fsSync from 'node:fs'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { buatBackupLokal } from '../src/backup-lokal'
 import { bacaAtauBuatKonfig, simpanKonfig } from '../src/config'
 import { mulaiPgliteLokal } from '../src/pglite-server'
@@ -15,6 +16,7 @@ async function buatTempDir(prefix: string): Promise<string> {
 }
 
 afterEach(async () => {
+  vi.restoreAllMocks()
   while (dirSementara.length > 0) {
     const dir = dirSementara.pop()
     if (dir) {
@@ -85,6 +87,32 @@ describe('SiMasjid Desktop Core', () => {
     expect(k.port).toBe(3000)
     expect(await fs.readFile(path.join(dir, 'config.json.bak'), 'utf8')).toBe('{ rusak')
     expect(JSON.parse(await fs.readFile(path.join(dir, 'config.json'), 'utf8')).port).toBe(3000)
+  })
+
+  it('galat tulis config.json tidak dianggap rusak: rahasia dipertahankan, tanpa .bak', async () => {
+    const dir = await buatTempDir('simasjid-cfg-tulis-')
+    const asli = bacaAtauBuatKonfig(dir)
+    const berkas = path.join(dir, 'config.json')
+    // Paksa perubahan isi agar penulisan benar-benar dicoba, lalu gagalkan rename (mis. EPERM).
+    await fs.writeFile(berkas, JSON.stringify({ ...asli, port: 3000, modeBox: true }))
+    vi.spyOn(fsSync, 'renameSync').mockImplementation(() => {
+      throw Object.assign(new Error('EPERM'), { code: 'EPERM' })
+    })
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const k = bacaAtauBuatKonfig(dir)
+    expect(k.betterAuthSecret).toBe(asli.betterAuthSecret)
+    expect(k.cronSecret).toBe(asli.cronSecret)
+    expect(k.modeBox).toBe(true)
+    await expect(fs.access(`${berkas}.bak`)).rejects.toThrow()
+  })
+
+  it('config.json.bak yang sudah ada tidak ditimpa saat berkas rusak lagi', async () => {
+    const dir = await buatTempDir('simasjid-cfg-bak-')
+    await fs.writeFile(path.join(dir, 'config.json.bak'), 'cadangan-lama')
+    await fs.writeFile(path.join(dir, 'config.json'), '{ rusak')
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    bacaAtauBuatKonfig(dir)
+    expect(await fs.readFile(path.join(dir, 'config.json.bak'), 'utf8')).toBe('cadangan-lama')
   })
 
   it('buatBackupLokal menyalin db + uploads dan merotasi arsip lama sesuai batas', async () => {

@@ -33,13 +33,22 @@ function tulisKonfigAtomik(berkas: string, konfig: KonfigDesktop): void {
   fs.renameSync(tmp, berkas)
 }
 
+function tulisKonfigAman(berkas: string, konfig: KonfigDesktop): void {
+  try {
+    tulisKonfigAtomik(berkas, konfig)
+  } catch (err) {
+    console.error('[config] gagal menulis config.json, memakai konfigurasi di memori:', err)
+  }
+}
+
 export function bacaAtauBuatKonfig(dirData: string): KonfigDesktop {
   fs.mkdirSync(dirData, { recursive: true })
   const berkas = path.join(dirData, 'config.json')
   if (fs.existsSync(berkas)) {
+    let lengkap: KonfigDesktop | null = null
     try {
       const mentah = JSON.parse(fs.readFileSync(berkas, 'utf8')) as Partial<KonfigDesktop>
-      const lengkap: KonfigDesktop = {
+      lengkap = {
         port:
           typeof mentah.port === 'number' && mentah.port >= 1024 && mentah.port <= 65535
             ? mentah.port
@@ -69,16 +78,22 @@ export function bacaAtauBuatKonfig(dirData: string): KonfigDesktop {
             ? mentah.maksBackupHarian
             : 7,
       }
-      tulisKonfigAtomik(berkas, lengkap)
-      return lengkap
     } catch (err) {
-      // Berkas rusak: simpan salinannya dulu agar rahasia lama tidak hilang diam-diam.
+      // Hanya galat baca/parse yang berarti berkas rusak. Simpan salinannya (sekali saja,
+      // jangan timpa cadangan lama) agar rahasia lama tidak hilang diam-diam.
+      const cadangan = `${berkas}.bak`
       try {
-        fs.copyFileSync(berkas, `${berkas}.bak`)
+        if (!fs.existsSync(cadangan)) fs.copyFileSync(berkas, cadangan)
       } catch {
         // abaikan; tetap lanjut buat konfigurasi baru
       }
       console.error('[config] config.json rusak, disalin ke config.json.bak:', err)
+    }
+    if (lengkap) {
+      // Galat tulis (AV mengunci, disk penuh, folder read-only) BUKAN kerusakan:
+      // pakai konfigurasi di memori, jangan buat ulang rahasia.
+      tulisKonfigAman(berkas, lengkap)
+      return lengkap
     }
   }
 
@@ -91,7 +106,7 @@ export function bacaAtauBuatKonfig(dirData: string): KonfigDesktop {
     jalanSaatLogin: false,
     maksBackupHarian: 7,
   }
-  tulisKonfigAtomik(berkas, baru)
+  tulisKonfigAman(berkas, baru)
   return baru
 }
 

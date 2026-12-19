@@ -55,4 +55,8 @@ SOP penyiapan:
 
 Pemulihan otomatis: bila server belum siap, aplikasi terus mencoba (tiap 2 detik, melambat hingga 10 detik) sampai Layar TV terbuka; bila server melaporkan galat, dasbor ditampilkan agar galat terlihat. Bila Layar TV tertutup/crash, ia dibuka lagi otomatis — kecuali ditutup sengaja lewat pintasan, tray, atau tombol *Tutup Layar TV* (dibuka lagi setelah dasbor ditutup). Bila monitor belum terdeteksi (HDMI masih negosiasi), aplikasi menunggu beberapa detik. Pintasan Ctrl+Shift+D hanya aktif saat Mode Box menyala.
 
+Menutup dasbor saat Mode Box menyala mengembalikan Layar TV setelah ~2 detik (cukup *minimize* dasbor bila ingin terus bekerja). Bila server mengalami galat, dasbor muncul kembali sampai galat diperbaiki.
+
+**Batasan yang diketahui:** bila server latar (daemon) crash, saat ini aplikasi/box harus dimulai ulang; belum ada supervisor yang menyalakannya kembali otomatis.
+
 > **Belum diuji:** *soak test* 72 jam pada perangkat keras sungguhan (mini-PC N100) masih harus dilakukan sebelum Box dijual.

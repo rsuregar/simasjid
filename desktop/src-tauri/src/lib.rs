@@ -210,8 +210,11 @@ fn kumpulkan_status(app: &AppHandle, state: &AppState) -> StatusDesktop {
 }
 
 fn buka_jendela_tv_internal(app: &AppHandle, state: &AppState, layar_kedua: bool) -> bool {
-    // Dibuka dengan sengaja -> teknisi tidak lagi "menahan" Layar TV tertutup.
-    state.tv_ditutup_teknisi.store(false, Ordering::SeqCst);
+    // Jalur pengguna menghapus bendera `tv_ditutup_teknisi` SEBELUM memanggil ini
+    // (lihat `buka_tv_oleh_pengguna`); jalur otomatis tidak pernah menghapusnya.
+    if sedang_keluar(state) || state.tv_ditutup_teknisi.load(Ordering::SeqCst) {
+        return false;
+    }
     if let Some(win) = app.get_webview_window("tv") {
         let _ = win.show();
         let _ = win.set_focus();
@@ -254,6 +257,10 @@ fn buka_jendela_tv_internal(app: &AppHandle, state: &AppState, layar_kedua: bool
         primary
     };
 
+    // Tunggu monitor di atas bisa memakan waktu; cek ulang tepat sebelum membuat jendela.
+    if sedang_keluar(state) || state.tv_ditutup_teknisi.load(Ordering::SeqCst) {
+        return false;
+    }
     let mut builder = WebviewWindowBuilder::new(app, "tv", url_tv)
         .title("SiMasjid TV")
         .decorations(!fullscreen)
@@ -280,6 +287,22 @@ fn buka_jendela_tv_internal(app: &AppHandle, state: &AppState, layar_kedua: bool
         }
         Err(_) => false,
     }
+}
+
+/// Pembuatan jendela (`build()`) dapat deadlock di Windows bila dipanggil dari command/handler
+/// sinkron di main thread, jadi fungsi ini hanya boleh dipanggil dari thread/async command.
+fn buka_tv_oleh_pengguna(app: &AppHandle, state: &AppState, layar_kedua: bool) -> bool {
+    state.tv_ditutup_teknisi.store(false, Ordering::SeqCst);
+    buka_jendela_tv_internal(app, state, layar_kedua)
+}
+
+/// Dari handler sinkron (menu tray): buka Layar TV di thread terpisah.
+fn buka_tv_di_thread(app: &AppHandle, layar_kedua: bool) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let state = app.state::<AppState>();
+        buka_tv_oleh_pengguna(&app, &state, layar_kedua);
+    });
 }
 
 fn tampilkan_dasbor_internal(app: &AppHandle) {
@@ -319,34 +342,58 @@ fn mulai_pemulihan_tv(app: &AppHandle) {
     }
     let app = app.clone();
     std::thread::spawn(move || {
-        let state = app.state::<AppState>();
-        let mut jeda = Duration::from_secs(2);
-        loop {
-            std::thread::sleep(jeda);
-            jeda = (jeda * 3 / 2).min(Duration::from_secs(10));
+        let galat = {
+            // Guard dilepas (juga saat panic) sebelum pengecekan ulang di bawah.
+            let _guard = GuardPemulihan(app.clone());
+            jalankan_pemulihan_tv(&app)
+        };
+        // Cegah `Destroyed` yang terlewat selagi guard masih aktif: cek sekali lagi.
+        if !galat && app.get_webview_window("tv").is_none() {
+            mulai_pemulihan_tv(&app);
+        }
+    });
+}
 
-            if sedang_keluar(&state)
-                || state.tv_ditutup_teknisi.load(Ordering::SeqCst)
-                || !opsi_aktif_di_berkas(&state.dir_data, "modeBox")
-                || app.get_webview_window("tv").is_some()
-            {
-                break;
+/// Mengosongkan `pemulihan_berjalan` saat di-drop, termasuk ketika thread panic.
+struct GuardPemulihan(AppHandle);
+
+impl Drop for GuardPemulihan {
+    fn drop(&mut self) {
+        if let Some(state) = self.0.try_state::<AppState>() {
+            state.pemulihan_berjalan.store(false, Ordering::SeqCst);
+        }
+    }
+}
+
+/// Mengembalikan true bila berhenti karena daemon melaporkan galat (dasbor ditampilkan).
+fn jalankan_pemulihan_tv(app: &AppHandle) -> bool {
+    let state = app.state::<AppState>();
+    let mut jeda = Duration::from_secs(2);
+    loop {
+        std::thread::sleep(jeda);
+        jeda = (jeda * 3 / 2).min(Duration::from_secs(10));
+
+        if sedang_keluar(&state)
+            || state.tv_ditutup_teknisi.load(Ordering::SeqCst)
+            || !opsi_aktif_di_berkas(&state.dir_data, "modeBox")
+            || app.get_webview_window("tv").is_some()
+        {
+            return false;
+        }
+        if let Ok(v) = panggil_daemon_get(&state.ctl_token, "/status") {
+            if v["galat"].as_str().is_some() {
+                // Server gagal boot: tampilkan dasbor agar badge galat terlihat.
+                tampilkan_dasbor_internal(app);
+                return true;
             }
-            if let Ok(v) = panggil_daemon_get(&state.ctl_token, "/status") {
-                if v["galat"].as_str().is_some() {
-                    // Server gagal boot: tampilkan dasbor agar badge galat terlihat.
-                    tampilkan_dasbor_internal(&app);
-                    break;
-                }
-                if v["siap"].as_bool().unwrap_or(false)
-                    && buka_jendela_tv_internal(&app, &state, false)
-                {
-                    break;
-                }
+            // Tidak menghapus `tv_ditutup_teknisi`: hanya aksi pengguna yang boleh.
+            if v["siap"].as_bool().unwrap_or(false)
+                && buka_jendela_tv_internal(app, &state, false)
+            {
+                return false;
             }
         }
-        state.pemulihan_berjalan.store(false, Ordering::SeqCst);
-    });
+    }
 }
 
 fn atur_pintasan_dasbor(app: &AppHandle, aktif: bool) {
@@ -375,6 +422,12 @@ fn tutup_jendela_tv_internal(app: &AppHandle) {
     if let Some(win) = app.get_webview_window("tv") {
         let _ = win.close();
     }
+}
+
+/// Teknisi ingin dasbor: tutup Layar TV (tanpa dibuka ulang otomatis) lalu tampilkan dasbor.
+fn teknisi_ke_dasbor(app: &AppHandle) {
+    tutup_tv_oleh_teknisi(app);
+    tampilkan_dasbor_internal(app);
 }
 
 /// Teknisi menutup Layar TV (pintasan, tray, tombol, atau buka aplikasi lagi).
@@ -418,8 +471,13 @@ fn buka_admin(app: AppHandle, state: State<'_, AppState>) {
 }
 
 #[tauri::command]
-fn buka_tv(app: AppHandle, state: State<'_, AppState>, layar_kedua: bool) -> bool {
-    buka_jendela_tv_internal(&app, &state, layar_kedua)
+async fn buka_tv(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    layar_kedua: bool,
+) -> Result<bool, String> {
+    // async: pembuatan jendela tidak boleh di main thread (deadlock di Windows).
+    Ok(buka_tv_oleh_pengguna(&app, &state, layar_kedua))
 }
 
 #[tauri::command]
@@ -428,11 +486,11 @@ fn tutup_tv(app: AppHandle) {
 }
 
 #[tauri::command]
-fn backup_sekarang(
+async fn backup_sekarang(
     app: AppHandle,
     state: State<'_, AppState>,
     pilih_folder: bool,
-) -> HasilBackup {
+) -> Result<HasilBackup, String> {
     let tujuan = if pilih_folder {
         match app
             .dialog()
@@ -442,10 +500,10 @@ fn backup_sekarang(
         {
             Some(path) => path.to_string(),
             None => {
-                return HasilBackup {
+                return Ok(HasilBackup {
                     ok: false,
                     pesan: "Backup dibatalkan.".to_string(),
-                }
+                })
             }
         }
     } else {
@@ -458,7 +516,7 @@ fn backup_sekarang(
         json!({ "tujuan": tujuan })
     };
 
-    match panggil_daemon_post(&state.ctl_token, "/backup", body) {
+    Ok(match panggil_daemon_post(&state.ctl_token, "/backup", body) {
         Ok(v) => HasilBackup {
             ok: v["ok"].as_bool().unwrap_or(false),
             pesan: v["pesan"]
@@ -471,7 +529,7 @@ fn backup_sekarang(
             ok: false,
             pesan: format!("Gagal menghubungi daemon backup: {}", err),
         },
-    }
+    })
 }
 
 #[tauri::command]
@@ -482,7 +540,7 @@ fn buka_folder_data(app: AppHandle, state: State<'_, AppState>) {
 }
 
 #[tauri::command]
-fn atur_opsi(
+async fn atur_opsi(
     app: AppHandle,
     state: State<'_, AppState>,
     opsi: InputOpsi,
@@ -520,8 +578,7 @@ pub fn run() {
         // Wajib didaftarkan PERTAMA. Membuka aplikasi lagi = jalan keluar teknisi ke dasbor
         // tanpa keyboard-shortcut, dan mencegah daemon ganda (bentrok port/token).
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            tutup_tv_oleh_teknisi(app);
-            tampilkan_dasbor_internal(app);
+            teknisi_ke_dasbor(app);
         }))
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
@@ -532,8 +589,7 @@ pub fn run() {
                 .with_handler(|app, _shortcut, event| {
                     // Jalan pintas teknisi: keluar dari TV layar penuh, tampilkan dasbor.
                     if event.state() == ShortcutState::Pressed {
-                        tutup_tv_oleh_teknisi(app);
-                        tampilkan_dasbor_internal(app);
+                        teknisi_ke_dasbor(app);
                     }
                 })
                 .build(),
@@ -589,7 +645,7 @@ pub fn run() {
                 .on_menu_event(|app, event| {
                     let state = app.state::<AppState>();
                     match event.id().as_ref() {
-                        "dasbor" => tampilkan_dasbor_internal(app),
+                        "dasbor" => teknisi_ke_dasbor(app),
                         "admin" => {
                             let s = kumpulkan_status(app, &state);
                             let _ = app
@@ -597,10 +653,10 @@ pub fn run() {
                                 .open_url(format!("{}/admin", s.url_lokal), None::<&str>);
                         }
                         "tv" => {
-                            buka_jendela_tv_internal(app, &state, false);
+                            buka_tv_di_thread(app, false);
                         }
                         "tv2" => {
-                            buka_jendela_tv_internal(app, &state, true);
+                            buka_tv_di_thread(app, true);
                         }
                         "tutup_tv" => tutup_tv_oleh_teknisi(app),
                         "keluar" => keluar_aman_internal(app, &state),
@@ -614,11 +670,7 @@ pub fn run() {
                         ..
                     } = event
                     {
-                        let app = tray.app_handle();
-                        if let Some(w) = app.get_webview_window("main") {
-                            let _ = w.show();
-                            let _ = w.set_focus();
-                        }
+                        teknisi_ke_dasbor(tray.app_handle());
                     }
                 });
 
