@@ -378,7 +378,7 @@ export default function PaketPage() {
                         ? 'min-h-11 w-full bg-[#185C3E] font-semibold text-white hover:bg-[#124830]'
                         : 'min-h-11 w-full'
                     }
-                    variant={paket.id === 'self-host' ? 'outline' : 'default'}
+                    variant={paket.id === 'gratis' ? 'outline' : 'default'}
                   >
                     <a
                       href={paket.hrefCta}
