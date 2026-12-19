@@ -243,9 +243,46 @@ Hero dengan janji #1, kartu paket bayar sekali, blok "Apa yang terjadi setelah 3
 | B. **Tutup penuh** versi berikutnya | Repo dijadikan privat atau lisensi diganti (mis. proprietary / source-available seperti FSL/BSL) mulai versi mayor baru | Kendali penuh | Versi MIT lama tetap beredar; kehilangan citra open source |
 | C. **Tetap MIT, jual perangkat + layanan** | Kode terbuka, yang dijual perangkat siap pakai, pemasangan, garansi, dukungan | Paling sederhana; sesuai §1.4 | Pesaing bisa menyalin |
 
-### 11.4 Keputusan yang masih terbuka
+### 11.4 Arah yang dipilih: Open Core (inti tetap MIT)
+
+> **Status:** arah yang disepakati pemilik (19 Des 2026). Eksekusi menunggu keputusan model distribusi (11.6 butir 1).
+
+**Pembagian fitur:**
+
+| Lapisan | Repo & lisensi | Isi |
+| --- | --- | --- |
+| **Inti (gratis)** | `rsuregar/simasjid`, publik, `MIT` | Layar TV & semua tema, jadwal salat & imsakiyah, kas/infak, pengumuman, Remote HP, APK Android TV, self-host via Docker/VPS (dipasang sendiri) |
+| **Pro (berbayar)** | Repo privat, proprietary | Installer all-in-one Box/Desktop (colok langsung jalan), aktivasi lisensi & kanal update resmi, akses admin/Remote dari luar Wi-Fi masjid (tunnel), kelola banyak TV/masjid dari satu dasbor, backup terjadwal ke cloud, tema premium, laporan PDF resmi, whitelabel yayasan |
+
+**Prinsip:** yang dijual adalah *kemudahan*, sesuai §1.4. Fitur inti yang dilihat jamaah tidak pernah dikunci.
+
+**Catatan teknis:**
+
+1. `desktop/` saat ini publik dengan MIT. Bila Desktop menjadi bagian Pro, pengembangan berikutnya pindah ke repo privat. Rilis lama tetap MIT.
+2. Repo Pro mengambil inti sebagai dependensi (git submodule atau paket privat). Pengembangan inti tetap di repo publik.
+3. Repo Pro wajib menyertakan notice lisensi pihak ketiga dan notice MIT milik inti.
+
+**Pengaman jangka panjang:**
+
+- Pasang **CLA** (Contributor License Agreement) di repo publik sejak sekarang, selagi seluruh commit masih milik pemilik. Tanpa CLA, hak menjual atau mengganti lisensi kode kontributor luar menjadi tidak jelas.
+- **Pemicu evaluasi ulang:** bila ada pihak yang terbukti menjual ulang inti sebagai box/layanan pesaing, pindahkan inti ke `FSL-1.1-MIT` mulai versi mayor berikutnya. Gratis untuk masjid, larangan penggunaan bersaing, dan setiap versi menjadi MIT setelah 2 tahun.
+- Teks lisensi Pro dan CLA ditinjau konsultan hukum sebelum penjualan pertama.
+
+### 11.5 Alternatif lisensi yang dipertimbangkan
+
+| Lisensi | Gratis untuk masjid | Pesaing boleh jual ulang | Tetap "open source" |
+| --- | --- | --- | --- |
+| MIT (dipilih untuk inti) | Ya | Ya | Ya |
+| FSL-1.1-MIT (cadangan) | Ya | Tidak | Tidak (source-available) |
+| AGPLv3 + lisensi komersial | Ya | Ya, asal modifikasi dibuka | Ya |
+| BSL 1.1 / Elastic License 2.0 | Ya (sesuai izin) | Tidak | Tidak |
+| Proprietary penuh | Sesuai aturan pemilik | Tidak | Tidak |
+
+AGPL tidak dipilih karena tidak melarang pesaing menjual box, hanya mewajibkan kode dibuka.
+
+### 11.6 Keputusan yang masih terbuka
 
 1. Model distribusi: perangkat lokal (11.2) vs cloud multi-pelanggan vs keduanya.
-2. Lisensi edisi berbayar: opsi A, B, atau C (11.3).
+2. ~~Lisensi edisi berbayar~~ → diputuskan: Open Core, inti MIT (11.4).
 3. Perangkat keras acuan: Raspberry Pi, mini-PC x86, atau STB Android.
 4. Nasib perubahan `/paket` (§10): disesuaikan setelah butir 1–2 diputuskan.
