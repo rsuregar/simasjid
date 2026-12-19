@@ -1,7 +1,8 @@
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import fsSync from 'node:fs'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { buatBackupLokal } from '../src/backup-lokal'
 import { bacaAtauBuatKonfig, simpanKonfig } from '../src/config'
 import { mulaiPgliteLokal } from '../src/pglite-server'
@@ -15,6 +16,7 @@ async function buatTempDir(prefix: string): Promise<string> {
 }
 
 afterEach(async () => {
+  vi.restoreAllMocks()
   while (dirSementara.length > 0) {
     const dir = dirSementara.pop()
     if (dir) {
@@ -29,6 +31,8 @@ describe('SiMasjid Desktop Core', () => {
     const pertama = bacaAtauBuatKonfig(dir)
     expect(pertama.port).toBe(3000)
     expect(pertama.dbPort).toBe(54329)
+    expect(pertama.modeBox).toBe(false)
+    expect(pertama.jalanSaatLogin).toBe(false)
     expect(pertama.betterAuthSecret.length).toBeGreaterThanOrEqual(32)
     expect(pertama.cronSecret.length).toBeGreaterThanOrEqual(32)
 
@@ -37,12 +41,78 @@ describe('SiMasjid Desktop Core', () => {
     expect(kedua.cronSecret).toBe(pertama.cronSecret)
 
     const diubah = simpanKonfig(dir, {
-      autoStart: true,
-      autoBukaTvLayar2: true,
+      modeBox: true,
+      jalanSaatLogin: true,
     })
-    expect(diubah.autoStart).toBe(true)
-    expect(diubah.autoBukaTvLayar2).toBe(true)
+    expect(diubah.modeBox).toBe(true)
+    expect(diubah.jalanSaatLogin).toBe(true)
     expect(diubah.betterAuthSecret).toBe(pertama.betterAuthSecret)
+
+    const dibaca = bacaAtauBuatKonfig(dir)
+    expect(dibaca.modeBox).toBe(true)
+    expect(dibaca.jalanSaatLogin).toBe(true)
+  })
+
+  it('konfigurasi lama tanpa modeBox/jalanSaatLogin dimigrasi ke false dan kunci usang dibuang', async () => {
+    const dir = await buatTempDir('simasjid-cfg-lama-')
+    await fs.writeFile(path.join(dir, 'config.json'), JSON.stringify({ port: 3000, autoStart: true }))
+    const k = bacaAtauBuatKonfig(dir)
+    expect(k).not.toHaveProperty('autoStart')
+    expect(k.modeBox).toBe(false)
+    expect(k.jalanSaatLogin).toBe(false)
+    const tersimpan = JSON.parse(await fs.readFile(path.join(dir, 'config.json'), 'utf8'))
+    expect(tersimpan).not.toHaveProperty('autoStart')
+  })
+
+  it('config.json ditulis atomik, dilewati bila tidak berubah, tanpa sisa .tmp', async () => {
+    const dir = await buatTempDir('simasjid-cfg-atomik-')
+    const berkas = path.join(dir, 'config.json')
+    bacaAtauBuatKonfig(dir)
+    const mtime1 = (await fs.stat(berkas)).mtimeMs
+    const ino1 = (await fs.stat(berkas)).ino
+    await new Promise((r) => setTimeout(r, 20))
+    bacaAtauBuatKonfig(dir)
+    const st = await fs.stat(berkas)
+    expect(st.mtimeMs).toBe(mtime1)
+    expect(st.ino).toBe(ino1)
+    simpanKonfig(dir, { modeBox: true })
+    expect((await fs.readdir(dir)).sort()).toEqual(['config.json'])
+    expect(JSON.parse(await fs.readFile(berkas, 'utf8')).modeBox).toBe(true)
+  })
+
+  it('config.json rusak disalin ke config.json.bak sebelum dibuat ulang', async () => {
+    const dir = await buatTempDir('simasjid-cfg-rusak-')
+    await fs.writeFile(path.join(dir, 'config.json'), '{ rusak')
+    const k = bacaAtauBuatKonfig(dir)
+    expect(k.port).toBe(3000)
+    expect(await fs.readFile(path.join(dir, 'config.json.bak'), 'utf8')).toBe('{ rusak')
+    expect(JSON.parse(await fs.readFile(path.join(dir, 'config.json'), 'utf8')).port).toBe(3000)
+  })
+
+  it('galat tulis config.json tidak dianggap rusak: rahasia dipertahankan, tanpa .bak', async () => {
+    const dir = await buatTempDir('simasjid-cfg-tulis-')
+    const asli = bacaAtauBuatKonfig(dir)
+    const berkas = path.join(dir, 'config.json')
+    // Paksa perubahan isi agar penulisan benar-benar dicoba, lalu gagalkan rename (mis. EPERM).
+    await fs.writeFile(berkas, JSON.stringify({ ...asli, port: 3000, modeBox: true }))
+    vi.spyOn(fsSync, 'renameSync').mockImplementation(() => {
+      throw Object.assign(new Error('EPERM'), { code: 'EPERM' })
+    })
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const k = bacaAtauBuatKonfig(dir)
+    expect(k.betterAuthSecret).toBe(asli.betterAuthSecret)
+    expect(k.cronSecret).toBe(asli.cronSecret)
+    expect(k.modeBox).toBe(true)
+    await expect(fs.access(`${berkas}.bak`)).rejects.toThrow()
+  })
+
+  it('config.json.bak yang sudah ada tidak ditimpa saat berkas rusak lagi', async () => {
+    const dir = await buatTempDir('simasjid-cfg-bak-')
+    await fs.writeFile(path.join(dir, 'config.json.bak'), 'cadangan-lama')
+    await fs.writeFile(path.join(dir, 'config.json'), '{ rusak')
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    bacaAtauBuatKonfig(dir)
+    expect(await fs.readFile(path.join(dir, 'config.json.bak'), 'utf8')).toBe('cadangan-lama')
   })
 
   it('buatBackupLokal menyalin db + uploads dan merotasi arsip lama sesuai batas', async () => {

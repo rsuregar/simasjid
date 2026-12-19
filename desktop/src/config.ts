@@ -8,8 +8,8 @@ export type KonfigDesktop = {
   dbPort: number
   betterAuthSecret: string
   cronSecret: string
-  autoStart: boolean
-  autoBukaTvLayar2: boolean
+  modeBox: boolean
+  jalanSaatLogin: boolean
   maksBackupHarian: number
 }
 
@@ -20,13 +20,35 @@ function buatRahasiaAcak(): string {
   return crypto.randomBytes(32).toString('base64')
 }
 
+/** Tulis atomik (tmp + rename) dan lewati bila isi tidak berubah. */
+function tulisKonfigAtomik(berkas: string, konfig: KonfigDesktop): void {
+  const isi = JSON.stringify(konfig, null, 2)
+  try {
+    if (fs.readFileSync(berkas, 'utf8') === isi) return
+  } catch {
+    // belum ada / tak terbaca -> tulis
+  }
+  const tmp = `${berkas}.tmp`
+  fs.writeFileSync(tmp, isi, 'utf8')
+  fs.renameSync(tmp, berkas)
+}
+
+function tulisKonfigAman(berkas: string, konfig: KonfigDesktop): void {
+  try {
+    tulisKonfigAtomik(berkas, konfig)
+  } catch (err) {
+    console.error('[config] gagal menulis config.json, memakai konfigurasi di memori:', err)
+  }
+}
+
 export function bacaAtauBuatKonfig(dirData: string): KonfigDesktop {
   fs.mkdirSync(dirData, { recursive: true })
   const berkas = path.join(dirData, 'config.json')
   if (fs.existsSync(berkas)) {
+    let lengkap: KonfigDesktop | null = null
     try {
       const mentah = JSON.parse(fs.readFileSync(berkas, 'utf8')) as Partial<KonfigDesktop>
-      const lengkap: KonfigDesktop = {
+      lengkap = {
         port:
           typeof mentah.port === 'number' && mentah.port >= 1024 && mentah.port <= 65535
             ? mentah.port
@@ -47,8 +69,8 @@ export function bacaAtauBuatKonfig(dirData: string): KonfigDesktop {
           mentah.cronSecret.length >= 32
             ? mentah.cronSecret
             : buatRahasiaAcak(),
-        autoStart: Boolean(mentah.autoStart),
-        autoBukaTvLayar2: Boolean(mentah.autoBukaTvLayar2),
+        modeBox: Boolean(mentah.modeBox),
+        jalanSaatLogin: Boolean(mentah.jalanSaatLogin),
         maksBackupHarian:
           typeof mentah.maksBackupHarian === 'number' &&
           mentah.maksBackupHarian >= 1 &&
@@ -56,10 +78,22 @@ export function bacaAtauBuatKonfig(dirData: string): KonfigDesktop {
             ? mentah.maksBackupHarian
             : 7,
       }
-      fs.writeFileSync(berkas, JSON.stringify(lengkap, null, 2), 'utf8')
+    } catch (err) {
+      // Hanya galat baca/parse yang berarti berkas rusak. Simpan salinannya (sekali saja,
+      // jangan timpa cadangan lama) agar rahasia lama tidak hilang diam-diam.
+      const cadangan = `${berkas}.bak`
+      try {
+        if (!fs.existsSync(cadangan)) fs.copyFileSync(berkas, cadangan)
+      } catch {
+        // abaikan; tetap lanjut buat konfigurasi baru
+      }
+      console.error('[config] config.json rusak, disalin ke config.json.bak:', err)
+    }
+    if (lengkap) {
+      // Galat tulis (AV mengunci, disk penuh, folder read-only) BUKAN kerusakan:
+      // pakai konfigurasi di memori, jangan buat ulang rahasia.
+      tulisKonfigAman(berkas, lengkap)
       return lengkap
-    } catch {
-      // Lanjut buat konfigurasi baru bila berkas rusak
     }
   }
 
@@ -68,28 +102,29 @@ export function bacaAtauBuatKonfig(dirData: string): KonfigDesktop {
     dbPort: BAWAAN_DB_PORT,
     betterAuthSecret: buatRahasiaAcak(),
     cronSecret: buatRahasiaAcak(),
-    autoStart: false,
-    autoBukaTvLayar2: false,
+    modeBox: false,
+    jalanSaatLogin: false,
     maksBackupHarian: 7,
   }
-  fs.writeFileSync(berkas, JSON.stringify(baru, null, 2), 'utf8')
+  tulisKonfigAman(berkas, baru)
   return baru
 }
 
 export function simpanKonfig(
   dirData: string,
-  perubahan: Partial<Pick<KonfigDesktop, 'autoStart' | 'autoBukaTvLayar2' | 'port'>>,
+  perubahan: Partial<
+    Pick<
+      KonfigDesktop,
+      'modeBox' | 'jalanSaatLogin' | 'port'
+    >
+  >,
 ): KonfigDesktop {
   const sekarang = bacaAtauBuatKonfig(dirData)
   const baru: KonfigDesktop = {
     ...sekarang,
     ...perubahan,
   }
-  fs.writeFileSync(
-    path.join(dirData, 'config.json'),
-    JSON.stringify(baru, null, 2),
-    'utf8',
-  )
+  tulisKonfigAtomik(path.join(dirData, 'config.json'), baru)
   return baru
 }
 

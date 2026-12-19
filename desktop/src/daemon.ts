@@ -75,8 +75,8 @@ async function bangunStatus() {
     urlLokal: urlLokal(),
     urlLan: lan,
     qrRemoteSvg,
-    autoStart: konfig.autoStart,
-    autoBukaTvLayar2: konfig.autoBukaTvLayar2,
+    modeBox: konfig.modeBox,
+    jalanSaatLogin: konfig.jalanSaatLogin,
     dirData,
     backupTerakhir,
   }
@@ -143,11 +143,11 @@ function mulaiApiKendali() {
       if (method === 'POST' && url === '/opsi') {
         const body = await bacaJsonBody(req)
         konfig = simpanKonfig(dirData, {
-          ...(typeof body.autoStart === 'boolean'
-            ? { autoStart: body.autoStart }
+          ...(typeof body.modeBox === 'boolean'
+            ? { modeBox: body.modeBox }
             : {}),
-          ...(typeof body.autoBukaTvLayar2 === 'boolean'
-            ? { autoBukaTvLayar2: body.autoBukaTvLayar2 }
+          ...(typeof body.jalanSaatLogin === 'boolean'
+            ? { jalanSaatLogin: body.jalanSaatLogin }
             : {}),
         })
         kirimJson(res, 200, await bangunStatus())
