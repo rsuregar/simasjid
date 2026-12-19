@@ -1,5 +1,13 @@
-const CACHE_REMOTE = 'simasjid-remote-shell-v1'
-const ASET_INTI = ['/remote', '/manifest-remote.webmanifest', '/ikon-remote.svg']
+const CACHE_REMOTE = 'simasjid-remote-shell-v2'
+const ASET_INTI = [
+  '/remote',
+  '/manifest-remote.webmanifest',
+  '/ikon-remote.svg',
+  '/icons/remote-192.png',
+  '/icons/remote-512.png',
+  '/icons/remote-maskable-512.png',
+  '/icons/remote-apple-180.png',
+]
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -18,7 +26,9 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k.startsWith('simasjid-remote-') && k !== CACHE_REMOTE)
+            .filter(
+              (k) => k.startsWith('simasjid-remote-') && k !== CACHE_REMOTE,
+            )
             .map((k) => caches.delete(k)),
         ),
       )
@@ -51,6 +61,7 @@ self.addEventListener('fetch', (event) => {
   if (
     url.origin === self.location.origin &&
     (url.pathname.startsWith('/_next/static/') ||
+      url.pathname.startsWith('/icons/') ||
       url.pathname === '/ikon-remote.svg' ||
       url.pathname === '/manifest-remote.webmanifest')
   ) {

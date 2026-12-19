@@ -35,7 +35,8 @@ export default defineConfig(({ mode }) => {
   const pkg = JSON.parse(
     readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
   ) as { version: string }
-  const versi = process.env.VITE_APP_VERSION || env.VITE_APP_VERSION || pkg.version
+  const versi =
+    process.env.VITE_APP_VERSION || env.VITE_APP_VERSION || pkg.version
   const lingkungan =
     (process.env.VITE_LINGKUNGAN || env.VITE_LINGKUNGAN || 'production') ===
     'staging'
@@ -57,6 +58,13 @@ export default defineConfig(({ mode }) => {
         : [
             VitePWA({
               registerType: 'prompt',
+              includeAssets: [
+                'icon.svg',
+                'apple-touch-icon.png',
+                'pwa-192x192.png',
+                'pwa-512x512.png',
+                'pwa-maskable-512x512.png',
+              ],
               manifest: {
                 name:
                   lingkungan === 'staging'
@@ -70,6 +78,32 @@ export default defineConfig(({ mode }) => {
                 orientation: 'portrait',
                 theme_color: '#132B20',
                 background_color: '#0E231A',
+                icons: [
+                  {
+                    src: '/pwa-192x192.png',
+                    sizes: '192x192',
+                    type: 'image/png',
+                    purpose: 'any',
+                  },
+                  {
+                    src: '/pwa-512x512.png',
+                    sizes: '512x512',
+                    type: 'image/png',
+                    purpose: 'any',
+                  },
+                  {
+                    src: '/pwa-maskable-512x512.png',
+                    sizes: '512x512',
+                    type: 'image/png',
+                    purpose: 'maskable',
+                  },
+                  {
+                    src: '/icon.svg',
+                    sizes: 'any',
+                    type: 'image/svg+xml',
+                    purpose: 'any',
+                  },
+                ],
               },
               workbox: {
                 globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
