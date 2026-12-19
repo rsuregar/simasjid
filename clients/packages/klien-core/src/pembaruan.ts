@@ -72,14 +72,15 @@ export function cocokTagRilis(
   lingkungan: LingkunganKlien,
 ): string | null {
   if (lingkungan === 'staging') {
-    const pref = aplikasi === 'tv' ? /^staging-tv-(.+)$/i : /^staging-remote-(.+)$/i
+    const pref =
+      aplikasi === 'tv' ? /^staging-tv-(.+)$/i : /^staging-remote-(.+)$/i
     const m = tag.match(pref)
     return m ? m[1]!.replace(/^v/i, '') : null
   }
   const pref =
     aplikasi === 'tv'
-      ? /^release-(?:android-)?tv-(.+)$/i
-      : /^release-(?:android-)?remote-(.+)$/i
+      ? /^release-(?:(?:android-)?tv|clients|all)-(.+)$/i
+      : /^release-(?:(?:android-)?remote|clients|all)-(.+)$/i
   const m = tag.match(pref)
   return m ? m[1]!.replace(/^v/i, '') : null
 }
