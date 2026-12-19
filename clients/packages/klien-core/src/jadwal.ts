@@ -13,6 +13,11 @@ import type {
 
 const MS_MENIT = 60_000
 const IHTIYAT_MENIT = 2
+const IHTIYAT_DZUHUR_MENIT = 3
+const PENYESUAIAN_TERBIT_MENIT = -2.5
+const PENYESUAIAN_MAGHRIB_MENIT = 2.67
+const SUDUT_DHUHA_DEG = 4.5
+const SUDUT_TERBIT_DEG = -0.8333
 const MENIT_HARI = 1440
 
 const OFFSET_JAM_ZONA: Record<string, number> = {
@@ -50,16 +55,53 @@ function keJam(menit: number, zona: string): string {
   return formatJamDiZona(menit * MS_MENIT, zona)
 }
 
-function formatWaktu(date: Date, zona: string): string {
-  return keJam(Math.ceil(date.getTime() / MS_MENIT + IHTIYAT_MENIT), zona)
+function formatWaktu(
+  date: Date,
+  zona: string,
+  ihtiyat = IHTIYAT_MENIT,
+): string {
+  return keJam(Math.ceil(date.getTime() / MS_MENIT + ihtiyat), zona)
 }
 
 function formatTerbit(date: Date, zona: string): string {
-  return keJam(Math.floor(date.getTime() / MS_MENIT - IHTIYAT_MENIT), zona)
+  return keJam(
+    Math.floor(date.getTime() / MS_MENIT + PENYESUAIAN_TERBIT_MENIT),
+    zona,
+  )
 }
 
-function formatDhuha(terbit: Date, zona: string): string {
-  return keJam(Math.ceil(terbit.getTime() / MS_MENIT + 25), zona)
+function formatDhuha(
+  tanggal: string,
+  lat: number,
+  terbit: Date,
+  zona: string,
+): string {
+  const [y = 2026, m = 1, d = 1] = tanggal.split('-').map(Number)
+  const doy =
+    Math.floor((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 1)) / 86_400_000) + 1
+  const g = ((2 * Math.PI) / 365) * (doy - 1)
+  const deklinasi =
+    0.006918 -
+    0.399912 * Math.cos(g) +
+    0.070257 * Math.sin(g) -
+    0.006758 * Math.cos(2 * g) +
+    0.000907 * Math.sin(2 * g) -
+    0.002697 * Math.cos(3 * g) +
+    0.00148 * Math.sin(3 * g)
+  const latRad = (lat * Math.PI) / 180
+  const sudutJam = (altDeg: number) => {
+    const cosH =
+      (Math.sin((altDeg * Math.PI) / 180) -
+        Math.sin(latRad) * Math.sin(deklinasi)) /
+      (Math.cos(latRad) * Math.cos(deklinasi))
+    return (Math.acos(Math.max(-1, Math.min(1, cosH))) * 180) / Math.PI / 15
+  }
+  const selisihJam = Math.max(
+    0,
+    sudutJam(SUDUT_TERBIT_DEG) - sudutJam(SUDUT_DHUHA_DEG),
+  )
+  const dhuhaMs = terbit.getTime() + selisihJam * 3_600_000
+  return keJam(Math.ceil(dhuhaMs / MS_MENIT + IHTIYAT_MENIT), zona)
 }
 
 /** Geser "HH:mm" sebanyak `menit`; hasil dijepit agar tetap di hari yang sama. */
@@ -107,10 +149,10 @@ export function hitungJadwalKemenagLokal(
     imsak: geserJamOffline(subuh, -10),
     subuh,
     terbit: formatTerbit(t.sunrise, zona),
-    dhuha: formatDhuha(t.sunrise, zona),
-    dzuhur: formatWaktu(t.dhuhr, zona),
+    dhuha: formatDhuha(tanggal, lat, t.sunrise, zona),
+    dzuhur: formatWaktu(t.dhuhr, zona, IHTIYAT_DZUHUR_MENIT),
     ashar: formatWaktu(t.asr, zona),
-    maghrib: formatWaktu(t.maghrib, zona),
+    maghrib: formatWaktu(t.maghrib, zona, PENYESUAIAN_MAGHRIB_MENIT),
     isya: formatWaktu(t.isha, zona),
   }
 }
