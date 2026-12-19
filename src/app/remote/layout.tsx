@@ -6,6 +6,14 @@ export const metadata: Metadata = {
   description:
     'Kendalikan murottal, volume, pengumuman darurat, dan sinkronisasi layar TV masjid dari HP.',
   manifest: '/manifest-remote.webmanifest',
+  icons: {
+    icon: [
+      { url: '/ikon-remote.svg', type: 'image/svg+xml' },
+      { url: '/icons/remote-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/remote-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: [{ url: '/icons/remote-apple-180.png', sizes: '180x180' }],
+  },
   appleWebApp: {
     capable: true,
     title: 'SiMasjid Remote',
