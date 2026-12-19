@@ -2,18 +2,20 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import {
   ArrowRight,
+  BadgeCheck,
   Building2,
   CalendarDays,
   Check,
   CheckCircle2,
   ExternalLink,
+  Gift,
   HandHeart,
   MessageCircle,
   Package,
+  PauseCircle,
   QrCode,
   ShieldCheck,
   Smartphone,
-  Tv,
   Wallet,
   WifiOff,
 } from 'lucide-react'
@@ -25,6 +27,7 @@ import {
   DAFTAR_PAKET,
   KONFIG_PAKET,
   PAKET_UNIT_TV,
+  SETELAH_MASA_LAYANAN,
 } from '#/lib/paket/config'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -39,68 +42,89 @@ import {
 import { PratinjauTvInteraktif } from './PratinjauTvInteraktif'
 
 export const metadata: Metadata = {
-  title: `${KONFIG_PAKET.brand} · Paket Siap Pakai & Open Source`,
+  title: `${KONFIG_PAKET.brand} · Bayar Sekali, Layar Masjid Menyala Selamanya`,
   description:
-    'Layar jadwal salat TV masjid, Remote HP Android/PWA dengan LAN Direct, serta manajemen Kas, ZISWAF, dan Kajian. Gratis open source (MIT) atau paket terima beres.',
+    'Layar jadwal salat dan amanah masjid: kas, infak, dan QRIS tampil untuk jamaah. Sekali bayar, sudah termasuk layanan online 3 tahun, tanpa biaya bulanan. Gratis open source untuk dipasang sendiri.',
 }
+
+const TIGA_JANJI = [
+  {
+    ikon: BadgeCheck,
+    judul: 'Tanpa biaya bulanan',
+    deskripsi:
+      'Bayar sekali, layar milik masjid. Layanan online 3 tahun sudah termasuk, dan layar tetap menyala walau tidak diperpanjang.',
+  },
+  {
+    ikon: HandHeart,
+    judul: 'Jamaah percaya',
+    deskripsi:
+      'Saldo kas, infak Jumat, dan progres donasi tampil langsung dari buku kas, lengkap dengan QRIS. Laporan siap dicetak untuk mading.',
+  },
+  {
+    ikon: Smartphone,
+    judul: 'Pengurus tenang',
+    deskripsi:
+      'Diatur dari HP, tetap jalan saat internet mati, dan ada orang yang menjawab WhatsApp Anda bila butuh bantuan.',
+  },
+] as const
 
 const FITUR_DKM = [
   {
     ikon: Wallet,
-    judul: 'Kas Transparan Permanen',
+    judul: 'Kas Transparan',
     deskripsi:
-      'Catat masuk/keluar/pindah pos, pembatalan beralasan, cetak mading, dan broadcast ringkasan ke WhatsApp.',
+      'Catat masuk/keluar per pos, pembatalan beralasan, cetak mading, dan kirim ringkasan ke grup WhatsApp jamaah.',
   },
   {
-    ikon: HandHeart,
+    ikon: QrCode,
     judul: 'ZISWAF, Donasi & QRIS',
     deskripsi:
-      'Kelola zakat fitrah/maal, infaq, wakaf, mustahik, serta tampilkan QRIS masjid rapi di layar.',
+      'Zakat, infak, wakaf, dan mustahik; progres target donasi tampil di layar bersama QRIS masjid.',
   },
   {
     ikon: CalendarDays,
     judul: 'Kajian, Agenda & Petugas',
     deskripsi:
-      'Jadwal khutbah Jumat, imam/muadzin, agenda dengan pendaftaran jamaah, dan siaran YouTube Live.',
-  },
-  {
-    ikon: Smartphone,
-    judul: 'Remote HP & LAN Direct',
-    deskripsi:
-      'Atur murottal, volume, pengumuman darurat, poster, dan tema dari Android APK atau PWA — tetap jalan di Wi-Fi lokal.',
+      'Khatib dan imam Jumat, agenda dengan pendaftaran jamaah, serta siaran kajian YouTube.',
   },
   {
     ikon: WifiOff,
-    judul: 'Tahan Offline 36 Hari',
+    judul: 'Tahan Internet Mati',
     deskripsi:
-      'Cache SQLite di Android TV + perhitungan lokal menjaga jadwal salat tetap akurat meski internet padam.',
+      'Jadwal tersimpan di TV dan dihitung dari lokasi masjid, sehingga hitung mundur tetap tepat.',
   },
   {
     ikon: Package,
     judul: 'Inventaris & Ruangan',
     deskripsi:
-      'Data aset masjid, kondisi barang, hingga penjadwalan pemakaian aula/ruangan agar tidak bentrok.',
+      'Data aset, peminjaman barang, dan jadwal pemakaian aula agar tidak bentrok.',
+  },
+  {
+    ikon: Building2,
+    judul: 'Banyak Masjid, Satu Akun',
+    deskripsi:
+      'Yayasan dan jaringan cabang mengelola semua masjid dan mushola dari satu tempat.',
   },
 ] as const
 
 const LANGKAH_PASANG = [
   {
     nomor: '01',
-    judul: 'Pilih Paket Sesuai Kebutuhan',
+    judul: 'Pilih Paket',
     deskripsi:
-      'Gunakan versi open source gratis, berlangganan Cloud Terkelola, atau pesan unit Box STB / TV lengkap.',
+      'Pasang sendiri gratis, pakai TV yang sudah ada, Box Siap Colok, atau paket lengkap dengan TV.',
   },
   {
     nomor: '02',
-    judul: 'Kami Pre-Setting Data Masjid',
+    judul: 'Kami Setel Data Masjid',
     deskripsi:
-      'Untuk paket siap pakai, nama masjid, kota jadwal Kemenag, tema awal, dan aplikasi TV sudah terpasang sebelum dikirim.',
+      'Nama masjid, kota jadwal Kemenag, tema, dan aplikasi TV sudah terpasang sebelum dikirim.',
   },
   {
     nomor: '03',
-    judul: 'Colok Listrik & Scan QR',
+    judul: 'Colok & Langsung Jalan',
     deskripsi:
-      'Sambungkan ke listrik dan Wi-Fi, lalu kendalikan seluruh layar TV dan laporan DKM langsung dari HP pengurus.',
+      'Sambungkan listrik dan Wi-Fi, lalu atur layar dan laporan kas dari HP pengurus.',
   },
 ] as const
 
@@ -111,6 +135,10 @@ export default function PaketPage() {
   const linkWaYayasan = buatTautanWa(
     'Assalamu’alaikum, saya ingin menanyakan paket *Yayasan / Multi-Masjid SiMasjid*.',
   )
+  const linkWaWakaf = buatTautanWa(
+    'Assalamu’alaikum, saya ingin *mewakafkan layar SiMasjid* untuk sebuah masjid. Mohon info paket dan caranya.',
+  )
+  const tahun = KONFIG_PAKET.masaLayananTahun
 
   return (
     <div className="min-h-screen w-full overflow-x-clip bg-background text-foreground">
@@ -136,11 +164,11 @@ export default function PaketPage() {
             <a href="#paket" className="hover:text-[#E8C476]">
               Paket
             </a>
-            <a href="#fitur" className="hover:text-[#E8C476]">
-              Fitur DKM
+            <a href="#setelah" className="hover:text-[#E8C476]">
+              Setelah {tahun} Tahun
             </a>
-            <a href="#perbandingan" className="hover:text-[#E8C476]">
-              Perbandingan
+            <a href="#wakaf" className="hover:text-[#E8C476]">
+              Wakaf Layar
             </a>
             <a href="#faq" className="hover:text-[#E8C476]">
               FAQ
@@ -165,21 +193,20 @@ export default function PaketPage() {
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:py-20">
           <div className="space-y-6 lg:col-span-5">
             <Badge className="border-[#C99B45]/50 bg-[#C99B45]/15 text-[#E8C476] hover:bg-[#C99B45]/20">
-              Open Source MIT · Bebas Iklan Layar Salat
+              Tanpa Biaya Bulanan · Bebas Iklan
             </Badge>
 
             <h1 className="font-serif text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-[2.6rem] lg:leading-[1.12]">
-              Ubah TV Masjid Jadi Pusat Informasi, Jadwal Salat &amp; Manajemen
-              DKM
+              Bayar Sekali, Layar Masjid Menyala Selamanya
             </h1>
 
             <p className="text-base leading-relaxed text-[#CBD8D1]">
-              Gratis selamanya untuk dipasang sendiri. Untuk pengurus yang ingin{' '}
+              Jadwal salat, pengumuman, dan{' '}
               <strong className="font-semibold text-white">
-                colok listrik langsung jalan
-              </strong>
-              , tersedia paket Cloud Terkelola, Box STB siap pakai, hingga
-              bundel TV 32&quot;–55&quot; terima beres.
+                kas masjid yang bisa dilihat jamaah
+              </strong>{' '}
+              dalam satu layar. Kami setel, kirim, dan dampingi. Layanan online{' '}
+              {tahun} tahun sudah termasuk.
             </p>
 
             <div className="flex flex-wrap gap-3">
@@ -200,7 +227,7 @@ export default function PaketPage() {
                 className="min-h-12 border-[#3C6A55] bg-transparent px-5 text-sm font-semibold text-[#F4F1E8] hover:bg-white/10 hover:text-white"
               >
                 <a href="#paket">
-                  <span>Lihat Pilihan Paket</span>
+                  <span>Lihat Harga</span>
                   <ArrowRight className="size-4" aria-hidden="true" />
                 </a>
               </Button>
@@ -208,19 +235,22 @@ export default function PaketPage() {
 
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs font-medium text-[#B7C8BF]">
               <span className="inline-flex items-center gap-1.5">
+                <BadgeCheck
+                  className="size-4 text-[#E8C476]"
+                  aria-hidden="true"
+                />
+                Online {tahun} tahun termasuk
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <WifiOff className="size-4 text-[#E8C476]" aria-hidden="true" />
+                Jalan tanpa internet
+              </span>
+              <span className="inline-flex items-center gap-1.5">
                 <ShieldCheck
                   className="size-4 text-[#E8C476]"
                   aria-hidden="true"
                 />
-                Jadwal resmi Kemenag
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Tv className="size-4 text-[#E8C476]" aria-hidden="true" />
-                Offline 36 hari
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <QrCode className="size-4 text-[#E8C476]" aria-hidden="true" />
-                Pairing QR cepat
+                Data milik masjid
               </span>
             </div>
           </div>
@@ -232,11 +262,39 @@ export default function PaketPage() {
       </section>
 
       <main className="mx-auto max-w-6xl space-y-20 px-4 py-16 sm:px-6">
+        {/* Tiga Janji */}
+        <section aria-labelledby="judul-janji" className="space-y-8">
+          <h2 id="judul-janji" className="sr-only">
+            Tiga janji SiMasjid
+          </h2>
+          <div className="grid gap-5 md:grid-cols-3">
+            {TIGA_JANJI.map((j) => {
+              const Icon = j.ikon
+              return (
+                <div
+                  key={j.judul}
+                  className="rounded-2xl border border-border bg-card p-6"
+                >
+                  <div className="inline-flex size-11 items-center justify-center rounded-xl bg-[#C99B45]/15 text-[#825D15]">
+                    <Icon className="size-5" aria-hidden="true" />
+                  </div>
+                  <h3 className="mt-4 font-serif text-xl font-bold">
+                    {j.judul}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    {j.deskripsi}
+                  </p>
+                </div>
+              )
+            })}
+          </div>
+        </section>
+
         {/* Pilihan Paket Utama */}
         <section id="paket" className="scroll-mt-20 space-y-8">
           <div className="mx-auto max-w-2xl space-y-2 text-center">
             <Badge variant="outline" className="border-primary/30 text-primary">
-              Transparan &amp; Fleksibel
+              Sekali Bayar
             </Badge>
             <h2 className="font-serif text-3xl font-bold tracking-tight">
               Pilih Paket Sesuai Kesiapan Masjid
@@ -350,9 +408,9 @@ export default function PaketPage() {
                     Paket Lengkap Termasuk Unit TV (Terima Beres)
                   </CardTitle>
                   <CardDescription className="mt-1">
-                    Belum punya TV? Setiap paket sudah termasuk unit TV baru,
-                    bracket dinding, remote, pre-setting, dan gratis 1 tahun
-                    Cloud Terkelola.
+                    Belum punya TV? Sekali bayar sudah termasuk TV baru, box,
+                    bracket dinding, pemasangan, dan Layanan Online{' '}
+                    {tahun} tahun.
                   </CardDescription>
                 </div>
                 <Badge
@@ -404,6 +462,98 @@ export default function PaketPage() {
           </Card>
         </section>
 
+        {/* Setelah Masa Layanan */}
+        <section
+          id="setelah"
+          className="scroll-mt-20 rounded-2xl border border-border bg-card p-6 sm:p-10"
+        >
+          <div className="max-w-2xl space-y-2">
+            <h2 className="font-serif text-3xl font-bold tracking-tight">
+              Apa yang terjadi setelah {tahun} tahun?
+            </h2>
+            <p className="text-sm text-muted-foreground sm:text-base">
+              Layar tidak akan mati. Inilah yang tetap jalan tanpa membayar apa
+              pun lagi, dan apa yang berhenti bila tidak diperpanjang.
+            </p>
+          </div>
+
+          <div className="mt-8 grid gap-6 md:grid-cols-2">
+            <div className="rounded-xl border border-[#185C3E]/30 bg-[#185C3E]/5 p-5">
+              <h3 className="font-serif text-lg font-bold text-[#185C3E]">
+                Tetap menyala selamanya
+              </h3>
+              <ul className="mt-3 space-y-2.5 text-sm">
+                {SETELAH_MASA_LAYANAN.tetapJalan.map((item) => (
+                  <li key={item} className="flex items-start gap-2.5">
+                    <CheckCircle2
+                      className="mt-0.5 size-4 shrink-0 text-[#185C3E]"
+                      aria-hidden="true"
+                    />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="rounded-xl border border-border bg-background/60 p-5">
+              <h3 className="font-serif text-lg font-bold text-foreground">
+                Berhenti bila tidak diperpanjang
+              </h3>
+              <ul className="mt-3 space-y-2.5 text-sm text-muted-foreground">
+                {SETELAH_MASA_LAYANAN.berhenti.map((item) => (
+                  <li key={item} className="flex items-start gap-2.5">
+                    <PauseCircle
+                      className="mt-0.5 size-4 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-4 border-t border-border pt-4 text-sm leading-relaxed text-foreground">
+                Perpanjangan opsional{' '}
+                <strong className="font-semibold">
+                  {KONFIG_PAKET.hargaPerpanjangan}/tahun
+                </strong>
+                , bisa dibayar dari infak jamaah lewat QRIS di layar. Atau
+                pindahkan ke server sendiri secara gratis, data tetap utuh.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Wakaf Layar */}
+        <section
+          id="wakaf"
+          className="scroll-mt-20 rounded-2xl bg-[#F6EEDC] p-7 sm:p-10"
+        >
+          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
+            <div className="max-w-2xl space-y-2.5">
+              <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-wider text-[#825D15] uppercase">
+                <Gift className="size-4" aria-hidden="true" />
+                <span>Wakaf Layar</span>
+              </div>
+              <h2 className="font-serif text-2xl font-bold text-[#0E231A] sm:text-3xl">
+                Hadiahkan layar untuk masjid kampung halaman
+              </h2>
+              <p className="text-sm leading-relaxed text-[#4A4234] sm:text-base">
+                Pilih paket dan masjid tujuan. Kami setel, kirim, dan pasang,
+                lalu mengirimkan foto pemasangan kepada Anda. Amal jariyah yang
+                dilihat jamaah setiap waktu salat.
+              </p>
+            </div>
+            <Button
+              asChild
+              size="lg"
+              className="min-h-12 shrink-0 bg-[#185C3E] px-6 font-bold text-white hover:bg-[#124830]"
+            >
+              <a href={linkWaWakaf} target="_blank" rel="noopener noreferrer">
+                <MessageCircle className="size-4" aria-hidden="true" />
+                <span>Wakafkan Layar</span>
+              </a>
+            </Button>
+          </div>
+        </section>
+
         {/* Cara Kerja 3 Langkah */}
         <section className="space-y-8">
           <div className="mx-auto max-w-2xl space-y-2 text-center">
@@ -439,11 +589,11 @@ export default function PaketPage() {
         <section id="fitur" className="scroll-mt-20 space-y-8">
           <div className="mx-auto max-w-2xl space-y-2 text-center">
             <h2 className="font-serif text-3xl font-bold tracking-tight">
-              Lebih dari Sekadar Jam Digital TV
+              Bukan Sekadar Jam Azan
             </h2>
             <p className="text-sm text-muted-foreground sm:text-base">
-              Satu sistem yang menyatukan layar informasi jamaah, kendali remote
-              HP, dan administrasi DKM.
+              Layar yang sama juga menjadi buku kas, papan infak, dan jadwal
+              kegiatan masjid.
             </p>
           </div>
 
@@ -476,7 +626,7 @@ export default function PaketPage() {
               SiMasjid vs Jam Digital TV Biasa
             </h2>
             <p className="text-sm text-muted-foreground sm:text-base">
-              Bandingkan apa yang didapatkan DKM untuk jangka panjang.
+              Sama-sama sekali bayar. Bedanya ada pada apa yang dilihat jamaah.
             </p>
           </div>
 

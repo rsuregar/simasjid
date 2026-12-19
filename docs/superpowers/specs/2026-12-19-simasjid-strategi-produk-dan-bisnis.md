@@ -282,7 +282,56 @@ AGPL tidak dipilih karena tidak melarang pesaing menjual box, hanya mewajibkan k
 
 ### 11.6 Keputusan yang masih terbuka
 
-1. Model distribusi: perangkat lokal (11.2) vs cloud multi-pelanggan vs keduanya.
+1. ~~Model distribusi~~ → diputuskan: server lokal di masjid (§12).
 2. ~~Lisensi edisi berbayar~~ → diputuskan: Open Core, inti MIT (11.4).
-3. Perangkat keras acuan: Raspberry Pi, mini-PC x86, atau STB Android.
-4. Nasib perubahan `/paket` (§10): disesuaikan setelah butir 1–2 diputuskan.
+3. ~~Perangkat keras acuan~~ → diputuskan: mini-PC Intel N100 (§12.2).
+4. ~~Nasib `/paket`~~ → ditulis ulang mengikuti §12.4.
+
+---
+
+## 12. Keputusan: Model "Server Masjid Lokal" (19 Des 2026)
+
+> **Status:** diputuskan tim atas mandat pemilik ("serahkan ke tim"). Menggantikan model "Layanan Online 3 tahun" di §10.3–10.5. Harga di §12.3 adalah **draf**; cek ulang HPP sebelum halaman terbit.
+
+### 12.1 Model
+
+Setiap masjid berbayar menjalankan **server SiMasjid di masjid itu sendiri** (mini-PC atau PC sekretariat), memakai SiMasjid Desktop (Tauri + Next.js standalone + PGlite). TV tambahan dan HP pengurus terhubung lewat Wi-Fi masjid.
+
+- **Tidak ada biaya server pusat**, sehingga "bayar sekali" benar-benar tanpa langganan. Ini menjawab psikologi DKM (§10.1) tanpa janji layanan online yang belum siap (§11.1).
+- Sama dengan pola zamzamtv/Jasma (perangkat lokal), tetapi isinya manajemen DKM penuh, bukan hanya jam azan.
+- Cloud multi-pelanggan **ditunda** sampai jumlah pelanggan membenarkan investasinya.
+
+### 12.2 Perangkat acuan: mini-PC Intel N100
+
+| Kandidat | Harga pasar (Des 2026, marketplace) | Kerja tambahan | Keputusan |
+| --- | --- | --- | --- |
+| **Mini-PC Intel N100 8GB/256GB** | ±Rp2,1–3 juta | Tidak ada: Desktop Windows/Linux x86 sudah dirilis | **Dipilih** |
+| Raspberry Pi 5 4GB (kit lengkap) | ±Rp2,3–2,5 juta (harga naik 2026) | Port headless ARM64, image kiosk | Ditolak: harga setara, kerja lebih banyak |
+| STB Android | ±Rp0,3–1 juta | Server tidak bisa berjalan di STB | Hanya sebagai **layar tambahan** (APK TV via LAN) |
+
+### 12.3 Lini paket (draf harga)
+
+| Paket | Isi | Harga | Coret |
+| --- | --- | --- | --- |
+| **Gratis (Self-Host)** | Kode MIT: Docker/VPS/Vercel atau SiMasjid Desktop dipasang sendiri | Rp0 | — |
+| **Desktop Pro** | Dipasang & disetel tim di PC/laptop masjid yang sudah ada, bantuan jarak jauh, update resmi | Rp990.000 | Rp1.490.000 |
+| **Box Server Masjid** *(unggulan)* | Mini-PC N100 + SiMasjid terpasang, colok HDMI ke TV, garansi perangkat 1 tahun | Rp3.490.000 | Rp4.290.000 |
+| **Layar Tambahan** | STB Android + APK TV, tersambung ke Box lewat Wi-Fi masjid | Rp690.000/layar | — |
+| **Paket TV Lengkap** 32" / 43" / 55" | Box + TV baru + bracket + pemasangan | Rp5.990.000 / Rp7.490.000 / Rp10.490.000 | Rp6.990.000 / Rp8.790.000 / Rp12.290.000 |
+
+Perpanjangan tahunan **dihapus**. Akses dari luar Wi-Fi masjid (tunnel) direncanakan sebagai add-on tahunan opsional, **belum dijual** sampai fiturnya ada.
+
+### 12.4 Perubahan `/paket`
+
+- Hero tetap "Bayar Sekali". Janji: tanpa biaya bulanan, layar tetap jalan tanpa internet, data tersimpan di masjid.
+- Bagian "Setelah 3 tahun" diganti **"Kenapa tidak ada biaya bulanan?"**: server ada di masjid, jadi tidak ada sewa server.
+- Tidak menjanjikan fitur yang belum ada (akses jarak jauh, aktivasi lisensi): disebut "segera hadir" atau tidak disebut.
+- Wakaf Layar tetap.
+
+### 12.5 Backlog teknis sebelum Box dijual
+
+1. **Mode kiosk satu layar:** Desktop saat ini membuka `/tv` fullscreen hanya di monitor ke-2. Box N100 hanya tersambung ke TV, jadi perlu opsi fullscreen di monitor utama + auto-start saat listrik nyala (BIOS "power on AC loss").
+2. **Image siap pakai:** OS (Windows 11 atau Linux) + SiMasjid terpasang + auto-login, didokumentasikan sebagai SOP perakitan.
+3. **Uji 72 jam nonstop** di N100: RAM, suhu, pemulihan setelah listrik padam.
+4. **Repo Pro privat** (§11.4) + aktivasi lisensi: setelah penjualan pertama, bukan prasyarat.
+5. **Akses jarak jauh** (tunnel) sebagai add-on: setelah butir 1–3.
