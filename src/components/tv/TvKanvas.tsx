@@ -70,13 +70,23 @@ export function TvKanvas({
   const [dx, dy] = POSISI_GESER[indeksGeser]
 
   return (
-    <div className="fixed inset-0 bg-black flex items-center justify-center overflow-hidden cursor-none">
+    <div
+      className={
+        isFotoTema && fotoLatarUrl
+          ? 'fixed inset-0 bg-black flex items-center justify-center overflow-hidden cursor-none'
+          : 'fixed inset-0 bg-tv-bg flex items-center justify-center overflow-hidden cursor-none'
+      }
+      style={varsTema(tema)}
+    >
       <div
         data-testid="tv-kanvas"
-        className="relative w-480 h-270 shrink-0 overflow-hidden bg-tv-bg text-tv-text font-tv tabular-nums origin-center"
+        className="relative w-480 h-270 shrink-0 overflow-hidden bg-tv-bg text-tv-text font-tv tabular-nums"
         style={{
           ...varsTema(tema),
-          transform: `translate(${dx}px, ${dy}px) scale(${skala})`,
+          // Gunakan CSS `zoom` agar WebView/Chromium merasterisasi font & SVG langsung
+          // di resolusi fisik akhir (tajam di TV 720p/1080p) ketimbang downscale tekstur.
+          zoom: skala,
+          ...(dx || dy ? { transform: `translate(${dx}px, ${dy}px)` } : {}),
         }}
       >
         {isFotoTema && fotoLatarUrl ? (
