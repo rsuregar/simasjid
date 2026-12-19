@@ -372,7 +372,7 @@ Isi paket ditampilkan di halaman: Box Server Masjid dengan SiMasjid terpasang, T
 | Paket | Isi | Harga | Coret |
 | --- | --- | --- | --- |
 | Layar (Aplikasi) | Untuk Android/Google TV yang sudah ada | Rp490.000 | Rp990.000 |
-| Layar + Stick | Stick Android terpasang & disetel | Rp990.000 | Rp1.490.000 |
+| Layar + Stick | Stick Android terpasang & disetel | ~~Rp990.000~~ Rp1.190.000 (§13.5) | Rp1.690.000 |
 
 - **Fitur:** jadwal salat Kemenag dihitung di perangkat (tanpa internet, tanpa batas cache), hitung mundur azan/iqamah, mode Jumat & Ramadan/imsakiyah, pengumuman, teks berjalan, agenda & kajian, petugas Jumat, poster, murottal, semua tema, diatur dari HP lewat Wi-Fi masjid.
 - **Tidak termasuk:** kas, infak/QRIS dengan progres donasi, ZISWAF, inventaris, booking ruangan, multi-masjid.
@@ -389,3 +389,24 @@ Isi paket ditampilkan di halaman: Box Server Masjid dengan SiMasjid terpasang, T
 5. Mode beralih: stick mandiri → layar yang tersambung ke Box Server.
 
 **Urutan:** Mode Box (§12.5) → Mode Mandiri → uji akurasi jadwal → buka penjualan paket Layar.
+
+### 13.5 Pembanding Jasma Digital & penyesuaian (19 Des 2026, disetujui pemilik)
+
+Sumber: jasmadigital.com/harga (halaman bertanggal 16 Agustus 2018, harga bisa sudah berubah). Semua sekali bayar, tanpa langganan.
+
+| Paket Jasma | Harga | Catatan |
+| --- | --- | --- |
+| Standart (perangkat mini + software) | Rp2.500.000 | Jadwal dari koordinat GPS, kalender Masehi/Hijriah, hitung mundur azan/iqamah, teks berjalan, 2 tata letak |
+| PRO (perangkat + software) | Rp2.900.000 | + pengumuman terjadwal & info layar penuh |
+| Software Standart / PRO saja | Rp1.500.000 / Rp1.900.000 | Dikirim di kartu MMC 16GB |
+
+- Diatur dari HP Android **langsung ke perangkat, tanpa internet dan tanpa Wi-Fi**.
+- Tidak ada kas/keuangan. Garansi perangkat **1 bulan**, software 1 tahun. Diskon reseller 5–15%.
+
+**Keputusan:**
+
+1. **Layar + Stick naik ke Rp1.190.000** (coret Rp1.690.000). Masih jauh di bawah Jasma (Rp2,5 jt), sedikit di atas stick zamzamtv (Rp1,1 jt), dengan fitur lebih banyak. Layar (aplikasi) tetap Rp490.000 sebagai pancingan.
+2. **Box Server Rp3,49 jt kini wajar**: hanya ±Rp0,6 jt di atas Jasma PRO, tetapi termasuk kas, infak, QRIS, Remote HP dan garansi 1 tahun.
+3. **Garansi perangkat 1 tahun ditonjolkan** di `/paket` (baris hero & tabel perbandingan "umumnya 1 bulan"), tanpa menyebut nama pesaing.
+4. **Backlog Mode Mandiri butir 6 — mode hotspot:** stick/TV membuat hotspot sendiri sehingga HP pengurus bisa mengatur tanpa Wi-Fi masjid (banyak mushola tak punya Wi-Fi). Di `/paket` disebut "sedang disiapkan".
+5. Pertimbangkan program reseller/mitra (diskon 5–15%) setelah penjualan pertama.
