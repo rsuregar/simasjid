@@ -38,8 +38,8 @@ describe('hitungJadwal Kota Makassar, Desember 2026', () => {
   const selisihMaks = (w: NamaWaktu) =>
     Math.max(...hasil.map(({ b, h }) => Math.abs(menit(h[w]) - menit(b[w]))))
 
-  it.each(WAKTU)('%s berselisih ≤ 2 menit dari Kemenag', (w) => {
-    expect(selisihMaks(w)).toBeLessThanOrEqual(2)
+  it.each(WAKTU)('%s berselisih ≤ 1 menit dari Kemenag', (w) => {
+    expect(selisihMaks(w)).toBeLessThanOrEqual(1)
   })
 
   it('imsak = subuh − 10 menit', () => {
