@@ -12,7 +12,6 @@ import {
   HandHeart,
   MessageCircle,
   Package,
-  PauseCircle,
   QrCode,
   ShieldCheck,
   Smartphone,
@@ -21,13 +20,14 @@ import {
 } from 'lucide-react'
 import { LogoSiMasjid } from '#/components/LogoSiMasjid'
 import {
+  ALASAN_TANPA_BIAYA_BULANAN,
   BARIS_PERBANDINGAN,
   buatTautanWa,
   DAFTAR_FAQ,
   DAFTAR_PAKET,
   KONFIG_PAKET,
+  LAYAR_TAMBAHAN,
   PAKET_UNIT_TV,
-  SETELAH_MASA_LAYANAN,
 } from '#/lib/paket/config'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -44,7 +44,7 @@ import { PratinjauTvInteraktif } from './PratinjauTvInteraktif'
 export const metadata: Metadata = {
   title: `${KONFIG_PAKET.brand} · Bayar Sekali, Layar Masjid Menyala Selamanya`,
   description:
-    'Layar jadwal salat dan amanah masjid: kas, infak, dan QRIS tampil untuk jamaah. Sekali bayar, sudah termasuk layanan online 3 tahun, tanpa biaya bulanan. Gratis open source untuk dipasang sendiri.',
+    'Layar jadwal salat dan amanah masjid: kas, infak, dan QRIS tampil untuk jamaah. Sekali bayar, server ada di masjid sendiri, tanpa biaya bulanan. Gratis open source untuk dipasang sendiri.',
 }
 
 const TIGA_JANJI = [
@@ -52,19 +52,19 @@ const TIGA_JANJI = [
     ikon: BadgeCheck,
     judul: 'Tanpa biaya bulanan',
     deskripsi:
-      'Bayar sekali, layar milik masjid. Layanan online 3 tahun sudah termasuk, dan layar tetap menyala walau tidak diperpanjang.',
+      'Bayar sekali, layar milik masjid. Tidak ada tagihan bulanan maupun tahunan.',
   },
   {
     ikon: HandHeart,
     judul: 'Jamaah percaya',
     deskripsi:
-      'Saldo kas, infak Jumat, dan progres donasi tampil langsung dari buku kas, lengkap dengan QRIS. Laporan siap dicetak untuk mading.',
+      'Saldo kas, infak Jumat, dan progres donasi tampil langsung dari buku kas, lengkap dengan QRIS. Data tersimpan di perangkat masjid sendiri.',
   },
   {
     ikon: Smartphone,
     judul: 'Pengurus tenang',
     deskripsi:
-      'Diatur dari HP, tetap jalan saat internet mati, dan ada orang yang menjawab WhatsApp Anda bila butuh bantuan.',
+      'Layar tetap jalan tanpa internet, diatur dari HP lewat Wi-Fi masjid, dan ada orang yang menjawab WhatsApp Anda bila butuh bantuan.',
   },
 ] as const
 
@@ -112,19 +112,19 @@ const LANGKAH_PASANG = [
     nomor: '01',
     judul: 'Pilih Paket',
     deskripsi:
-      'Pasang sendiri gratis, pakai TV yang sudah ada, Box Siap Colok, atau paket lengkap dengan TV.',
+      'Pasang sendiri gratis, Desktop Pro untuk PC yang sudah ada, Box Server, atau paket TV lengkap.',
   },
   {
     nomor: '02',
     judul: 'Kami Setel Data Masjid',
     deskripsi:
-      'Nama masjid, kota jadwal Kemenag, tema, dan aplikasi TV sudah terpasang sebelum dikirim.',
+      'Nama masjid, kota jadwal Kemenag, dan tema sudah disetel sebelum dikirim atau dipasang.',
   },
   {
     nomor: '03',
     judul: 'Colok & Langsung Jalan',
     deskripsi:
-      'Sambungkan listrik dan Wi-Fi, lalu atur layar dan laporan kas dari HP pengurus.',
+      'Sambungkan listrik, HDMI, dan Wi-Fi masjid, lalu atur layar dan laporan kas dari HP pengurus.',
   },
 ] as const
 
@@ -138,7 +138,6 @@ export default function PaketPage() {
   const linkWaWakaf = buatTautanWa(
     'Assalamu’alaikum, saya ingin *mewakafkan layar SiMasjid* untuk sebuah masjid. Mohon info paket dan caranya.',
   )
-  const tahun = KONFIG_PAKET.masaLayananTahun
 
   return (
     <div className="min-h-screen w-full overflow-x-clip bg-background text-foreground">
@@ -164,8 +163,8 @@ export default function PaketPage() {
             <a href="#paket" className="hover:text-[#E8C476]">
               Paket
             </a>
-            <a href="#setelah" className="hover:text-[#E8C476]">
-              Setelah {tahun} Tahun
+            <a href="#kenapa" className="hover:text-[#E8C476]">
+              Tanpa Biaya Bulanan
             </a>
             <a href="#wakaf" className="hover:text-[#E8C476]">
               Wakaf Layar
@@ -205,8 +204,8 @@ export default function PaketPage() {
               <strong className="font-semibold text-white">
                 kas masjid yang bisa dilihat jamaah
               </strong>{' '}
-              dalam satu layar. Kami setel, kirim, dan dampingi. Layanan online{' '}
-              {tahun} tahun sudah termasuk.
+              dalam satu layar. Servernya ada di masjid Anda sendiri. Kami
+              setel, pasang, dan dampingi.
             </p>
 
             <div className="flex flex-wrap gap-3">
@@ -239,7 +238,7 @@ export default function PaketPage() {
                   className="size-4 text-[#E8C476]"
                   aria-hidden="true"
                 />
-                Online {tahun} tahun termasuk
+                Server di masjid sendiri
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <WifiOff className="size-4 text-[#E8C476]" aria-hidden="true" />
@@ -405,12 +404,11 @@ export default function PaketPage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <CardTitle className="font-serif text-xl font-bold">
-                    Paket Lengkap Termasuk Unit TV (Terima Beres)
+                    Paket TV Lengkap (Terima Beres)
                   </CardTitle>
                   <CardDescription className="mt-1">
-                    Belum punya TV? Sekali bayar sudah termasuk TV baru, box,
-                    bracket dinding, pemasangan, dan Layanan Online{' '}
-                    {tahun} tahun.
+                    Belum punya TV? Sekali bayar sudah termasuk Box Server, TV
+                    baru, bracket dinding, dan pemasangan.
                   </CardDescription>
                 </div>
                 <Badge
@@ -460,64 +458,71 @@ export default function PaketPage() {
               ))}
             </CardContent>
           </Card>
+
+          {/* Layar Tambahan */}
+          <div className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-card p-5 sm:flex-row sm:items-center">
+            <div>
+              <div className="flex flex-wrap items-baseline gap-x-2">
+                <h3 className="font-serif text-lg font-bold">
+                  {LAYAR_TAMBAHAN.nama}
+                </h3>
+                <span className="font-serif text-lg font-bold text-primary tabular-nums">
+                  {LAYAR_TAMBAHAN.harga}
+                </span>
+                <span className="text-sm text-muted-foreground">
+                  {LAYAR_TAMBAHAN.satuan}
+                </span>
+              </div>
+              <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+                {LAYAR_TAMBAHAN.deskripsi}
+              </p>
+            </div>
+            <Button asChild variant="outline" className="min-h-10 shrink-0">
+              <a
+                href={LAYAR_TAMBAHAN.hrefCta}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <MessageCircle className="size-4" aria-hidden="true" />
+                <span>{LAYAR_TAMBAHAN.teksCta}</span>
+              </a>
+            </Button>
+          </div>
         </section>
 
-        {/* Setelah Masa Layanan */}
+        {/* Kenapa Tanpa Biaya Bulanan */}
         <section
-          id="setelah"
+          id="kenapa"
           className="scroll-mt-20 rounded-2xl border border-border bg-card p-6 sm:p-10"
         >
           <div className="max-w-2xl space-y-2">
             <h2 className="font-serif text-3xl font-bold tracking-tight">
-              Apa yang terjadi setelah {tahun} tahun?
+              Kenapa tidak ada biaya bulanan?
             </h2>
             <p className="text-sm text-muted-foreground sm:text-base">
-              Layar tidak akan mati. Inilah yang tetap jalan tanpa membayar apa
-              pun lagi, dan apa yang berhenti bila tidak diperpanjang.
+              Karena SiMasjid berjalan di masjid Anda sendiri, bukan di server
+              sewaan yang harus dibayar terus-menerus.
             </p>
           </div>
 
-          <div className="mt-8 grid gap-6 md:grid-cols-2">
-            <div className="rounded-xl border border-[#185C3E]/30 bg-[#185C3E]/5 p-5">
-              <h3 className="font-serif text-lg font-bold text-[#185C3E]">
-                Tetap menyala selamanya
-              </h3>
-              <ul className="mt-3 space-y-2.5 text-sm">
-                {SETELAH_MASA_LAYANAN.tetapJalan.map((item) => (
-                  <li key={item} className="flex items-start gap-2.5">
-                    <CheckCircle2
-                      className="mt-0.5 size-4 shrink-0 text-[#185C3E]"
-                      aria-hidden="true"
-                    />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="rounded-xl border border-border bg-background/60 p-5">
-              <h3 className="font-serif text-lg font-bold text-foreground">
-                Berhenti bila tidak diperpanjang
-              </h3>
-              <ul className="mt-3 space-y-2.5 text-sm text-muted-foreground">
-                {SETELAH_MASA_LAYANAN.berhenti.map((item) => (
-                  <li key={item} className="flex items-start gap-2.5">
-                    <PauseCircle
-                      className="mt-0.5 size-4 shrink-0"
-                      aria-hidden="true"
-                    />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-4 border-t border-border pt-4 text-sm leading-relaxed text-foreground">
-                Perpanjangan opsional{' '}
-                <strong className="font-semibold">
-                  {KONFIG_PAKET.hargaPerpanjangan}/tahun
-                </strong>
-                , bisa dibayar dari infak jamaah lewat QRIS di layar. Atau
-                pindahkan ke server sendiri secara gratis, data tetap utuh.
-              </p>
-            </div>
+          <div className="mt-8 grid gap-4 md:grid-cols-2">
+            {ALASAN_TANPA_BIAYA_BULANAN.map((alasan) => (
+              <div
+                key={alasan.judul}
+                className="rounded-xl border border-[#185C3E]/30 bg-[#185C3E]/5 p-5"
+              >
+                <h3 className="flex items-start gap-2.5 font-serif text-lg font-bold text-[#185C3E]">
+                  <CheckCircle2
+                    className="mt-1 size-4 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>{alasan.judul}</span>
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-foreground">
+                  {alasan.deskripsi}
+                </p>
+              </div>
+            ))}
           </div>
         </section>
 

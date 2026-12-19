@@ -1,8 +1,8 @@
 /**
  * Konfigurasi terpusat halaman landing `/paket` SiMasjid.
  * Ubah nama brand, nomor WhatsApp, harga, dan isi paket di satu berkas ini.
- * Model harga: sekali bayar, sudah termasuk Layanan Online 3 tahun
- * (lihat docs/superpowers/specs/2026-12-19-simasjid-strategi-produk-dan-bisnis.md §10).
+ * Model: "Server Masjid Lokal", sekali bayar, server berjalan di masjid sendiri
+ * (lihat docs/superpowers/specs/2026-12-19-simasjid-strategi-produk-dan-bisnis.md §12).
  */
 
 export const KONFIG_PAKET = {
@@ -12,8 +12,6 @@ export const KONFIG_PAKET = {
   whatsappE164: '6285342116212',
   repoGithub: 'https://github.com/rsuregar/simasjid',
   urlRilisApk: 'https://github.com/rsuregar/simasjid/releases',
-  masaLayananTahun: 3,
-  hargaPerpanjangan: 'Rp299.000',
   catatanPromo:
     'Harga Promo Perintis untuk 20 masjid pertama. Sekali bayar, tanpa biaya bulanan.',
 } as const
@@ -40,17 +38,17 @@ export type PaketUtama = {
 
 export const DAFTAR_PAKET: ReadonlyArray<PaketUtama> = [
   {
-    id: 'self-host',
-    nama: 'Open Source / Self-Host',
+    id: 'gratis',
+    nama: 'Gratis (Self-Host)',
     subjudul: 'Untuk masjid yang punya tim IT sendiri',
     badge: 'MIT · Gratis',
     harga: 'Rp0',
     satuan: 'selamanya',
-    catatanHarga: 'Bebas pakai, ubah, dan kelola di server sendiri.',
+    catatanHarga: 'Bebas pakai, ubah, dan kelola sendiri.',
     fitur: [
-      'Seluruh fitur layar TV, Remote HP & Admin DKM',
+      'Kode sumber MIT, seluruh fitur layar TV, Remote HP & Admin DKM',
+      'Dipasang sendiri lewat Docker, VPS, Vercel, atau SiMasjid Desktop',
       'APK Android TV & Remote resmi',
-      'Panduan pasang VPS, Docker & Desktop',
       'Tanpa iklan di layar salat',
     ],
     teksCta: 'Buka di GitHub',
@@ -58,47 +56,59 @@ export const DAFTAR_PAKET: ReadonlyArray<PaketUtama> = [
     eksternal: true,
   },
   {
-    id: 'aplikasi',
-    nama: 'Aplikasi untuk TV yang Sudah Ada',
-    subjudul: 'Sudah punya Android TV / Google TV',
+    id: 'desktop-pro',
+    nama: 'Desktop Pro',
+    subjudul: 'Sudah punya PC/laptop di masjid',
     harga: 'Rp990.000',
     hargaCoret: 'Rp1.490.000',
     satuan: 'sekali bayar',
-    catatanHarga: 'Sudah termasuk Layanan Online 3 tahun.',
+    catatanHarga: 'Tanpa biaya bulanan, tanpa sewa server.',
     fitur: [
-      'Kami setel nama masjid, kota & jadwal Kemenag',
-      'Layanan Online 3 tahun: hosting, backup, update',
-      'Kelola layar & kas dari HP pengurus',
-      'Dukungan langsung via WhatsApp',
+      'Dipasang & disetel tim di PC/laptop masjid yang sudah ada',
+      'Nama masjid, kota & jadwal Kemenag kami setel',
+      'Bantuan jarak jauh lewat WhatsApp',
+      'Update resmi aplikasi',
     ],
-    teksCta: 'Pesan Aplikasi',
+    teksCta: 'Pesan Desktop Pro',
     hrefCta: buatTautanWa(
-      'Assalamu’alaikum, saya ingin memesan *Aplikasi SiMasjid untuk TV yang sudah ada* (Rp990.000 sekali bayar).',
+      'Assalamu’alaikum, saya ingin memesan *SiMasjid Desktop Pro* (Rp990.000 sekali bayar).',
     ),
   },
   {
-    id: 'stb',
-    nama: 'Box Siap Colok',
-    subjudul: 'Sudah punya TV biasa (ada port HDMI)',
+    id: 'box-server',
+    nama: 'Box Server Masjid',
+    subjudul: 'Terima beres, tinggal colok ke TV',
     badge: 'Paling Diminati',
     unggulan: true,
-    harga: 'Rp1.490.000',
-    hargaCoret: 'Rp1.990.000',
+    harga: 'Rp3.490.000',
+    hargaCoret: 'Rp4.290.000',
     satuan: 'sekali bayar',
-    catatanHarga: 'Termasuk Layanan Online 3 tahun & garansi unit 1 tahun.',
+    catatanHarga: 'Termasuk garansi perangkat 1 tahun.',
     fitur: [
-      'Android TV Box lolos uji nyala 72 jam',
-      'Aplikasi terpasang, menyala sendiri saat listrik masuk',
+      'Mini-PC Intel N100 dengan SiMasjid sudah terpasang',
+      'Colok HDMI ke TV, menyala sendiri saat listrik masuk',
       'Data masjid sudah disetel sebelum dikirim',
       'Tetap jalan saat internet mati',
-      'Remote dari HP pengurus',
+      'Garansi perangkat 1 tahun & update resmi',
     ],
-    teksCta: 'Pesan Box Siap Colok',
+    teksCta: 'Pesan Box Server',
     hrefCta: buatTautanWa(
-      'Assalamu’alaikum, saya ingin memesan *Box Siap Colok SiMasjid* (Rp1.490.000 sekali bayar).',
+      'Assalamu’alaikum, saya ingin memesan *Box Server Masjid SiMasjid* (Rp3.490.000 sekali bayar).',
     ),
   },
 ]
+
+export const LAYAR_TAMBAHAN = {
+  nama: 'Layar Tambahan',
+  harga: 'Rp690.000',
+  satuan: 'per layar',
+  deskripsi:
+    'STB Android dengan aplikasi TV, tersambung ke Box Server lewat Wi-Fi masjid. Untuk serambi, aula, atau ruang wudu.',
+  teksCta: 'Pesan Layar Tambahan',
+  hrefCta: buatTautanWa(
+    'Assalamu’alaikum, saya ingin memesan *Layar Tambahan SiMasjid* (Rp690.000 per layar).',
+  ),
+} as const
 
 export const PAKET_UNIT_TV: ReadonlyArray<{
   ukuran: string
@@ -110,47 +120,55 @@ export const PAKET_UNIT_TV: ReadonlyArray<{
   {
     ukuran: 'TV 32 Inci',
     rekomendasi: 'Mushola & ruang salat jarak 3–6 m',
-    harga: 'Rp3.990.000',
-    hargaCoret: 'Rp4.790.000',
+    harga: 'Rp5.990.000',
+    hargaCoret: 'Rp6.990.000',
     pesanWa:
-      'Assalamu’alaikum, saya ingin memesan *Paket Lengkap SiMasjid TV 32 Inci* (Rp3.990.000 sekali bayar).',
+      'Assalamu’alaikum, saya ingin memesan *Paket TV Lengkap SiMasjid 32 Inci* (Rp5.990.000 sekali bayar).',
   },
   {
     ukuran: 'TV 43 Inci',
     rekomendasi: 'Masjid lingkungan, jarak 5–10 m',
-    harga: 'Rp5.490.000',
-    hargaCoret: 'Rp6.390.000',
+    harga: 'Rp7.490.000',
+    hargaCoret: 'Rp8.790.000',
     pesanWa:
-      'Assalamu’alaikum, saya ingin memesan *Paket Lengkap SiMasjid TV 43 Inci* (Rp5.490.000 sekali bayar).',
+      'Assalamu’alaikum, saya ingin memesan *Paket TV Lengkap SiMasjid 43 Inci* (Rp7.490.000 sekali bayar).',
   },
   {
     ukuran: 'TV 55 Inci',
     rekomendasi: 'Masjid jami & aula besar, 8–15 m',
-    harga: 'Rp8.990.000',
-    hargaCoret: 'Rp10.690.000',
+    harga: 'Rp10.490.000',
+    hargaCoret: 'Rp12.290.000',
     pesanWa:
-      'Assalamu’alaikum, saya ingin memesan *Paket Lengkap SiMasjid TV 55 Inci* (Rp8.990.000 sekali bayar).',
+      'Assalamu’alaikum, saya ingin memesan *Paket TV Lengkap SiMasjid 55 Inci* (Rp10.490.000 sekali bayar).',
   },
 ]
 
-/** Jawaban jujur atas ketakutan utama DKM: "kalau tidak bayar lagi, layarnya mati?" */
-export const SETELAH_MASA_LAYANAN: {
-  tetapJalan: readonly string[]
-  berhenti: readonly string[]
-} = {
-  tetapJalan: [
-    'Jadwal salat & hitung mundur azan/iqamah',
-    'Mode Jumat & Ramadan otomatis',
-    'Tema, poster & teks berjalan terakhir',
-    'Murottal yang sudah tersimpan di TV',
-    'Remote dari HP lewat Wi-Fi masjid',
-  ],
-  berhenti: [
-    'Mengubah konten dari luar masjid',
-    'Kas & laporan online untuk jamaah',
-    'Backup otomatis & update fitur',
-  ],
-}
+/** Jawaban atas pertanyaan DKM: "kenapa tidak ada biaya bulanan?" */
+export const ALASAN_TANPA_BIAYA_BULANAN: ReadonlyArray<{
+  judul: string
+  deskripsi: string
+}> = [
+  {
+    judul: 'Server ada di masjid Anda',
+    deskripsi:
+      'SiMasjid berjalan di mini-PC atau PC sekretariat masjid sendiri, jadi tidak ada server sewaan yang harus dibayar tiap bulan.',
+  },
+  {
+    judul: 'Layar tetap jalan tanpa internet',
+    deskripsi:
+      'Jadwal salat, hitung mundur azan/iqamah, serta mode Jumat & Ramadan dihitung langsung di perangkat masjid.',
+  },
+  {
+    judul: 'Data tersimpan di masjid',
+    deskripsi:
+      'Kas, infak, dan data pengurus ada di perangkat milik masjid, bukan di server vendor, dan bisa diekspor kapan saja.',
+  },
+  {
+    judul: 'Update aplikasi tetap dikirim',
+    deskripsi:
+      'Pembaruan resmi SiMasjid tetap bisa Anda pasang tanpa langganan.',
+  },
+]
 
 export const BARIS_PERBANDINGAN: ReadonlyArray<{
   fitur: string
@@ -159,17 +177,17 @@ export const BARIS_PERBANDINGAN: ReadonlyArray<{
 }> = [
   {
     fitur: 'Cara bayar',
-    simasjid: 'Sekali bayar, online 3 tahun termasuk',
+    simasjid: 'Sekali bayar, tanpa biaya bulanan',
     biasa: 'Sekali bayar',
   },
   {
-    fitur: 'Kalau tidak bayar lagi',
-    simasjid: 'Layar tetap menyala',
-    biasa: 'Layar tetap menyala',
+    fitur: 'Tempat data & server',
+    simasjid: 'Di masjid sendiri, milik masjid',
+    biasa: 'Hanya di perangkat, tanpa pembukuan',
   },
   {
     fitur: 'Jadwal Kemenag, hitung mundur azan, iqamah & Ramadan',
-    simasjid: 'Otomatis',
+    simasjid: 'Otomatis, tetap jalan tanpa internet',
     biasa: 'Tersedia',
   },
   {
@@ -183,12 +201,12 @@ export const BARIS_PERBANDINGAN: ReadonlyArray<{
     biasa: 'Umumnya gambar statis',
   },
   {
-    fitur: 'Diatur dari HP pengurus, juga saat internet mati',
+    fitur: 'Diatur dari HP pengurus',
     simasjid: 'Aplikasi Android + web, lewat Wi-Fi masjid',
     biasa: 'Terbatas',
   },
   {
-    fitur: 'Data milik masjid, bisa dibawa pindah',
+    fitur: 'Data bisa dibawa pindah',
     simasjid: 'Open source, ekspor kapan saja',
     biasa: 'Tertutup',
   },
@@ -198,17 +216,27 @@ export const DAFTAR_FAQ: ReadonlyArray<{ tanya: string; jawab: string }> = [
   {
     tanya: 'Benar tidak ada biaya bulanan?',
     jawab:
-      'Benar. Semua paket dibayar sekali dan sudah termasuk Layanan Online 3 tahun (hosting, backup, update, dukungan WhatsApp). Tidak ada tagihan bulanan.',
+      'Benar. Semua paket dibayar sekali. SiMasjid berjalan di perangkat masjid sendiri, jadi tidak ada sewa server yang harus Anda tanggung tiap bulan.',
   },
   {
-    tanya: 'Setelah 3 tahun, apakah layar mati?',
+    tanya: 'Apa bedanya Desktop Pro dan Box Server?',
     jawab:
-      'Tidak. Jadwal salat, hitung mundur azan dan iqamah, mode Jumat & Ramadan, serta konten terakhir tetap tampil. Bila ingin tetap mengelola dari luar masjid dan menampilkan kas online, perpanjangan opsional Rp299.000/tahun. Biaya ini bisa dibayar dari infak jamaah lewat QRIS di layar, atau Anda pindahkan ke server sendiri secara gratis dengan data utuh.',
+      'Desktop Pro dipasang di PC atau laptop yang sudah ada di masjid. Box Server adalah mini-PC yang sudah terpasang SiMasjid: tinggal colok HDMI ke TV dan listrik, lalu menyala sendiri, lengkap dengan garansi perangkat 1 tahun.',
   },
   {
     tanya: 'Bagaimana jika internet masjid mati?',
     jawab:
-      'Layar tetap berjalan menampilkan jadwal salat, jam, dan hitung mundur dari data yang tersimpan di TV. Bila HP pengurus dan TV masih satu Wi-Fi, murottal dan volume tetap bisa diatur.',
+      'Layar tetap berjalan menampilkan jadwal salat, jam, dan hitung mundur. Selama HP pengurus dan perangkat masjid satu Wi-Fi, murottal dan layar tetap bisa diatur.',
+  },
+  {
+    tanya: 'Bisakah dikelola dari luar masjid?',
+    jawab:
+      'Saat ini pengelolaan lewat Wi-Fi masjid. Akses dari luar masjid sedang kami siapkan sebagai tambahan opsional, segera hadir.',
+  },
+  {
+    tanya: 'Bagaimana kalau masjid punya lebih dari satu TV?',
+    jawab:
+      'Tambahkan Layar Tambahan Rp690.000 per layar. Layar itu tersambung ke Box Server lewat Wi-Fi masjid dan menampilkan isi yang sama.',
   },
   {
     tanya: 'Bisakah donatur membelikan untuk masjid lain?',
@@ -224,10 +252,5 @@ export const DAFTAR_FAQ: ReadonlyArray<{ tanya: string; jawab: string }> = [
     tanya: 'Kenapa ada versi gratis?',
     jawab:
       'SiMasjid open source (lisensi MIT) agar data dan sistem tetap milik masjid, tidak terkunci pada satu penjual. Masjid dengan tim IT boleh memasang sendiri gratis; paket berbayar untuk yang ingin terima beres dan didampingi.',
-  },
-  {
-    tanya: 'Cocok untuk yayasan atau beberapa masjid?',
-    jawab:
-      'Cocok. Satu sistem bisa mengelola banyak masjid dan mushola sekaligus. Hubungi kami via WhatsApp untuk paket yayasan.',
   },
 ]
