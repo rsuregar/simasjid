@@ -8,17 +8,23 @@ afterEach(() => {
 })
 
 describe('Halaman /paket', () => {
-  it('menampilkan paket open source, cloud, STB, bundel TV, dan tautan WA resmi', () => {
+  it('menampilkan paket server masjid lokal, bundel TV, dan tautan WA resmi', () => {
     render(<PaketPage />)
 
     expect(
       screen.getByRole('heading', {
-        name: /Ubah TV Masjid Jadi Pusat Informasi/i,
+        name: /Bayar Sekali, Layar Masjid Menyala Selamanya/i,
       }),
     ).toBeDefined()
-    expect(screen.getByText('Open Source / Self-Host')).toBeDefined()
-    expect(screen.getByText('Cloud Terkelola')).toBeDefined()
-    expect(screen.getByText('Box / STB Siap Colok')).toBeDefined()
+    expect(screen.getByText('Gratis (Self-Host)')).toBeDefined()
+    expect(screen.getByText('Desktop Pro')).toBeDefined()
+    expect(screen.getByText('Box Server Masjid')).toBeDefined()
+    expect(screen.getByText('Rp3.490.000')).toBeDefined()
+    expect(screen.getByText('Layar Tambahan')).toBeDefined()
+    expect(
+      screen.getByRole('heading', { name: /Kenapa tidak ada biaya bulanan/i }),
+    ).toBeDefined()
+    expect(screen.queryByText(/Layanan Online/i)).toBeNull()
     expect(screen.getByText('TV 32 Inci')).toBeDefined()
     expect(screen.getByText('TV 43 Inci')).toBeDefined()
     expect(screen.getByText('TV 55 Inci')).toBeDefined()

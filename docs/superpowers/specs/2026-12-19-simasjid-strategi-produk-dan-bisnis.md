@@ -151,3 +151,187 @@ Rute usulan: **`/paket`** (di aplikasi yang sama, tidak mengubah `/` portal masj
    - Memperbaiki `cocokTagRilis()` di `clients/packages/klien-core/src/pembaruan.ts` agar mengenali tag `release-clients-*` & `release-all-*`.
    - Membangun landing page **`/paket`** dengan pratinjau layar TV interaktif (`/tv?pratinjau=1&tema=...`) — tidak mengganggu portal masjid di `/`.
    - Selanjutnya: deploy web terbaru (mengaktifkan ikon/PWA + `/paket`) & rilis APK baru agar perbaikan `cocokTagRilis()` aktif di perangkat TV.
+
+---
+
+## 10. Revisi Positioning: "Bayar Sekali, Layar Menyala Selamanya" (19 Des 2026)
+
+### 10.1 Masalah yang dipecahkan
+DKM menolak biaya bulanan/tahunan: langganan terasa seperti utang yang berjalan dan memunculkan rasa takut *"kalau tidak bayar, layarnya mati"*. Kompetitor (zamzamtv.id, jam azan TV) menang karena menjual **beli putus**. Positioning lama (§2, §8) berperang di daftar fitur dan harga perangkat — arena kompetitor.
+
+### 10.2 Pernyataan positioning
+> **SiMasjid adalah layar informasi & amanah masjid: bayar sekali, layar menyala selamanya, dan jamaah bisa melihat sendiri kas serta infaknya.**
+
+- **Kategori baru:** bukan "jam azan TV", melainkan *layar amanah masjid* — jadwal salat **plus** transparansi kas/infak di depan jamaah.
+- **Pembeli & pemberi keputusan:** takmir/bendahara DKM; **donatur** sebagai pembeli alternatif (wakaf layar untuk masjid kampung halaman).
+- **Alasan percaya:** open source (data milik masjid, tidak terkunci vendor), masjid perintis nyata, nomor WA yang dijawab orang, garansi perangkat.
+
+### 10.3 Model harga (keputusan)
+Semua paket berbayar adalah **sekali bayar** dan **sudah termasuk Layanan Online 3 tahun** (hosting, backup, update, dukungan WA). Biaya hosting 3 tahun (±Rp5–10 rb/masjid/bulan di VPS multi-masjid) ditanam di harga awal.
+
+| Paket | Harga sekali bayar (Promo Perintis) | Isi |
+| --- | --- | --- |
+| Open Source / Self-Host | Rp0 selamanya | Kode MIT, semua fitur, pasang sendiri |
+| Aplikasi untuk TV yang Sudah Ada | **Rp990.000** *(coret Rp1.490.000)* | Untuk Android TV/Google TV; pre-setting + online 3 thn |
+| Box Siap Colok *(paling diminati)* | **Rp1.490.000** *(coret Rp1.990.000)* | STB teruji 72 jam + online 3 thn + garansi unit 1 thn |
+| Paket Lengkap TV 32" / 43" / 55" | **Rp3.990.000 / Rp5.490.000 / Rp8.990.000** | TV + bracket + box + pasang + online 3 thn |
+
+**Setelah 3 tahun (opsional, tanpa paksaan):** perpanjangan Layanan Online **Rp299.000/tahun** — bisa dibayar dari infak jamaah lewat QRIS di layar, atau pindah ke server sendiri gratis dengan data utuh.
+
+### 10.4 Jaminan "Layar Tetap Menyala"
+Bila tidak diperpanjang, **yang tetap jalan:** jadwal salat & hitung mundur azan/iqamah, mode Jumat & Ramadan, tema, konten terakhir, murottal offline, kendali Remote lewat Wi-Fi lokal (LAN Direct). **Yang berhenti:** kelola dari luar masjid, kas & laporan online, update konten jarak jauh, backup otomatis.
+
+> ⚠️ **Prasyarat produk sebelum dijual:** aplikasi TV harus punya *mode mandiri* yang menghitung jadwal dari koordinat tanpa batas 36 hari cache bila server tidak dapat dihubungi. Saat ini APK menyimpan cache 36 hari; jaminan ini wajib diuji (cabut server ≥ 40 hari) sebelum diiklankan.
+
+### 10.5 Tiga janji pesan (urut prioritas)
+1. **Tanpa biaya bulanan** — bayar sekali, layar milik masjid.
+2. **Jamaah percaya** — kas, infak, dan progres donasi tampil di layar; laporan bisa dicetak untuk mading.
+3. **Pengurus tenang** — diatur dari HP, tetap jalan saat internet mati, ada orang yang bisa dihubungi.
+
+Fitur teknis (LAN Direct, multi-masjid, open source) menjadi **bukti**, bukan judul.
+
+### 10.6 Kanal "Wakaf Layar"
+CTA khusus donatur: *"Wakafkan layar untuk masjid kampung halaman"* — donatur membayar paket, kami kirim & pasang ke masjid tujuan, lalu donatur menerima foto pemasangan. Memindahkan keputusan beli dari kas DKM ke donatur yang mencari amal jariyah.
+
+### 10.7 Perubahan landing page `/paket`
+Hero dengan janji #1, kartu paket bayar sekali, blok "Apa yang terjadi setelah 3 tahun?" yang jujur, blok tiga janji, blok Wakaf Layar, tabel perbandingan dibingkai biaya 3 tahun, FAQ diperbarui. Harga tetap terpusat di `src/lib/paket/config.ts`.
+
+---
+
+## 11. Catatan Lanjutan: Infrastruktur Layanan & Edisi Desktop Berbayar (19 Des 2026, DITUNDA)
+
+> **Status:** catatan diskusi, belum keputusan. Eksekusi bisnis ditunda. Perubahan halaman `/paket` dari §10 **belum di-merge** ke `main`.
+
+### 11.1 Temuan: "Layanan Online 3 Tahun" belum bisa dilayani dalam skala besar
+
+- Arsitektur saat ini: **satu deploy untuk satu masjid**. Akun `owner` dibuat sekali oleh wizard setup, perannya global untuk seluruh server, dan dibatasi `MAKS_MASJID_PER_OWNER = 3` (`src/lib/masjid/batas.ts`).
+- Belum ada: pendaftaran owner baru per pelanggan, isolasi antar-pelanggan, kuota per pelanggan, dan penagihan.
+- Modal yang sudah ada: data sudah dipisah per `masjidId` (±76 referensi di `src/lib/db/schema.ts`), jadi cloud multi-pelanggan bisa dibangun nanti tanpa perombakan besar.
+- **Vercel Hobby melarang pemakaian komersial.** Menjual layanan di atasnya melanggar ketentuan; perlu Vercel Pro atau VPS.
+- Model "1 pelanggan = 1 VPS/instans cloud" **ditolak**: terlalu repot dioperasikan (pasang, pantau, update, backup per pelanggan).
+
+### 11.2 Arah yang dipertimbangkan: perangkat all-in-one lokal (model zamzamtv / Jasma)
+
+- Kompetitor menjual **perangkat lokal** (Raspberry Pi / mini-PC / STB) yang sudah berisi aplikasi: colok ke TV, jalan tanpa server pusat. DKM bayar sekali karena memang tidak ada biaya server.
+- SiMasjid sudah punya fondasinya: **SiMasjid Desktop** (`desktop/`, Tauri v2 + Next.js standalone + PGlite tertanam + portal LAN untuk Remote HP dan Android TV).
+- Yang perlu dikaji bila arah ini dipilih:
+  - Varian **headless untuk ARM Linux** (Raspberry Pi / STB): server Node + PGlite tanpa jendela Tauri, auto-start, layar `/tv` di browser kiosk.
+  - Akses Remote/admin dari HP: cukup LAN masjid; akses dari luar (opsional) via tunnel, menjadi satu-satunya komponen berlangganan.
+  - Update aplikasi di perangkat (mekanisme updater `release-clients-*` sudah ada untuk APK).
+  - Backup: flashdisk/auto-backup lokal sudah ada di Desktop.
+- Konsekuensi: janji "Layar Tetap Menyala" (§10.4) otomatis terpenuhi karena tidak bergantung server pusat.
+
+### 11.3 Pertanyaan: bisakah edisi Desktop all-in-one dijual tertutup (tidak open source)?
+
+**Secara hukum: bisa.**
+
+- Lisensi repo `MIT`, dan seluruh commit di `rsuregar/simasjid` ditulis oleh pemilik sendiri, sehingga pemilik memegang hak cipta penuh dan bebas merilis edisi tertutup.
+- MIT juga mengizinkan turunan tertutup; tidak ada kewajiban membuka kode.
+
+**Batasannya:**
+
+1. **Kode yang sudah dirilis MIT tetap MIT selamanya.** Versi yang sudah publik (termasuk `desktop/` dan rilis `release-desktop-*`) boleh di-fork dan dijual siapa pun. Menutup kode hanya melindungi **kode baru** setelah keputusan.
+2. **Bertentangan dengan Prinsip §1.1** ("Open Source Gratis Selamanya") dan rekomendasi §5. Bila edisi tertutup dipilih, §1 dan §5 harus direvisi secara sadar.
+3. Dependensi (Next.js, Tauri, PGlite, Drizzle, Better Auth, shadcn) berlisensi permisif (MIT/Apache-2.0), sehingga aman untuk produk tertutup. Wajib menyertakan berkas notice lisensi pihak ketiga di installer.
+4. Kode tertutup tetap bisa dibongkar (bundel JS Next.js terbaca). Perlindungan nyata datang dari **aktivasi lisensi, kanal update resmi, garansi perangkat, dan dukungan**, bukan dari menyembunyikan kode.
+
+**Opsi model:**
+
+| Opsi | Cara | Kelebihan | Kekurangan |
+| --- | --- | --- | --- |
+| A. **Open core** (disarankan untuk dikaji) | Inti web/TV tetap MIT di repo publik; edisi "SiMasjid Box/Desktop Pro" (installer all-in-one, aktivasi lisensi, updater, tema/fitur premium) di **repo privat** | Komunitas & kepercayaan tetap; nilai jual jelas | Harus memilah fitur gratis vs berbayar |
+| B. **Tutup penuh** versi berikutnya | Repo dijadikan privat atau lisensi diganti (mis. proprietary / source-available seperti FSL/BSL) mulai versi mayor baru | Kendali penuh | Versi MIT lama tetap beredar; kehilangan citra open source |
+| C. **Tetap MIT, jual perangkat + layanan** | Kode terbuka, yang dijual perangkat siap pakai, pemasangan, garansi, dukungan | Paling sederhana; sesuai §1.4 | Pesaing bisa menyalin |
+
+### 11.4 Arah yang dipilih: Open Core (inti tetap MIT)
+
+> **Status:** arah yang disepakati pemilik (19 Des 2026). Eksekusi menunggu keputusan model distribusi (11.6 butir 1).
+
+**Pembagian fitur:**
+
+| Lapisan | Repo & lisensi | Isi |
+| --- | --- | --- |
+| **Inti (gratis)** | `rsuregar/simasjid`, publik, `MIT` | Layar TV & semua tema, jadwal salat & imsakiyah, kas/infak, pengumuman, Remote HP, APK Android TV, self-host via Docker/VPS (dipasang sendiri) |
+| **Pro (berbayar)** | Repo privat, proprietary | Installer all-in-one Box/Desktop (colok langsung jalan), aktivasi lisensi & kanal update resmi, akses admin/Remote dari luar Wi-Fi masjid (tunnel), kelola banyak TV/masjid dari satu dasbor, backup terjadwal ke cloud, tema premium, laporan PDF resmi, whitelabel yayasan |
+
+**Prinsip:** yang dijual adalah *kemudahan*, sesuai §1.4. Fitur inti yang dilihat jamaah tidak pernah dikunci.
+
+**Catatan teknis:**
+
+1. `desktop/` saat ini publik dengan MIT. Bila Desktop menjadi bagian Pro, pengembangan berikutnya pindah ke repo privat. Rilis lama tetap MIT.
+2. Repo Pro mengambil inti sebagai dependensi (git submodule atau paket privat). Pengembangan inti tetap di repo publik.
+3. Repo Pro wajib menyertakan notice lisensi pihak ketiga dan notice MIT milik inti.
+
+**Pengaman jangka panjang:**
+
+- Pasang **CLA** (Contributor License Agreement) di repo publik sejak sekarang, selagi seluruh commit masih milik pemilik. Tanpa CLA, hak menjual atau mengganti lisensi kode kontributor luar menjadi tidak jelas.
+- **Pemicu evaluasi ulang:** bila ada pihak yang terbukti menjual ulang inti sebagai box/layanan pesaing, pindahkan inti ke `FSL-1.1-MIT` mulai versi mayor berikutnya. Gratis untuk masjid, larangan penggunaan bersaing, dan setiap versi menjadi MIT setelah 2 tahun.
+- Teks lisensi Pro dan CLA ditinjau konsultan hukum sebelum penjualan pertama.
+
+### 11.5 Alternatif lisensi yang dipertimbangkan
+
+| Lisensi | Gratis untuk masjid | Pesaing boleh jual ulang | Tetap "open source" |
+| --- | --- | --- | --- |
+| MIT (dipilih untuk inti) | Ya | Ya | Ya |
+| FSL-1.1-MIT (cadangan) | Ya | Tidak | Tidak (source-available) |
+| AGPLv3 + lisensi komersial | Ya | Ya, asal modifikasi dibuka | Ya |
+| BSL 1.1 / Elastic License 2.0 | Ya (sesuai izin) | Tidak | Tidak |
+| Proprietary penuh | Sesuai aturan pemilik | Tidak | Tidak |
+
+AGPL tidak dipilih karena tidak melarang pesaing menjual box, hanya mewajibkan kode dibuka.
+
+### 11.6 Keputusan yang masih terbuka
+
+1. ~~Model distribusi~~ → diputuskan: server lokal di masjid (§12).
+2. ~~Lisensi edisi berbayar~~ → diputuskan: Open Core, inti MIT (11.4).
+3. ~~Perangkat keras acuan~~ → diputuskan: mini-PC Intel N100 (§12.2).
+4. ~~Nasib `/paket`~~ → ditulis ulang mengikuti §12.4.
+
+---
+
+## 12. Keputusan: Model "Server Masjid Lokal" (19 Des 2026)
+
+> **Status:** diputuskan tim atas mandat pemilik ("serahkan ke tim"). Menggantikan model "Layanan Online 3 tahun" di §10.3–10.5. Harga di §12.3 adalah **draf**; cek ulang HPP sebelum halaman terbit.
+
+### 12.1 Model
+
+Setiap masjid berbayar menjalankan **server SiMasjid di masjid itu sendiri** (mini-PC atau PC sekretariat), memakai SiMasjid Desktop (Tauri + Next.js standalone + PGlite). TV tambahan dan HP pengurus terhubung lewat Wi-Fi masjid.
+
+- **Tidak ada biaya server pusat**, sehingga "bayar sekali" benar-benar tanpa langganan. Ini menjawab psikologi DKM (§10.1) tanpa janji layanan online yang belum siap (§11.1).
+- Sama dengan pola zamzamtv/Jasma (perangkat lokal), tetapi isinya manajemen DKM penuh, bukan hanya jam azan.
+- Cloud multi-pelanggan **ditunda** sampai jumlah pelanggan membenarkan investasinya.
+
+### 12.2 Perangkat acuan: mini-PC Intel N100
+
+| Kandidat | Harga pasar (Des 2026, marketplace) | Kerja tambahan | Keputusan |
+| --- | --- | --- | --- |
+| **Mini-PC Intel N100 8GB/256GB** | ±Rp2,1–3 juta | Tidak ada: Desktop Windows/Linux x86 sudah dirilis | **Dipilih** |
+| Raspberry Pi 5 4GB (kit lengkap) | ±Rp2,3–2,5 juta (harga naik 2026) | Port headless ARM64, image kiosk | Ditolak: harga setara, kerja lebih banyak |
+| STB Android | ±Rp0,3–1 juta | Server tidak bisa berjalan di STB | Hanya sebagai **layar tambahan** (APK TV via LAN) |
+
+### 12.3 Lini paket (draf harga)
+
+| Paket | Isi | Harga | Coret |
+| --- | --- | --- | --- |
+| **Gratis (Self-Host)** | Kode MIT: Docker/VPS/Vercel atau SiMasjid Desktop dipasang sendiri | Rp0 | — |
+| **Desktop Pro** | Dipasang & disetel tim di PC/laptop masjid yang sudah ada, bantuan jarak jauh, update resmi | Rp990.000 | Rp1.490.000 |
+| **Box Server Masjid** *(unggulan)* | Mini-PC N100 + SiMasjid terpasang, colok HDMI ke TV, garansi perangkat 1 tahun | Rp3.490.000 | Rp4.290.000 |
+| **Layar Tambahan** | STB Android + APK TV, tersambung ke Box lewat Wi-Fi masjid | Rp690.000/layar | — |
+| **Paket TV Lengkap** 32" / 43" / 55" | Box + TV baru + bracket + pemasangan | Rp5.990.000 / Rp7.490.000 / Rp10.490.000 | Rp6.990.000 / Rp8.790.000 / Rp12.290.000 |
+
+Perpanjangan tahunan **dihapus**. Akses dari luar Wi-Fi masjid (tunnel) direncanakan sebagai add-on tahunan opsional, **belum dijual** sampai fiturnya ada.
+
+### 12.4 Perubahan `/paket`
+
+- Hero tetap "Bayar Sekali". Janji: tanpa biaya bulanan, layar tetap jalan tanpa internet, data tersimpan di masjid.
+- Bagian "Setelah 3 tahun" diganti **"Kenapa tidak ada biaya bulanan?"**: server ada di masjid, jadi tidak ada sewa server.
+- Tidak menjanjikan fitur yang belum ada (akses jarak jauh, aktivasi lisensi): disebut "segera hadir" atau tidak disebut.
+- Wakaf Layar tetap.
+
+### 12.5 Backlog teknis sebelum Box dijual
+
+1. **Mode kiosk satu layar:** Desktop saat ini membuka `/tv` fullscreen hanya di monitor ke-2. Box N100 hanya tersambung ke TV, jadi perlu opsi fullscreen di monitor utama + auto-start saat listrik nyala (BIOS "power on AC loss").
+2. **Image siap pakai:** OS (Windows 11 atau Linux) + SiMasjid terpasang + auto-login, didokumentasikan sebagai SOP perakitan.
+3. **Uji 72 jam nonstop** di N100: RAM, suhu, pemulihan setelah listrik padam.
+4. **Repo Pro privat** (§11.4) + aktivasi lisensi: setelah penjualan pertama, bukan prasyarat.
+5. **Akses jarak jauh** (tunnel) sebagai add-on: setelah butir 1–3.
