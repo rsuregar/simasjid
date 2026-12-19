@@ -9,5 +9,8 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "adhan": "^4.4.6"
   }
 }

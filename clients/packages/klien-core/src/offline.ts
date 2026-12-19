@@ -1,7 +1,25 @@
+import {
+  hitungJadwalKemenagLokal,
+  tambahHariIso,
+  terapkanKoreksiOffline,
+} from './jadwal'
+
 /**
  * Pembantu layar cadangan offline Android TV saat perangkat menyala (cold boot)
  * tanpa koneksi internet sama sekali dan iframe `/tv` belum bisa dimuat.
  */
+
+export type NamaWaktuSalat =
+  | 'imsak'
+  | 'subuh'
+  | 'terbit'
+  | 'dhuha'
+  | 'dzuhur'
+  | 'ashar'
+  | 'maghrib'
+  | 'isya'
+
+export type KoreksiMenitOffline = Partial<Record<NamaWaktuSalat, number>>
 
 export type BarisJadwalOffline = {
   tanggal: string
@@ -19,7 +37,10 @@ export type SnapshotTvOffline = {
   masjid?: {
     nama?: string
     alamat?: string
+    lat?: number
+    lng?: number
     zonaWaktu?: string
+    koreksiMenit?: KoreksiMenitOffline
   }
   jadwal?: BarisJadwalOffline[]
   dibuatPada?: string
@@ -32,6 +53,8 @@ export type RingkasanOfflineTv = {
   jamTeks: string
   detikTeks: string
   jadwalHariIni: BarisJadwalOffline | null
+  /** true bila jadwal hari ini atau besok dihitung di perangkat karena cache habis. */
+  perkiraanLokal: boolean
   berikutnya: {
     nama: string
     jam: string
@@ -71,11 +94,21 @@ function formatHitungMundur(detik: number): string {
     : `${pad(menit)}:${pad(sisa)}`
 }
 
+function resolusiZona(zonaRaw?: string): string {
+  const kandidat = zonaRaw || 'Asia/Jakarta'
+  try {
+    new Intl.DateTimeFormat('en-GB', { timeZone: kandidat })
+    return kandidat
+  } catch {
+    return 'Asia/Jakarta'
+  }
+}
+
 export function hitungRingkasanOfflineTv(
   snapshot: SnapshotTvOffline | null,
   nowMs: number,
 ): RingkasanOfflineTv {
-  const zona = snapshot?.masjid?.zonaWaktu || 'Asia/Jakarta'
+  const zona = resolusiZona(snapshot?.masjid?.zonaWaktu)
   const tanggalIso = new Intl.DateTimeFormat('sv-SE', {
     timeZone: zona,
     year: 'numeric',
@@ -88,14 +121,14 @@ export function hitungRingkasanOfflineTv(
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
-    hour12: false,
+    hourCycle: 'h23',
   }).formatToParts(new Date(nowMs))
 
-  const jam = bagianWaktu.find((p) => p.type === 'hour')?.value ?? '00'
+  const rawJam = bagianWaktu.find((p) => p.type === 'hour')?.value ?? '00'
+  const jam = rawJam === '24' ? '00' : rawJam
   const menit = bagianWaktu.find((p) => p.type === 'minute')?.value ?? '00'
   const detik = bagianWaktu.find((p) => p.type === 'second')?.value ?? '00'
-  const detikSekarang =
-    Number(jam) * 3600 + Number(menit) * 60 + Number(detik)
+  const detikSekarang = Number(jam) * 3600 + Number(menit) * 60 + Number(detik)
 
   const tanggalTeks = new Intl.DateTimeFormat('id-ID', {
     timeZone: zona,
@@ -106,8 +139,30 @@ export function hitungRingkasanOfflineTv(
   }).format(new Date(nowMs))
 
   const daftar = snapshot?.jadwal ?? []
-  const jadwalHariIni =
-    daftar.find((j) => j.tanggal === tanggalIso) ?? daftar[0] ?? null
+  const hariIniCache = daftar.find((j) => j.tanggal === tanggalIso) ?? null
+  const besokIso = tambahHariIso(tanggalIso, 1)
+  const besokCache = daftar.find((j) => j.tanggal === besokIso) ?? null
+
+  const lat = snapshot?.masjid?.lat
+  const lng = snapshot?.masjid?.lng
+  const koreksiMenit = snapshot?.masjid?.koreksiMenit
+  const punyaKoordinat =
+    typeof lat === 'number' &&
+    Number.isFinite(lat) &&
+    typeof lng === 'number' &&
+    Number.isFinite(lng)
+
+  const hitungLokal = (tanggal: string): BarisJadwalOffline | null => {
+    if (!punyaKoordinat) return null
+    const dasar = hitungJadwalKemenagLokal(tanggal, lat, lng, zona)
+    return koreksiMenit ? terapkanKoreksiOffline(dasar, koreksiMenit) : dasar
+  }
+
+  const jadwalHariIni = hariIniCache ?? hitungLokal(tanggalIso)
+  const jadwalBesok = besokCache ?? hitungLokal(besokIso)
+  const perkiraanLokal = Boolean(
+    (!hariIniCache && jadwalHariIni) || (!besokCache && jadwalBesok),
+  )
 
   let berikutnya: RingkasanOfflineTv['berikutnya'] = null
   if (jadwalHariIni) {
@@ -122,16 +177,13 @@ export function hitungRingkasanOfflineTv(
         break
       }
     }
-    if (!berikutnya) {
-      const idx = daftar.findIndex((j) => j.tanggal === tanggalIso)
-      const besok = idx >= 0 ? daftar[idx + 1] : null
-      const subuhBesok = besok?.subuh ?? jadwalHariIni.subuh
-      const mSubuh = parseMenit(subuhBesok)
+    if (!berikutnya && jadwalBesok) {
+      const mSubuh = parseMenit(jadwalBesok.subuh)
       if (mSubuh !== null) {
         const sisaDetik = 86_400 - detikSekarang + mSubuh * 60
         berikutnya = {
           nama: 'Subuh',
-          jam: subuhBesok,
+          jam: jadwalBesok.subuh,
           hitungMundur: formatHitungMundur(sisaDetik),
         }
       }
@@ -145,6 +197,7 @@ export function hitungRingkasanOfflineTv(
     jamTeks: `${jam}:${menit}`,
     detikTeks: detik,
     jadwalHariIni,
+    perkiraanLokal,
     berikutnya,
   }
 }

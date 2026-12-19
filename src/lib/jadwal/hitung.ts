@@ -48,11 +48,14 @@ export function hitungJadwal(
   params.madhab = Madhab.Shafi
   params.rounding = Rounding.None
 
-  // adhan membaca tahun/bulan/hari dari komponen lokal Date.
+  // adhan hanya membaca tahun/bulan/hari dari komponen lokal Date; jam yang
+  // dihasilkan adalah instan UTC, lalu diformat ke `zona` masjid. Tengah hari
+  // lokal dipakai agar tanggal tidak bergeser di zona runtime mana pun (mis.
+  // server UTC atau TV yang zonanya salah). Salinan: clients/packages/klien-core.
   const [y = 0, m = 1, d = 1] = tanggal.split('-').map(Number)
   const t = new PrayerTimes(
     new Coordinates(lat, lng),
-    new Date(y, m - 1, d),
+    new Date(y, m - 1, d, 12),
     params,
   )
 

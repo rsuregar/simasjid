@@ -18,7 +18,7 @@ import {
 } from '#/lib/db/schema'
 import { hitungJadwal } from '#/lib/jadwal/hitung'
 import { terapkanKoreksi } from '#/lib/jadwal/koreksi'
-import type { IqamahMenit, JadwalHari } from '#/lib/jadwal/types'
+import type { IqamahMenit, JadwalHari, KoreksiMenit } from '#/lib/jadwal/types'
 import { bacaMasjid } from '#/lib/masjid/repo'
 import { ringkasanKasTv } from '#/lib/kas/publik'
 import type { TvKas } from '#/lib/kas/publik'
@@ -149,6 +149,8 @@ export type TvSnapshot = {
     lng: number
     zonaWaktu: ZonaWaktu
     koreksiHijriah: number
+    /** Koreksi menit per waktu; dipakai TV saat menghitung jadwal lokal. */
+    koreksiMenit?: KoreksiMenit
     tema: NamaTema
     fotoLatarUrl?: string | null
     bunyiPengingat?: BunyiPengingat
@@ -490,6 +492,7 @@ export async function buatSnapshot(
       lng: m.lng,
       zonaWaktu: zona,
       koreksiHijriah: m.koreksiHijriah,
+      koreksiMenit: m.koreksiMenit,
       tema: jadiTema(m.tema),
       fotoLatarUrl: m.fotoLatarUrl ?? null,
       bunyiPengingat: jadiBunyiPengingat(m.bunyiPengingat),

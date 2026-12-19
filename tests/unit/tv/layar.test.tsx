@@ -381,7 +381,7 @@ describe('LayarTv', () => {
     expect(screen.getByText('Offline · data per 14:02')).toBeInTheDocument()
   })
 
-  it('menampilkan Menghubungkan saat jadwal hariIni atau besok tidak ditemukan', () => {
+  it('menghitung jadwal lokal dan menampilkan pill Perkiraan lokal saat cache hariIni atau besok habis', () => {
     const snap = buatSnapshot({
       jadwal: [buatHari('2026-12-08'), buatHari('2026-12-09')],
     })
@@ -389,7 +389,22 @@ describe('LayarTv', () => {
 
     render(<LayarTv snapshot={snap} nowMs={nowMs} basi={null} />)
 
-    expect(screen.getByText('Menghubungkan ke server…')).toBeInTheDocument()
+    expect(
+      screen.queryByText('Menghubungkan ke server…'),
+    ).not.toBeInTheDocument()
+    expect(screen.getByTestId('perkiraan-lokal')).toHaveTextContent(
+      'Perkiraan lokal',
+    )
+    expect(screen.getByTestId('sel-jadwal-ashar')).toBeInTheDocument()
+  })
+
+  it('tidak menampilkan pill Perkiraan lokal saat jadwal hariIni dan besok ada di snapshot', () => {
+    const snap = buatSnapshot()
+    const nowMs = keEpoch('2026-12-10', '14:36:12', ZONA)
+
+    render(<LayarTv snapshot={snap} nowMs={nowMs} basi={null} />)
+
+    expect(screen.queryByTestId('perkiraan-lokal')).not.toBeInTheDocument()
   })
 
   it('Menghubungkan menampilkan petunjuk dan URL saat diminta', () => {
