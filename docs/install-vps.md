@@ -446,6 +446,7 @@ Tambahkan sementara `PEMULIHAN_TOKEN=<openssl rand -base64 32>` ke `/opt/simasji
 | Cron mengembalikan 401 | `CRON_SECRET` di crontab/`.env` berbeda dari yang dipakai aplikasi. Restart aplikasi setelah mengubah `.env`. |
 | Cron mengembalikan 500 | Sebelum `/setup` selesai: normal. Sesudahnya, lihat `journalctl -u simasjid -n 80` (biasanya eQuran.id atau provinsi/kota belum diisi di profil masjid). |
 | APK TV/Remote tidak bisa tersambung | Pastikan HTTPS valid (bukan *self-signed*), `curl https://domain/api/health` dari luar berhasil, dan Cloudflare tidak menantang jalur `/api/*` (Langkah 7). |
+| APK TV sudah pairing tetapi layar hitam (`ERR_BLOCKED_BY_RESPONSE`) | Nginx/panel mengirim `X-Frame-Options: SAMEORIGIN` pada jalur `/tv`. Tambahkan blok `location @reverse_proxy_tv` + `location ^~ /tv` tanpa `X-Frame-Options` (lihat bagian panel di bawah & `docs/pasang-tv.md`). |
 | Setelah `git pull`, halaman error 500 | Build belum dijalankan atau `.next` setengah jadi. Hentikan layanan, jalankan `pnpm build` lagi, lalu mulai kembali. |
 
 ## Bila VPS Memakai Panel (CloudPanel, aaPanel, Plesk, dan sejenisnya)
@@ -454,4 +455,5 @@ Ikuti Langkah 1–6 untuk menjalankan aplikasi (pengguna sistem, `.env`, build, 
 
 - Pilih port yang **benar-benar kosong**. Panel sering sudah memakai port seperti 8080/8090 (mis. untuk PHP-FPM): cek `ss -ltnp` lebih dulu, lalu pakai port itu di `-p` pada unit systemd dan di URL reverse proxy.
 - Pastikan batas unggah situs ≥ 25 MB (CloudPanel bawaannya 64 MB) dan sertifikat HTTPS dikelola panel.
+- **Penting untuk APK Android TV (`X-Frame-Options`):** CloudPanel menyertakan `include /etc/nginx/global_settings;` yang mengirim `X-Frame-Options: SAMEORIGIN`. Agar `<iframe>` APK TV dapat memuat `/tv` dan `/tv/<slug>` tanpa layar hitam, tambahkan `location @reverse_proxy_tv` (dengan `add_header` tanpa `X-Frame-Options`) dan `location ^~ /tv { try_files $uri @reverse_proxy_tv; }` di editor **Vhost** panel — rinciannya ada di [docs/pasang-tv.md](pasang-tv.md).
 - Langkah 8 (cron), Pemeliharaan, dan Troubleshooting berlaku sama.
