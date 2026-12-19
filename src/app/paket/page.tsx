@@ -26,7 +26,9 @@ import {
   DAFTAR_FAQ,
   DAFTAR_PAKET,
   KONFIG_PAKET,
+  ISI_PAKET_TV,
   LAYAR_TAMBAHAN,
+  PAKET_LAYAR,
   PAKET_UNIT_TV,
 } from '#/lib/paket/config'
 import { Badge } from '@/components/ui/badge'
@@ -101,9 +103,9 @@ const FITUR_DKM = [
   },
   {
     ikon: Building2,
-    judul: 'Banyak Masjid, Satu Akun',
+    judul: 'Banyak Masjid, Satu Server',
     deskripsi:
-      'Yayasan dan jaringan cabang mengelola semua masjid dan mushola dari satu tempat.',
+      'Beberapa masjid dan mushola yang memakai satu server SiMasjid bisa dikelola dari satu tempat.',
   },
 ] as const
 
@@ -398,6 +400,74 @@ export default function PaketPage() {
             ))}
           </div>
 
+          {/* SiMasjid Layar (segera hadir) */}
+          <Card className="border-dashed border-border bg-muted/30">
+            <CardHeader className="pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <CardTitle className="font-serif text-xl font-bold">
+                    {PAKET_LAYAR.nama}
+                  </CardTitle>
+                  <CardDescription className="mt-1">
+                    {PAKET_LAYAR.subjudul}
+                  </CardDescription>
+                </div>
+                <Badge className="bg-[#C99B45] text-[#0E231A] hover:bg-[#C99B45]">
+                  {PAKET_LAYAR.badge}
+                </Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-3 sm:grid-cols-2">
+                {PAKET_LAYAR.opsi.map((opsi) => (
+                  <div
+                    key={opsi.nama}
+                    className="rounded-xl border border-border bg-background/60 p-4"
+                  >
+                    <div className="font-serif text-base font-bold">
+                      {opsi.nama}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {opsi.deskripsi}
+                    </p>
+                    <div className="mt-2 text-xs text-muted-foreground line-through">
+                      {opsi.hargaCoret}
+                    </div>
+                    <div className="font-serif text-xl font-bold text-primary tabular-nums">
+                      {opsi.harga}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <ul className="grid gap-2 text-sm sm:grid-cols-2">
+                {PAKET_LAYAR.fitur.map((item) => (
+                  <li key={item} className="flex items-start gap-2.5">
+                    <CheckCircle2
+                      className="mt-0.5 size-4 shrink-0 text-primary"
+                      aria-hidden="true"
+                    />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {PAKET_LAYAR.catatan}
+              </p>
+            </CardContent>
+            <CardFooter>
+              <Button asChild variant="outline" className="min-h-10">
+                <a
+                  href={PAKET_LAYAR.hrefCta}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <MessageCircle className="size-4" aria-hidden="true" />
+                  <span>{PAKET_LAYAR.teksCta}</span>
+                </a>
+              </Button>
+            </CardFooter>
+          </Card>
+
           {/* Paket Lengkap Sekalian Unit TV */}
           <Card className="border-border bg-card">
             <CardHeader className="pb-4">
@@ -407,8 +477,7 @@ export default function PaketPage() {
                     Paket TV Lengkap (Terima Beres)
                   </CardTitle>
                   <CardDescription className="mt-1">
-                    Belum punya TV? Sekali bayar sudah termasuk Box Server, TV
-                    baru, bracket dinding, dan pemasangan.
+                    Belum punya TV? Sekali bayar, semua ini sudah termasuk.
                   </CardDescription>
                 </div>
                 <Badge
@@ -419,43 +488,56 @@ export default function PaketPage() {
                 </Badge>
               </div>
             </CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-3">
-              {PAKET_UNIT_TV.map((item) => (
-                <div
-                  key={item.ukuran}
-                  className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-background/60 p-4"
-                >
-                  <div>
-                    <div className="font-serif text-lg font-bold text-foreground">
-                      {item.ukuran}
-                    </div>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {item.rekomendasi}
-                    </p>
-                    <div className="mt-3 text-xs text-muted-foreground line-through">
-                      {item.hargaCoret}
-                    </div>
-                    <div className="font-serif text-2xl font-bold text-primary tabular-nums">
-                      {item.harga}
-                    </div>
-                  </div>
-                  <Button
-                    asChild
-                    size="sm"
-                    variant="outline"
-                    className="min-h-10 w-full"
+            <CardContent className="space-y-4">
+              <ul className="grid gap-2 text-sm sm:grid-cols-2">
+                {ISI_PAKET_TV.map((isi) => (
+                  <li key={isi} className="flex items-start gap-2.5">
+                    <CheckCircle2
+                      className="mt-0.5 size-4 shrink-0 text-primary"
+                      aria-hidden="true"
+                    />
+                    <span>{isi}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="grid gap-4 sm:grid-cols-3">
+                {PAKET_UNIT_TV.map((item) => (
+                  <div
+                    key={item.ukuran}
+                    className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-background/60 p-4"
                   >
-                    <a
-                      href={buatTautanWa(item.pesanWa)}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                    <div>
+                      <div className="font-serif text-lg font-bold text-foreground">
+                        {item.ukuran}
+                      </div>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {item.rekomendasi}
+                      </p>
+                      <div className="mt-3 text-xs text-muted-foreground line-through">
+                        {item.hargaCoret}
+                      </div>
+                      <div className="font-serif text-2xl font-bold text-primary tabular-nums">
+                        {item.harga}
+                      </div>
+                    </div>
+                    <Button
+                      asChild
+                      size="sm"
+                      variant="outline"
+                      className="min-h-10 w-full"
                     >
-                      <MessageCircle className="size-4" aria-hidden="true" />
-                      <span>Pesan {item.ukuran}</span>
-                    </a>
-                  </Button>
-                </div>
-              ))}
+                      <a
+                        href={buatTautanWa(item.pesanWa)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <MessageCircle className="size-4" aria-hidden="true" />
+                        <span>Pesan {item.ukuran}</span>
+                      </a>
+                    </Button>
+                  </div>
+                ))}
+              </div>
             </CardContent>
           </Card>
 
@@ -686,12 +768,13 @@ export default function PaketPage() {
                 <span>Yayasan, Sekolah &amp; Jaringan Masjid</span>
               </div>
               <h2 className="font-serif text-2xl font-bold sm:text-3xl">
-                Kelola Banyak Masjid &amp; Mushola dari Satu Akun
+                Kelola Beberapa Masjid &amp; Mushola dari Satu Server
               </h2>
               <p className="text-sm leading-relaxed text-[#CBD8D1] sm:text-base">
-                Cocok untuk yayasan pendidikan Islam, perumahan, kampus, dan
-                instansi. Tersedia jasa kustom branding, migrasi data kas, serta
-                pelatihan pengurus langsung atau daring.
+                Cocok untuk yayasan dengan satu server pusat atau yang memasang
+                sendiri (self-host): semua masjid di bawahnya memakai server
+                yang sama. Tersedia jasa kustom branding, migrasi data kas,
+                serta pelatihan pengurus langsung atau daring.
               </p>
             </div>
             <Button

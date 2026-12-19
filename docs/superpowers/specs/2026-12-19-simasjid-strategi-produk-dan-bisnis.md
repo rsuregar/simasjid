@@ -317,7 +317,7 @@ Setiap masjid berbayar menjalankan **server SiMasjid di masjid itu sendiri** (mi
 | **Desktop Pro** | Dipasang & disetel tim di PC/laptop masjid yang sudah ada, bantuan jarak jauh, update resmi | Rp990.000 | Rp1.490.000 |
 | **Box Server Masjid** *(unggulan)* | Mini-PC N100 + SiMasjid terpasang, colok HDMI ke TV, garansi perangkat 1 tahun | Rp3.490.000 | Rp4.290.000 |
 | **Layar Tambahan** | STB Android + APK TV, tersambung ke Box lewat Wi-Fi masjid | Rp690.000/layar | — |
-| **Paket TV Lengkap** 32" / 43" / 55" | Box + TV baru + bracket + pemasangan | Rp5.990.000 / Rp7.490.000 / Rp10.490.000 | Rp6.990.000 / Rp8.790.000 / Rp12.290.000 |
+| **Paket TV Lengkap** 32" / 43" / 55" | Box + TV baru + bracket + pemasangan | ~~Rp5.990.000 / Rp7.490.000 / Rp10.490.000~~ → lihat §13.2 | — |
 
 Perpanjangan tahunan **dihapus**. Akses dari luar Wi-Fi masjid (tunnel) direncanakan sebagai add-on tahunan opsional, **belum dijual** sampai fiturnya ada.
 
@@ -335,3 +335,57 @@ Perpanjangan tahunan **dihapus**. Akses dari luar Wi-Fi masjid (tunnel) direncan
 3. **Uji 72 jam nonstop** di N100: RAM, suhu, pemulihan setelah listrik padam.
 4. **Repo Pro privat** (§11.4) + aktivasi lisensi: setelah penjualan pertama, bukan prasyarat.
 5. **Akses jarak jauh** (tunnel) sebagai add-on: setelah butir 1–3.
+
+---
+
+## 13. Revisi Harga Bundel TV & Paket Masuk "SiMasjid Layar" (19 Des 2026)
+
+> **Status:** disetujui pemilik. Harga tetap draf sampai HPP dicek dengan pemasok.
+
+### 13.1 Temuan harga
+
+Harga TV TCL Google TV di marketplace (Des 2026, listing tak bertanggal): 32" ±Rp1,7–2,8 jt, 43" (V6C/P6K) ±Rp3,35–3,5 jt, 55" (55P6K/55V6C) ±Rp5,25–5,5 jt.
+
+- Harga bundel §12.3 sama dengan Box + TV dibeli terpisah, tanpa potongan bundel. Paket 55" bahkan ±Rp1 jt di atas jumlah keduanya.
+- Selisih dengan zamzamtv (Rp3,999 / 5,499 / 8,999 jt) sekitar Rp1,5–2 jt, karena kita butuh mini-PC sebagai server, sedangkan pesaing cukup STB.
+
+### 13.2 Harga bundel baru (modal + margin wajar)
+
+Modal ≈ TV + mini-PC N100 (±Rp2,6 jt) + bracket & pasang (±Rp0,3–0,5 jt).
+
+| Paket | Harga | Coret | Perkiraan margin |
+| --- | --- | --- | --- |
+| TV 32" | Rp5.490.000 | Rp6.490.000 | ±Rp0,7 jt |
+| TV 43" | Rp6.990.000 | Rp8.290.000 | ±Rp0,6 jt |
+| TV 55" | Rp9.490.000 | Rp11.290.000 | ±Rp1,1 jt |
+
+Isi paket ditampilkan di halaman: Box Server Masjid dengan SiMasjid terpasang, TV TCL Google TV bergaransi resmi, bracket & pemasangan, data masjid disetel, garansi Box 1 tahun & bantuan WhatsApp.
+
+**Penghematan berikutnya:** uji mini-PC kelas N95/Celeron (±Rp1,5–2 jt) bersama uji 72 jam (§12.5). Bila lolos, harga Box dan semua bundel bisa turun lagi ±Rp0,5–1 jt.
+
+### 13.3 Paket masuk "SiMasjid Layar" (tanpa manajemen kas)
+
+**Masalah:** paket termurah dengan server (Desktop Pro Rp990rb) masih butuh PC menyala terus. Pesaing menjual stick Rp1,1 jt dan lisensi Rp499rb tanpa server.
+
+**Solusi:** aplikasi TV berjalan **mandiri** di Android TV/stick, tanpa server.
+
+| Paket | Isi | Harga | Coret |
+| --- | --- | --- | --- |
+| Layar (Aplikasi) | Untuk Android/Google TV yang sudah ada | Rp490.000 | Rp990.000 |
+| Layar + Stick | Stick Android terpasang & disetel | Rp990.000 | Rp1.490.000 |
+
+- **Fitur:** jadwal salat Kemenag dihitung di perangkat (tanpa internet, tanpa batas cache), hitung mundur azan/iqamah, mode Jumat & Ramadan/imsakiyah, pengumuman, teks berjalan, agenda & kajian, petugas Jumat, poster, murottal, semua tema, diatur dari HP lewat Wi-Fi masjid.
+- **Tidak termasuk:** kas, infak/QRIS dengan progres donasi, ZISWAF, inventaris, booking ruangan, multi-masjid.
+- **Jalur naik kelas:** masjid membeli Box Server kapan saja; stick yang sama disambungkan ke Box sebagai layar.
+- **Tangga harga:** Layar Rp490rb → Layar + Stick Rp990rb → Desktop Pro Rp990rb → Box Rp3,49 jt → TV Lengkap. Paket masuk setara/lebih murah dari pesaing; lebih mahal hanya bila masjid butuh kas.
+- Di `/paket` ditampilkan **"Segera Hadir"** dengan tombol **Daftar Antrean**, bukan tombol pesan.
+
+### 13.4 Backlog teknis "Mode Mandiri" aplikasi TV
+
+1. Hitung jadwal salat di perangkat dengan parameter Kemenag (Subuh 20°, Isya 18°, ihtiyat). Uji akurasi: selisih ≤ 1 menit terhadap data Kemenag (equran.id) untuk beberapa kota di berbagai zona waktu dan lintang.
+2. Penyimpanan pengaturan & konten di perangkat; aplikasi tidak menunggu server.
+3. Pengelolaan dari HP lewat Wi-Fi: jalur LAN Direct sudah ada untuk murottal, volume, pengumuman, tema; tambah agenda, poster, petugas Jumat, pengaturan masjid & iqamah.
+4. Aktivasi lisensi (edisi Pro, §11.4).
+5. Mode beralih: stick mandiri → layar yang tersambung ke Box Server.
+
+**Urutan:** Mode Box (§12.5) → Mode Mandiri → uji akurasi jadwal → buka penjualan paket Layar.

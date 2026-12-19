@@ -120,28 +120,72 @@ export const PAKET_UNIT_TV: ReadonlyArray<{
   {
     ukuran: 'TV 32 Inci',
     rekomendasi: 'Mushola & ruang salat jarak 3–6 m',
-    harga: 'Rp5.990.000',
-    hargaCoret: 'Rp6.990.000',
+    harga: 'Rp5.490.000',
+    hargaCoret: 'Rp6.490.000',
     pesanWa:
-      'Assalamu’alaikum, saya ingin memesan *Paket TV Lengkap SiMasjid 32 Inci* (Rp5.990.000 sekali bayar).',
+      'Assalamu’alaikum, saya ingin memesan *Paket TV Lengkap SiMasjid 32 Inci* (Rp5.490.000 sekali bayar).',
   },
   {
     ukuran: 'TV 43 Inci',
     rekomendasi: 'Masjid lingkungan, jarak 5–10 m',
-    harga: 'Rp7.490.000',
-    hargaCoret: 'Rp8.790.000',
+    harga: 'Rp6.990.000',
+    hargaCoret: 'Rp8.290.000',
     pesanWa:
-      'Assalamu’alaikum, saya ingin memesan *Paket TV Lengkap SiMasjid 43 Inci* (Rp7.490.000 sekali bayar).',
+      'Assalamu’alaikum, saya ingin memesan *Paket TV Lengkap SiMasjid 43 Inci* (Rp6.990.000 sekali bayar).',
   },
   {
     ukuran: 'TV 55 Inci',
     rekomendasi: 'Masjid jami & aula besar, 8–15 m',
-    harga: 'Rp10.490.000',
-    hargaCoret: 'Rp12.290.000',
+    harga: 'Rp9.490.000',
+    hargaCoret: 'Rp11.290.000',
     pesanWa:
-      'Assalamu’alaikum, saya ingin memesan *Paket TV Lengkap SiMasjid 55 Inci* (Rp10.490.000 sekali bayar).',
+      'Assalamu’alaikum, saya ingin memesan *Paket TV Lengkap SiMasjid 55 Inci* (Rp9.490.000 sekali bayar).',
   },
 ]
+
+/** Isi yang sama di setiap Paket TV Lengkap. */
+export const ISI_PAKET_TV: ReadonlyArray<string> = [
+  'Box Server Masjid (mini-PC) dengan SiMasjid terpasang',
+  'TV TCL Google TV sesuai ukuran, bergaransi resmi',
+  'Bracket dinding & pemasangan di masjid',
+  'Data masjid disetel sebelum dipasang',
+  'Garansi Box 1 tahun & bantuan lewat WhatsApp',
+]
+
+/** Paket pemula tanpa manajemen kas. Belum bisa dipesan: hanya daftar antrean. */
+export const PAKET_LAYAR = {
+  nama: 'SiMasjid Layar',
+  badge: 'Segera Hadir',
+  subjudul:
+    'Khusus layar jadwal salat, tanpa manajemen kas. Paling ringan untuk masjid yang baru mulai.',
+  opsi: [
+    {
+      nama: 'Layar (Aplikasi)',
+      deskripsi: 'Untuk Android/Google TV yang sudah dimiliki masjid.',
+      harga: 'Rp490.000',
+      hargaCoret: 'Rp990.000',
+    },
+    {
+      nama: 'Layar + Stick',
+      deskripsi: 'Termasuk Android stick yang sudah terpasang aplikasinya.',
+      harga: 'Rp990.000',
+      hargaCoret: 'Rp1.490.000',
+    },
+  ],
+  fitur: [
+    'Jadwal salat Kemenag dihitung di perangkat, jalan tanpa internet',
+    'Hitung mundur azan & iqamah, mode Jumat dan Ramadan/imsakiyah',
+    'Pengumuman, teks berjalan, agenda & kajian, petugas Jumat, poster',
+    'Murottal dan semua tema',
+    'Diatur dari HP lewat Wi-Fi masjid',
+  ],
+  catatan:
+    'Tidak termasuk kas, infak, dan ZISWAF. Kelak bisa ditingkatkan ke Box Server; stick tetap terpakai sebagai layar tambahan.',
+  teksCta: 'Daftar Antrean',
+  hrefCta: buatTautanWa(
+    'Assalamu’alaikum, saya ingin didaftarkan saat paket *SiMasjid Layar* sudah tersedia.',
+  ),
+} as const
 
 /** Jawaban atas pertanyaan DKM: "kenapa tidak ada biaya bulanan?" */
 export const ALASAN_TANPA_BIAYA_BULANAN: ReadonlyArray<{
@@ -242,6 +286,11 @@ export const DAFTAR_FAQ: ReadonlyArray<{ tanya: string; jawab: string }> = [
     tanya: 'Bisakah donatur membelikan untuk masjid lain?',
     jawab:
       'Bisa. Lewat program Wakaf Layar, donatur memilih paket dan masjid tujuan; kami setel, kirim, dan pasang, lalu mengirimkan foto pemasangan kepada donatur.',
+  },
+  {
+    tanya: 'Kami hanya butuh jadwal salat, ada yang lebih murah?',
+    jawab:
+      'Ada, namanya SiMasjid Layar (Rp490.000 untuk TV yang sudah ada, Rp990.000 dengan stick). Paket ini khusus layar tanpa kas, segera hadir. Daftar antrean lewat WhatsApp dan kami kabari begitu tersedia.',
   },
   {
     tanya: 'Apakah ada iklan di layar TV masjid?',

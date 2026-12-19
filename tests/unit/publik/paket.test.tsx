@@ -29,6 +29,19 @@ describe('Halaman /paket', () => {
     expect(screen.getByText('TV 43 Inci')).toBeDefined()
     expect(screen.getByText('TV 55 Inci')).toBeDefined()
 
+    expect(screen.getByText('Rp5.490.000')).toBeDefined()
+    expect(screen.getByText('Rp6.990.000')).toBeDefined()
+    expect(screen.getByText('Rp9.490.000')).toBeDefined()
+    expect(
+      screen.getByText(/Bracket dinding & pemasangan di masjid/i),
+    ).toBeDefined()
+    expect(screen.getByText('SiMasjid Layar')).toBeDefined()
+    expect(screen.getByText('Segera Hadir')).toBeDefined()
+    expect(screen.getByRole('link', { name: /Daftar Antrean/i })).toBeDefined()
+    expect(
+      screen.queryByRole('link', { name: /Pesan SiMasjid Layar/i }),
+    ).toBeNull()
+
     const linkWa = screen
       .getAllByRole('link')
       .find((el) =>
