@@ -50,8 +50,9 @@ const PERINTAH_MEDIA_LAN = new Set([
 export function App() {
   const [siap, setSiap] = useState(false)
   const [konfig, setKonfig] = useState<KonfigTv | null>(null)
-  const [snapshotLokal, setSnapshotLokal] =
-    useState<SnapshotTvOffline | null>(null)
+  const [snapshotLokal, setSnapshotLokal] = useState<SnapshotTvOffline | null>(
+    null,
+  )
   const [inputServer, setInputServer] = useState(__SERVER_BAWAAN__ || '')
   const [galatSetup, setGalatSetup] = useState<string | null>(null)
 
@@ -71,6 +72,8 @@ export function App() {
   )
   const [iframeSiap, setIframeSiap] = useState(false)
   const [iframeGagal, setIframeGagal] = useState(false)
+  const [pesanLayarDiterima, setPesanLayarDiterima] = useState(false)
+  const [iframeTerblokir, setIframeTerblokir] = useState(false)
   const [jamOfflineMs, setJamOfflineMs] = useState(() => Date.now())
 
   // Menu Pengurus tersembunyi (D-Pad `Menu` atau tekan `OK` 5x dalam 3 detik) + PIN opsional
@@ -182,6 +185,21 @@ export function App() {
     return () => window.clearTimeout(id)
   }, [konfig, online, iframeSiap, reloadNonce])
 
+  // Watchdog: deteksi bila iframe terblokir (mis. X-Frame-Options: SAMEORIGIN /
+  // net::ERR_BLOCKED_BY_RESPONSE) atau halaman /tv tidak mengirim telemetri `simasjid-tv-layar`.
+  useEffect(() => {
+    setPesanLayarDiterima(false)
+    setIframeTerblokir(false)
+  }, [konfig, reloadNonce])
+
+  useEffect(() => {
+    if (!konfig || !online || tampilFallbackOffline || pesanLayarDiterima) {
+      return
+    }
+    const id = window.setTimeout(() => setIframeTerblokir(true), 12_000)
+    return () => window.clearTimeout(id)
+  }, [konfig, online, tampilFallbackOffline, pesanLayarDiterima, reloadNonce])
+
   useEffect(() => {
     if (!tampilFallbackOffline) return
     const id = window.setInterval(() => setJamOfflineMs(Date.now()), 1000)
@@ -290,6 +308,8 @@ export function App() {
       } | null
       if (!data || data.sumber !== 'simasjid-tv-layar' || !data.status) return
 
+      setPesanLayarDiterima(true)
+      setIframeTerblokir(false)
       const sebelum = telemetriLayarRef.current
       const baru = data.status
       const perubahanPenting =
@@ -398,7 +418,10 @@ export function App() {
           await sinkronMediaOffline(cfg)
           setIframeGagal(false)
           setReloadNonce((n) => n + 1)
-          if (item.jenis === 'ganti_tema' && typeof item.payload.tema === 'string') {
+          if (
+            item.jenis === 'ganti_tema' &&
+            typeof item.payload.tema === 'string'
+          ) {
             catatanTambahan = `Tema diubah ke ${item.payload.tema}`
           }
         } else if (item.jenis === 'muat_ulang') {
@@ -777,6 +800,9 @@ export function App() {
   const ringkasanOffline = tampilFallbackOffline
     ? hitungRingkasanOfflineTv(snapshotLokal, jamOfflineMs)
     : null
+  const targetUrlTv = konfig.masjidSlug
+    ? `${konfig.serverUrl}/tv/${encodeURIComponent(konfig.masjidSlug)}`
+    : `${konfig.serverUrl}/tv`
 
   return (
     <div className="tv-shell">
@@ -784,11 +810,7 @@ export function App() {
         <iframe
           ref={iframeRef}
           key={reloadNonce}
-          src={
-            konfig.masjidSlug
-              ? `${konfig.serverUrl}/tv/${encodeURIComponent(konfig.masjidSlug)}`
-              : `${konfig.serverUrl}/tv`
-          }
+          src={targetUrlTv}
           title={konfig.nama}
           allow="autoplay; fullscreen"
           className="tv-iframe"
@@ -826,7 +848,13 @@ export function App() {
                   {ringkasanOffline.namaMasjid}
                 </h1>
                 {ringkasanOffline.alamat && (
-                  <p style={{ margin: '6px 0 0', fontSize: 20, color: '#B7C8BF' }}>
+                  <p
+                    style={{
+                      margin: '6px 0 0',
+                      fontSize: 20,
+                      color: '#B7C8BF',
+                    }}
+                  >
                     {ringkasanOffline.alamat}
                   </p>
                 )}
@@ -950,6 +978,69 @@ export function App() {
         )
       )}
 
+      {!tampilFallbackOffline &&
+        iframeTerblokir &&
+        !menuTerbuka &&
+        !pinDialogTerbuka && (
+          <div className="tv-overlay" role="alertdialog" aria-modal="true">
+            <div className="tv-card">
+              <span className="tv-badge">Diagnosa Layar TV</span>
+              <h2 style={{ margin: '12px 0 8px', fontSize: 26 }}>
+                Tampilan TV Belum Berhasil Dimuat
+              </h2>
+              <p
+                style={{
+                  margin: '0 0 12px',
+                  color: '#B7C8BF',
+                  lineHeight: 1.5,
+                  fontSize: 15,
+                }}
+              >
+                Alamat target: <strong>{targetUrlTv}</strong>
+              </p>
+              <ul
+                style={{
+                  margin: '0 0 18px',
+                  paddingLeft: 20,
+                  color: '#F4F1E8',
+                  lineHeight: 1.6,
+                  fontSize: 15,
+                }}
+              >
+                <li>
+                  Pastikan reverse proxy / Nginx / CloudPanel tidak mengirim
+                  header <code>X-Frame-Options: SAMEORIGIN</code> pada jalur{' '}
+                  <code>/tv</code> (error <code>ERR_BLOCKED_BY_RESPONSE</code>).
+                </li>
+                <li>
+                  Pastikan server aktif, HTTPS valid, dan slug masjid tersedia.
+                </li>
+              </ul>
+              <div style={{ display: 'flex', gap: 12 }}>
+                <button
+                  type="button"
+                  className="tv-btn tv-btn-accent"
+                  style={{ flex: 1 }}
+                  onClick={() => {
+                    setIframeGagal(false)
+                    setIframeTerblokir(false)
+                    setReloadNonce((n) => n + 1)
+                  }}
+                >
+                  Coba Muat Ulang
+                </button>
+                <button
+                  type="button"
+                  className="tv-btn tv-btn-ghost"
+                  onClick={() => bukaAtauTutupMenu()}
+                >
+                  Menu Pengurus
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
       {pinDialogTerbuka && (
         <div className="tv-overlay" role="dialog" aria-modal="true">
           <div className="tv-card" style={{ maxWidth: 420 }}>
@@ -984,7 +1075,9 @@ export function App() {
                 autoFocus
                 placeholder="PIN 4–6 angka"
                 value={inputPinMasuk}
-                onChange={(e) => setInputPinMasuk(e.target.value.replace(/\D/g, ''))}
+                onChange={(e) =>
+                  setInputPinMasuk(e.target.value.replace(/\D/g, ''))
+                }
                 className="tv-input"
               />
               <div style={{ display: 'flex', gap: 10 }}>
@@ -1070,9 +1163,7 @@ export function App() {
                 disabled={sedangCekUpdate}
                 onClick={() => void periksaUpdateApk(true)}
               >
-                {sedangCekUpdate
-                  ? 'Memeriksa Pembaruan…'
-                  : 'Cek Pembaruan APK'}
+                {sedangCekUpdate ? 'Memeriksa Pembaruan…' : 'Cek Pembaruan APK'}
               </button>
               <button
                 type="button"

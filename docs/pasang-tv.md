@@ -33,11 +33,65 @@ Cocok untuk Android TV, Google TV, dan STB Android (AOSP / Leanback, minimal And
 - **Layar selalu menyala (_Keep Screen On_):** layar tidak akan masuk mode tidur (_screensaver_).
 - **Volume & Bisu Hardware:** pengurus dapat mengatur volume TV atau membisukan suara dari jarak jauh melalui `/remote` atau APK Remote.
 - **LAN Direct (Kendali Instan Wi-Fi Lokal):** TV menyiarkan layanan mDNS/NSD (`_simasjid-tv._tcp.`, port TCP `48910`) dengan autentikasi **HMAC-SHA256** & _anti-replay_. Ketika HP pengurus berada di Wi-Fi masjid yang sama, perintah remote (murottal, volume, darurat, ganti tema, sinkron) terkirim langsung secara lokal dengan latensi minimal tanpa membebani kuota cloud.
-- **Menu Pengurus Tersembunyi + PIN Opsional:** tekan tombol **`Menu`** atau **`Info`** (atau urutan D-Pad **`Atas → Atas → Bawah → Bawah → OK`**) untuk membuka menu pengurus: cek status koneksi & LAN Direct, sinkron paksa, aktifkan/ubah **PIN keamanan 4–6 digit**, cek pembaruan APK mandiri (_self-update_ dari GitHub Releases), atau pasang ulang perangkat.
+- **Menu Pengurus Tersembunyi + PIN Opsional:** tekan tombol **`Menu`**, **`ContextMenu`**, **`F2`**, atau tekan **`OK` 5× dalam 3 detik** untuk membuka menu pengurus: cek status koneksi & LAN Direct, sinkron paksa, aktifkan/ubah **PIN keamanan 4–6 digit**, cek pembaruan APK mandiri (_self-update_ dari GitHub Releases), atau putuskan/pairing ulang perangkat.
+- **Multi-Masjid pada Aplikasi TV:** pemilihan masjid dilakukan saat pairing dari aplikasi Remote (pilih **Masjid aktif** di Remote terlebih dahulu sebelum menautkan kode/QR TV). Aplikasi TV otomatis menyimpan `masjidSlug` dan membuka `/tv/<slug>`. Untuk pindah masjid di TV yang sama, buka **Menu Pengurus → Putuskan / Pairing Ulang**, lalu pasangkan ulang dari Remote setelah mengganti **Masjid aktif**.
+- **Ketajaman di TV 720p:** kanvas `/tv` memakai CSS `zoom` (bukan `transform: scale`) sehingga font dan SVG dirasterisasi langsung di resolusi akhir perangkat (mis. TV `1280×720`) tanpa downscale tekstur.
 - **Awal Ramadan:** mode Ramadan mengikuti data eQuran; bila hasil sidang isbat berbeda, atur **Selisih awal Ramadan** di *Admin → Jadwal* (TV ikut setelah snapshot berikutnya).
 - **Hitung Mundur Mode Ramadan:** saat Mode Ramadan aktif, layar normal otomatis menampilkan lencana hitung mundur **Menuju Imsak** atau **Menuju Berbuka** secara menonjol.
 - **Mode Offline & Audio Murottal Lokal:** snapshot jadwal tersimpan di SQLite lokal sehingga TV tetap menampilkan jadwal salat meskipun dinyalakan tanpa internet.
 - **Remote HP (PWA `/remote` & APK `id.simasjid.remote`):** selain kendali TV (murottal, volume, preset pengumuman darurat + durasi, ganti tema), pengurus juga memiliki **Pemilih Masjid Aktif (_Masjid Switcher_)** dan **Tab Konten** untuk mengelola tema/foto latar, _running text_, petugas Jumat, agenda, poster/tayangan (dengan pratinjau thumbnail & edit cepat), dan siaran langsung dari HP.
+
+### Memasang APK via Wi-Fi (`adb`)
+
+Jika tidak memakai flashdisk atau _Send Files to TV_:
+
+1. Di Android TV, aktifkan **Developer options** (**Settings → Device Preferences / System → About → tekan OK 7× pada Build**).
+2. Di **Developer options**, aktifkan **USB debugging** (dan **Network / Wireless debugging** bila tersedia).
+3. Catat **IP address** TV dari **Settings → Network & Internet → Wi-Fi**.
+4. Dari laptop di Wi-Fi yang sama:
+
+   ```bash
+   adb connect <IP_TV>:5555
+   ```
+
+   - Bila muncul pesan `failed to authenticate` dan `adb devices` berstatus `unauthorized`, lihat layar TV lalu tekan **Allow / OK** pada popup *"Allow USB debugging?"* (centang *"Always allow"*).
+   - Pada sebagian Android TV 11+ / Google TV yang menolak port `5555`, aktifkan **Wireless debugging → Pair device with pairing code**, jalankan `adb pair <IP_TV>:<PORT_PAIRING>`, lalu `adb connect <IP_TV>:<PORT_UTAMA>`.
+5. Install APK terbaru:
+
+   ```bash
+   adb install -r simasjid-tv-vX.Y.Z.apk
+   ```
+
+6. *(Opsional keamanan)* Matikan kembali USB/ADB debugging di TV setelah selesai.
+
+### Pemecahan Masalah: Layar Hitam Setelah Pairing (`ERR_BLOCKED_BY_RESPONSE`)
+
+Aplikasi Android TV (`id.simasjid.tv`) memuat halaman `/tv/<slug>` di dalam `<iframe>` dari WebView lokal (`https://localhost`). Jika server/reverse proxy (mis. **CloudPanel**, aaPanel, atau Nginx hardening) mengirim header **`X-Frame-Options: SAMEORIGIN`** secara global, WebView memblokir tampilan `/tv` (`net::ERR_BLOCKED_BY_RESPONSE`).
+
+Tambahkan pengecualian khusus jalur `/tv` di konfigurasi Nginx (pada **CloudPanel**, tambahkan lewat tab **Vhost** situs agar tidak tertimpa saat klik **Save**):
+
+```nginx
+location @reverse_proxy_tv {
+  proxy_pass http://127.0.0.1:<PORT_APP>;
+  proxy_http_version 1.1;
+  proxy_set_header Host $host;
+  proxy_set_header X-Real-IP $remote_addr;
+  proxy_set_header X-Forwarded-For $remote_addr;
+  proxy_set_header X-Forwarded-Proto $scheme;
+  proxy_set_header Upgrade $http_upgrade;
+  proxy_set_header Connection "Upgrade";
+  add_header Cache-Control no-transform;
+  add_header X-Content-Type-Options nosniff;
+  add_header Referrer-Policy same-origin;
+}
+
+location ^~ /tv {
+  try_files $uri @reverse_proxy_tv;
+}
+```
+
+> Karena `location @reverse_proxy_tv` mendefinisikan `add_header` sendiri (tanpa `X-Frame-Options`), Nginx berhenti mewarisi `X-Frame-Options: SAMEORIGIN` hanya untuk `/tv` dan `/tv/<slug>`. Rute `/masuk`, `/admin`, dan `/remote` tetap terlindungi `SAMEORIGIN`.
+> **Catatan:** Jangan hanya menaruh `add_header` di `location ^~ /tv` lalu melempar ke `@reverse_proxy` global, karena Nginx akan kembali mewarisi `add_header` level `server` di dalam `@reverse_proxy`.
 
 ---
 
