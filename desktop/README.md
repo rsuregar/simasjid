@@ -34,3 +34,24 @@ npm run build   # bangun installer untuk OS saat ini
 ```
 
 Untuk rilis otomatis lintas platform (Windows, macOS, Linux) ke GitHub Releases, dorong tag `release-desktop-v0.1.0` (lihat [`.github/workflows/release-desktop.yml`](../.github/workflows/release-desktop.yml)).
+
+## Mode Box: menyiapkan Mini-PC
+
+"Box Server Masjid" adalah mini-PC (mis. Intel N100) yang **satu-satunya layarnya adalah TV masjid** (satu kabel HDMI). Dengan **Mode Box**, aplikasi otomatis membuka Layar TV (`/tv`) layar penuh tanpa bingkai begitu server siap — di monitor ke-2 bila ada, atau di monitor utama bila hanya ada satu. Dasbor disembunyikan ke tray.
+
+SOP penyiapan:
+
+1. **BIOS/UEFI:** set *Restore on AC Power Loss* (atau *After Power Failure*) = **Power On**, agar box menyala sendiri setelah listrik padam lalu hidup kembali.
+2. **Login otomatis OS:**
+   - Windows: `Win+R` → `netplwiz` → hilangkan centang *Users must enter a user name and password* → masukkan akun yang dipakai.
+   - Linux: aktifkan *autologin* di display manager (GDM: `AutomaticLoginEnable=true` di `/etc/gdm3/custom.conf`; LightDM: `autologin-user=` di `/etc/lightdm/lightdm.conf`; SDDM: `[Autologin]` di `/etc/sddm.conf`).
+3. **Matikan tidur & screensaver:** Windows → *Power & sleep* = Never (layar & tidur), matikan screensaver dan kunci layar; Linux → matikan *blank screen*, *automatic suspend*, dan kunci layar.
+4. **Pasang SiMasjid Desktop** dan sambungkan box ke TV lewat HDMI.
+5. **Aktifkan Mode Box** di dasbor (bagian *Mode Box*). Opsi *Jalankan aplikasi saat login* ikut aktif otomatis (boleh dicabut). Pastikan Layar TV tampil penuh.
+6. **Uji cabut listrik:** cabut kabel daya, tunggu beberapa detik, colokkan lagi. Box harus menyala → login otomatis → Layar TV tampil sendiri tanpa disentuh.
+
+**Kembali ke dasbor:** colok keyboard lalu tekan **Ctrl+Shift+D** (**Cmd+Shift+D** di macOS) untuk menutup Layar TV penuh dan menampilkan dasbor. Menu tray (*Buka Layar TV*) tetap bisa dipakai untuk membukanya lagi.
+
+Catatan: bila server belum siap saat aplikasi menyala, aplikasi mencoba lagi tiap 2 detik hingga sekitar 2 menit.
+
+> **Belum diuji:** *soak test* 72 jam pada perangkat keras sungguhan (mini-PC N100) masih harus dilakukan sebelum Box dijual.

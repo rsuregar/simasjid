@@ -10,7 +10,9 @@ use tauri::{
     AppHandle, Manager, PhysicalPosition, PhysicalSize, State, WebviewUrl, WebviewWindowBuilder,
     WindowEvent,
 };
+use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 use tauri_plugin_opener::OpenerExt;
 
 const CTL_PORT: u16 = 48921;
@@ -35,6 +37,8 @@ struct StatusDesktop {
     tv_terbuka: bool,
     auto_start: bool,
     auto_buka_tv_layar2: bool,
+    mode_box: bool,
+    jalan_saat_login: bool,
     dir_data: String,
     backup_terakhir: Option<String>,
 }
@@ -50,6 +54,8 @@ struct HasilBackup {
 struct InputOpsi {
     auto_start: Option<bool>,
     auto_buka_tv_layar2: Option<bool>,
+    mode_box: Option<bool>,
+    jalan_saat_login: Option<bool>,
 }
 
 fn buat_token_acak() -> String {
@@ -177,6 +183,8 @@ fn kumpulkan_status(app: &AppHandle, state: &AppState) -> StatusDesktop {
             tv_terbuka,
             auto_start: v["autoStart"].as_bool().unwrap_or(false),
             auto_buka_tv_layar2: v["autoBukaTvLayar2"].as_bool().unwrap_or(false),
+            mode_box: v["modeBox"].as_bool().unwrap_or(false),
+            jalan_saat_login: v["jalanSaatLogin"].as_bool().unwrap_or(false),
             dir_data: v["dirData"]
                 .as_str()
                 .unwrap_or(&state.dir_data.to_string_lossy())
@@ -194,6 +202,8 @@ fn kumpulkan_status(app: &AppHandle, state: &AppState) -> StatusDesktop {
             tv_terbuka,
             auto_start: false,
             auto_buka_tv_layar2: false,
+            mode_box: false,
+            jalan_saat_login: false,
             dir_data: state.dir_data.to_string_lossy().to_string(),
             backup_terakhir: None,
         },
@@ -217,9 +227,13 @@ fn buka_jendela_tv_internal(app: &AppHandle, state: &AppState, layar_kedua: bool
         Err(_) => return false,
     };
 
+    // Mode Box: mini-PC khusus TV -> selalu fullscreen tanpa dekorasi. Pakai monitor
+    // ke-2 bila ada, kalau hanya 1 monitor pakai monitor utama.
+    let fullscreen = layar_kedua || status.mode_box;
+
     let monitors = app.available_monitors().unwrap_or_default();
     let primary = app.primary_monitor().ok().flatten();
-    let target = if layar_kedua && monitors.len() > 1 {
+    let target = if fullscreen && monitors.len() > 1 {
         let primary_pos = primary.as_ref().map(|m| *m.position());
         monitors
             .into_iter()
@@ -231,8 +245,8 @@ fn buka_jendela_tv_internal(app: &AppHandle, state: &AppState, layar_kedua: bool
 
     let mut builder = WebviewWindowBuilder::new(app, "tv", url_tv)
         .title("SiMasjid TV")
-        .decorations(!layar_kedua)
-        .fullscreen(layar_kedua);
+        .decorations(!fullscreen)
+        .fullscreen(fullscreen);
 
     if let Some(m) = target {
         let pos: PhysicalPosition<i32> = *m.position();
@@ -243,6 +257,44 @@ fn buka_jendela_tv_internal(app: &AppHandle, state: &AppState, layar_kedua: bool
     }
 
     builder.build().is_ok()
+}
+
+fn tampilkan_dasbor_internal(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
+/// Jalan di latar belakang saat Mode Box aktif: buka Layar TV begitu server siap,
+/// coba lagi tiap 2 detik hingga ~2 menit.
+fn buka_tv_mode_box_saat_start(app: AppHandle) {
+    std::thread::spawn(move || {
+        for _ in 0..60 {
+            let state = app.state::<AppState>();
+            if let Ok(v) = panggil_daemon_get(&state.ctl_token, "/status") {
+                if !v["modeBox"].as_bool().unwrap_or(false) {
+                    return;
+                }
+                if v["siap"].as_bool().unwrap_or(false)
+                    && buka_jendela_tv_internal(&app, &state, false)
+                {
+                    return;
+                }
+            }
+            std::thread::sleep(Duration::from_secs(2));
+        }
+        eprintln!("[tauri] Mode Box: server tidak siap dalam 2 menit, Layar TV tidak dibuka otomatis.");
+    });
+}
+
+fn mode_box_aktif_di_berkas(dir_data: &PathBuf) -> bool {
+    std::fs::read_to_string(dir_data.join("config.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        .and_then(|v| v["modeBox"].as_bool())
+        .unwrap_or(false)
 }
 
 fn tutup_jendela_tv_internal(app: &AppHandle) {
@@ -359,8 +411,17 @@ fn atur_opsi(
         json!({
             "autoStart": opsi.auto_start,
             "autoBukaTvLayar2": opsi.auto_buka_tv_layar2,
+            "modeBox": opsi.mode_box,
+            "jalanSaatLogin": opsi.jalan_saat_login,
         }),
     );
+    if let Some(aktif) = opsi.jalan_saat_login {
+        let autostart = app.autolaunch();
+        let hasil = if aktif { autostart.enable() } else { autostart.disable() };
+        if let Err(err) = hasil {
+            eprintln!("[tauri] Gagal mengatur jalan saat login: {}", err);
+        }
+    }
     kumpulkan_status(&app, &state)
 }
 
@@ -375,6 +436,18 @@ pub fn run() {
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, _shortcut, event| {
+                    // Jalan pintas teknisi: keluar dari TV layar penuh, tampilkan dasbor.
+                    if event.state() == ShortcutState::Pressed {
+                        tutup_jendela_tv_internal(app);
+                        tampilkan_dasbor_internal(app);
+                    }
+                })
+                .build(),
+        )
         .setup(|app| {
             let dir_data = app
                 .path()
@@ -382,6 +455,7 @@ pub fn run() {
                 .unwrap_or_else(|_| PathBuf::from(".simasjid-data"))
                 .join("simasjid-data");
             let _ = std::fs::create_dir_all(&dir_data);
+            let mode_box = mode_box_aktif_di_berkas(&dir_data);
 
             let token = buat_token_acak();
             let child = nyalakan_daemon(app.handle(), &dir_data, &token);
@@ -422,12 +496,7 @@ pub fn run() {
                 .on_menu_event(|app, event| {
                     let state = app.state::<AppState>();
                     match event.id().as_ref() {
-                        "dasbor" => {
-                            if let Some(w) = app.get_webview_window("main") {
-                                let _ = w.show();
-                                let _ = w.set_focus();
-                            }
-                        }
+                        "dasbor" => tampilkan_dasbor_internal(app),
                         "admin" => {
                             let s = kumpulkan_status(app, &state);
                             let _ = app
@@ -464,6 +533,24 @@ pub fn run() {
                 tray_builder = tray_builder.icon(icon.clone());
             }
             let _ = tray_builder.build(app)?;
+
+            // Ctrl+Shift+D (Cmd+Shift+D di macOS)
+            let modifier_utama = if cfg!(target_os = "macos") {
+                Modifiers::SUPER
+            } else {
+                Modifiers::CONTROL
+            };
+            let pintasan = Shortcut::new(Some(modifier_utama | Modifiers::SHIFT), Code::KeyD);
+            if let Err(err) = app.global_shortcut().register(pintasan) {
+                eprintln!("[tauri] Gagal mendaftarkan pintasan dasbor: {}", err);
+            }
+
+            if mode_box {
+                if let Some(w) = app.get_webview_window("main") {
+                    let _ = w.hide();
+                }
+                buka_tv_mode_box_saat_start(app.handle().clone());
+            }
 
             // Tutup jendela utama = sembunyikan ke tray agar server masjid tetap hidup 24/7
             if let Some(main_win) = app.get_webview_window("main") {

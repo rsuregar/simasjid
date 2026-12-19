@@ -10,6 +10,8 @@ export type KonfigDesktop = {
   cronSecret: string
   autoStart: boolean
   autoBukaTvLayar2: boolean
+  modeBox: boolean
+  jalanSaatLogin: boolean
   maksBackupHarian: number
 }
 
@@ -49,6 +51,8 @@ export function bacaAtauBuatKonfig(dirData: string): KonfigDesktop {
             : buatRahasiaAcak(),
         autoStart: Boolean(mentah.autoStart),
         autoBukaTvLayar2: Boolean(mentah.autoBukaTvLayar2),
+        modeBox: Boolean(mentah.modeBox),
+        jalanSaatLogin: Boolean(mentah.jalanSaatLogin),
         maksBackupHarian:
           typeof mentah.maksBackupHarian === 'number' &&
           mentah.maksBackupHarian >= 1 &&
@@ -70,6 +74,8 @@ export function bacaAtauBuatKonfig(dirData: string): KonfigDesktop {
     cronSecret: buatRahasiaAcak(),
     autoStart: false,
     autoBukaTvLayar2: false,
+    modeBox: false,
+    jalanSaatLogin: false,
     maksBackupHarian: 7,
   }
   fs.writeFileSync(berkas, JSON.stringify(baru, null, 2), 'utf8')
@@ -78,7 +84,12 @@ export function bacaAtauBuatKonfig(dirData: string): KonfigDesktop {
 
 export function simpanKonfig(
   dirData: string,
-  perubahan: Partial<Pick<KonfigDesktop, 'autoStart' | 'autoBukaTvLayar2' | 'port'>>,
+  perubahan: Partial<
+    Pick<
+      KonfigDesktop,
+      'autoStart' | 'autoBukaTvLayar2' | 'modeBox' | 'jalanSaatLogin' | 'port'
+    >
+  >,
 ): KonfigDesktop {
   const sekarang = bacaAtauBuatKonfig(dirData)
   const baru: KonfigDesktop = {

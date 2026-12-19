@@ -29,6 +29,8 @@ describe('SiMasjid Desktop Core', () => {
     const pertama = bacaAtauBuatKonfig(dir)
     expect(pertama.port).toBe(3000)
     expect(pertama.dbPort).toBe(54329)
+    expect(pertama.modeBox).toBe(false)
+    expect(pertama.jalanSaatLogin).toBe(false)
     expect(pertama.betterAuthSecret.length).toBeGreaterThanOrEqual(32)
     expect(pertama.cronSecret.length).toBeGreaterThanOrEqual(32)
 
@@ -39,10 +41,27 @@ describe('SiMasjid Desktop Core', () => {
     const diubah = simpanKonfig(dir, {
       autoStart: true,
       autoBukaTvLayar2: true,
+      modeBox: true,
+      jalanSaatLogin: true,
     })
     expect(diubah.autoStart).toBe(true)
     expect(diubah.autoBukaTvLayar2).toBe(true)
+    expect(diubah.modeBox).toBe(true)
+    expect(diubah.jalanSaatLogin).toBe(true)
     expect(diubah.betterAuthSecret).toBe(pertama.betterAuthSecret)
+
+    const dibaca = bacaAtauBuatKonfig(dir)
+    expect(dibaca.modeBox).toBe(true)
+    expect(dibaca.jalanSaatLogin).toBe(true)
+  })
+
+  it('konfigurasi lama tanpa modeBox/jalanSaatLogin dimigrasi ke false', async () => {
+    const dir = await buatTempDir('simasjid-cfg-lama-')
+    await fs.writeFile(path.join(dir, 'config.json'), JSON.stringify({ port: 3000, autoStart: true }))
+    const k = bacaAtauBuatKonfig(dir)
+    expect(k.autoStart).toBe(true)
+    expect(k.modeBox).toBe(false)
+    expect(k.jalanSaatLogin).toBe(false)
   })
 
   it('buatBackupLokal menyalin db + uploads dan merotasi arsip lama sesuai batas', async () => {
