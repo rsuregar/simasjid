@@ -253,6 +253,10 @@ export default function PaketPage() {
                 />
                 Data milik masjid
               </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Package className="size-4 text-[#E8C476]" aria-hidden="true" />
+                Garansi perangkat 1 tahun
+              </span>
             </div>
           </div>
 

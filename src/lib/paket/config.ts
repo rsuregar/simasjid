@@ -167,9 +167,10 @@ export const PAKET_LAYAR = {
     },
     {
       nama: 'Layar + Stick',
-      deskripsi: 'Termasuk Android stick yang sudah terpasang aplikasinya.',
-      harga: 'Rp990.000',
-      hargaCoret: 'Rp1.490.000',
+      deskripsi:
+        'Termasuk Android stick yang sudah terpasang aplikasinya, garansi stick 1 tahun.',
+      harga: 'Rp1.190.000',
+      hargaCoret: 'Rp1.690.000',
     },
   ],
   fitur: [
@@ -177,7 +178,7 @@ export const PAKET_LAYAR = {
     'Hitung mundur azan & iqamah, mode Jumat dan Ramadan/imsakiyah',
     'Pengumuman, teks berjalan, agenda & kajian, petugas Jumat, poster',
     'Murottal dan semua tema',
-    'Diatur dari HP lewat Wi-Fi masjid',
+    'Diatur dari HP lewat Wi-Fi masjid (mode tanpa Wi-Fi sedang disiapkan)',
   ],
   catatan:
     'Tidak termasuk kas, infak, dan ZISWAF. Kelak bisa ditingkatkan ke Box Server; stick tetap terpakai sebagai layar tambahan.',
@@ -254,6 +255,11 @@ export const BARIS_PERBANDINGAN: ReadonlyArray<{
     simasjid: 'Open source, ekspor kapan saja',
     biasa: 'Tertutup',
   },
+  {
+    fitur: 'Garansi perangkat',
+    simasjid: '1 tahun, bantuan lewat WhatsApp',
+    biasa: 'Umumnya 1 bulan',
+  },
 ]
 
 export const DAFTAR_FAQ: ReadonlyArray<{ tanya: string; jawab: string }> = [
@@ -290,7 +296,7 @@ export const DAFTAR_FAQ: ReadonlyArray<{ tanya: string; jawab: string }> = [
   {
     tanya: 'Kami hanya butuh jadwal salat, ada yang lebih murah?',
     jawab:
-      'Ada, namanya SiMasjid Layar (Rp490.000 untuk TV yang sudah ada, Rp990.000 dengan stick). Paket ini khusus layar tanpa kas, segera hadir. Daftar antrean lewat WhatsApp dan kami kabari begitu tersedia.',
+      'Ada, namanya SiMasjid Layar (Rp490.000 untuk TV yang sudah ada, Rp1.190.000 dengan stick). Paket ini khusus layar tanpa kas, segera hadir. Daftar antrean lewat WhatsApp dan kami kabari begitu tersedia.',
   },
   {
     tanya: 'Apakah ada iklan di layar TV masjid?',

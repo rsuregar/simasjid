@@ -31,6 +31,8 @@ describe('Halaman /paket', () => {
 
     expect(screen.getByText('Rp5.490.000')).toBeDefined()
     expect(screen.getByText('Rp6.990.000')).toBeDefined()
+    expect(screen.getByText('Rp1.190.000')).toBeDefined()
+    expect(screen.getByText('Garansi perangkat 1 tahun')).toBeDefined()
     expect(screen.getByText('Rp9.490.000')).toBeDefined()
     expect(
       screen.getByText(/Bracket dinding & pemasangan di masjid/i),
