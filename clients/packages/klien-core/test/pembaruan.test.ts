@@ -22,7 +22,21 @@ describe('pembaruan APK klien (GitHub Releases)', () => {
     expect(cocokTagRilis('release-android-tv-0.3.1', 'tv', 'production')).toBe(
       '0.3.1',
     )
-    expect(cocokTagRilis('release-remote-v0.2.0', 'tv', 'production')).toBeNull()
+    expect(cocokTagRilis('release-clients-v0.3.5', 'tv', 'production')).toBe(
+      '0.3.5',
+    )
+    expect(
+      cocokTagRilis('release-clients-v0.3.5', 'remote', 'production'),
+    ).toBe('0.3.5')
+    expect(cocokTagRilis('release-all-v0.4.0', 'tv', 'production')).toBe(
+      '0.4.0',
+    )
+    expect(cocokTagRilis('release-all-v0.4.0', 'remote', 'production')).toBe(
+      '0.4.0',
+    )
+    expect(
+      cocokTagRilis('release-remote-v0.2.0', 'tv', 'production'),
+    ).toBeNull()
     expect(cocokTagRilis('staging-tv-0.2.0-staging.7', 'tv', 'staging')).toBe(
       '0.2.0-staging.7',
     )
@@ -61,7 +75,8 @@ describe('pembaruan APK klien (GitHub Releases)', () => {
           assets: [
             {
               name: 'simasjid-tv-v0.2.0.apk',
-              browser_download_url: 'https://example.com/simasjid-tv-v0.2.0.apk',
+              browser_download_url:
+                'https://example.com/simasjid-tv-v0.2.0.apk',
             },
             {
               name: 'simasjid-tv-v0.2.0.apk.sha256',
@@ -86,24 +101,25 @@ describe('pembaruan APK klien (GitHub Releases)', () => {
   })
 
   it('cekPembaruanApk memanggil GitHub Releases API dan melaporkan up-to-date', async () => {
-    const fetchMock = vi.fn(async () =>
-      new Response(
-        JSON.stringify([
-          {
-            tag_name: 'release-remote-v0.1.0',
-            draft: false,
-            prerelease: false,
-            assets: [
-              {
-                name: 'simasjid-remote-v0.1.0.apk',
-                browser_download_url:
-                  'https://example.com/simasjid-remote-v0.1.0.apk',
-              },
-            ],
-          },
-        ]),
-        { status: 200, headers: { 'Content-Type': 'application/json' } },
-      ),
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify([
+            {
+              tag_name: 'release-remote-v0.1.0',
+              draft: false,
+              prerelease: false,
+              assets: [
+                {
+                  name: 'simasjid-remote-v0.1.0.apk',
+                  browser_download_url:
+                    'https://example.com/simasjid-remote-v0.1.0.apk',
+                },
+              ],
+            },
+          ]),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
     )
 
     const hasil = await cekPembaruanApk({
