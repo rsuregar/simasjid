@@ -869,14 +869,24 @@ export function App() {
                     display: 'inline-block',
                     padding: '6px 14px',
                     borderRadius: 999,
-                    background: 'rgba(201, 155, 69, 0.2)',
-                    border: '1px solid rgba(201, 155, 69, 0.5)',
-                    color: '#E8C476',
+                    background: !ringkasanOffline.jadwalHariIni
+                      ? 'rgba(220, 80, 60, 0.22)'
+                      : 'rgba(201, 155, 69, 0.2)',
+                    border: !ringkasanOffline.jadwalHariIni
+                      ? '1px solid rgba(220, 110, 90, 0.6)'
+                      : '1px solid rgba(201, 155, 69, 0.5)',
+                    color: !ringkasanOffline.jadwalHariIni
+                      ? '#FCA5A5'
+                      : '#E8C476',
                     fontSize: 15,
                     fontWeight: 600,
                   }}
                 >
-                  Mode Offline · Jadwal dari cache lokal
+                  {ringkasanOffline.perkiraanLokal
+                    ? 'Mode Offline · Perkiraan jadwal lokal'
+                    : ringkasanOffline.jadwalHariIni
+                      ? 'Mode Offline · Jadwal dari cache lokal'
+                      : 'Mode Offline · Cache jadwal kedaluwarsa'}
                 </div>
               </div>
             </div>
@@ -915,7 +925,7 @@ export function App() {
               )}
             </div>
 
-            {ringkasanOffline.jadwalHariIni && (
+            {ringkasanOffline.jadwalHariIni ? (
               <div
                 style={{
                   display: 'grid',
@@ -972,6 +982,23 @@ export function App() {
                     </div>
                   )
                 })}
+              </div>
+            ) : (
+              <div
+                role="alert"
+                style={{
+                  padding: '20px 24px',
+                  borderRadius: 16,
+                  background: 'rgba(127, 29, 29, 0.35)',
+                  border: '1px solid rgba(248, 113, 113, 0.45)',
+                  color: '#FECACA',
+                  fontSize: 20,
+                  lineHeight: 1.5,
+                }}
+              >
+                Jadwal salat hari ini tidak tersedia di cache lokal dan
+                koordinat masjid belum tersimpan. Hubungkan TV ke internet
+                sebentar untuk menyinkronkan jadwal.
               </div>
             )}
           </div>

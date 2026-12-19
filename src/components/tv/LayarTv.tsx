@@ -5,11 +5,12 @@ import { useEffect, useRef, useState } from 'react'
 import { useKontrolMurottal } from '#/hooks/tv/useKontrolMurottal'
 import { useSuaraTv } from '#/hooks/tv/useSuaraTv'
 import { cn } from '#/lib/utils'
+import { jadwalDenganPerkiraan } from '#/lib/tv/jadwal-lokal'
 import { hitungKeadaan } from '#/lib/tv/keadaan'
 import { hitungTampilanNormal, siaranMurottalAktif } from '#/lib/tv/siklus'
 import type { TvSnapshot } from '#/lib/tv/snapshot'
 import { temaAtauBawaan } from '#/lib/tv/tema'
-import { tambahHari, tanggalDiZona } from '#/lib/waktu/zona'
+import { tanggalDiZona } from '#/lib/waktu/zona'
 import { LayarDarurat } from './LayarDarurat'
 import { LayarDuka } from './LayarDuka'
 import { DonasiSorotan } from './DonasiSorotan'
@@ -19,7 +20,6 @@ import { LayarIqamah } from './LayarIqamah'
 import { LayarNormal } from './LayarNormal'
 import { LayarRedup } from './LayarRedup'
 import { LayarYoutube } from './LayarYoutube'
-import { Menghubungkan } from './Menghubungkan'
 import { PosterSorotan } from './PosterSorotan'
 import { TvKanvas } from './TvKanvas'
 
@@ -41,35 +41,30 @@ export function LayarTv({
   const fotoLatarUrl = snapshot.masjid.fotoLatarUrl ?? null
   const zona = snapshot.masjid.zonaWaktu
   const hariIniTanggal = tanggalDiZona(nowMs, zona)
-  const kemarinTanggal = tambahHari(hariIniTanggal, -1)
-  const besokTanggal = tambahHari(hariIniTanggal, 1)
-
-  const hariIni = snapshot.jadwal.find((j) => j.tanggal === hariIniTanggal)
-  const besok = snapshot.jadwal.find((j) => j.tanggal === besokTanggal)
-  const kemarin = snapshot.jadwal.find((j) => j.tanggal === kemarinTanggal)
+  const { kemarin, hariIni, besok, perkiraanLokal } = jadwalDenganPerkiraan(
+    snapshot,
+    hariIniTanggal,
+  )
 
   const ramadanAktif =
     snapshot.ramadan !== null &&
     hariIniTanggal >= snapshot.ramadan.mulai &&
     hariIniTanggal <= snapshot.ramadan.selesai
 
-  const keadaan =
-    hariIni && besok
-      ? hitungKeadaan({
-          nowMs,
-          kemarin,
-          hariIni,
-          besok,
-          zona,
-          iqamahMenit: snapshot.pengaturan.iqamahMenit,
-          durasiSalatMenit: snapshot.pengaturan.durasiSalatMenit,
-          durasiJumatMenit: snapshot.pengaturan.durasiJumatMenit,
-          ramadan: ramadanAktif,
-        })
-      : null
+  const keadaan = hitungKeadaan({
+    nowMs,
+    kemarin,
+    hariIni,
+    besok,
+    zona,
+    iqamahMenit: snapshot.pengaturan.iqamahMenit,
+    durasiSalatMenit: snapshot.pengaturan.durasiSalatMenit,
+    durasiJumatMenit: snapshot.pengaturan.durasiJumatMenit,
+    ramadan: ramadanAktif,
+  })
 
   const tampilan =
-    keadaan && (keadaan.jenis === 'normal' || keadaan.jenis === 'menjelang')
+    keadaan.jenis === 'normal' || keadaan.jenis === 'menjelang'
       ? hitungTampilanNormal(snapshot, keadaan, nowMs)
       : null
 
@@ -159,9 +154,9 @@ export function LayarTv({
     if (sebagaiPratinjau) return
     if (typeof window === 'undefined' || window.parent === window) return
     const modeEfektif =
-      keadaan?.jenis === 'normal' && tampilan && tampilan.mode !== 'normal'
+      keadaan.jenis === 'normal' && tampilan && tampilan.mode !== 'normal'
         ? tampilan.mode
-        : (keadaan?.jenis ?? 'normal')
+        : keadaan.jenis
     const statusPayload = {
       modeLayar: modeEfektif,
       statusMurottal: isMurottalAktif ? statusMurottal : ('berhenti' as const),
@@ -202,7 +197,7 @@ export function LayarTv({
     }
   }, [
     sebagaiPratinjau,
-    keadaan?.jenis,
+    keadaan.jenis,
     tampilan,
     isMurottalAktif,
     statusMurottal,
@@ -220,39 +215,18 @@ export function LayarTv({
     murottalBisu,
   ])
 
-  const kunciLayar = keadaan
-    ? tampilan
-      ? `${keadaan.jenis}:${tampilan.mode}`
-      : keadaan.jenis
-    : null
+  const kunciLayar = tampilan
+    ? `${keadaan.jenis}:${tampilan.mode}`
+    : keadaan.jenis
 
-  const [kunciSebelumnya, setKunciSebelumnya] = useState<string | null>(
+  const [kunciSebelumnya, setKunciSebelumnya] = useState<string>(
     () => kunciLayar,
   )
   const [pakaiTransisi, setPakaiTransisi] = useState(false)
 
-  if (kunciLayar !== null && kunciSebelumnya === null) {
-    setKunciSebelumnya(kunciLayar)
-  } else if (
-    kunciLayar !== null &&
-    kunciSebelumnya !== null &&
-    kunciLayar !== kunciSebelumnya
-  ) {
+  if (kunciLayar !== kunciSebelumnya) {
     setKunciSebelumnya(kunciLayar)
     setPakaiTransisi(true)
-  }
-
-  if (!hariIni || !besok || !keadaan) {
-    return (
-      <TvKanvas
-        tema={t}
-        nowMs={nowMs}
-        fotoLatarUrl={fotoLatarUrl}
-        isFotoTema={isFotoTema}
-      >
-        <Menghubungkan />
-      </TvKanvas>
-    )
   }
 
   return (
@@ -394,6 +368,14 @@ export function LayarTv({
           />
         )}
       </div>
+      {perkiraanLokal && (
+        <span
+          data-testid="perkiraan-lokal"
+          className="absolute top-2 left-1/2 z-20 -translate-x-1/2 rounded-full bg-tv-fill opacity-85 px-4 py-0.5 text-base font-semibold text-tv-on-fill"
+        >
+          Perkiraan lokal
+        </span>
+      )}
       {perluAktifkan && !sebagaiPratinjau && (
         <button
           type="button"
